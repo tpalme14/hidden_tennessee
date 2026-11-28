@@ -59,10 +59,19 @@ services:
       # The public origin, e.g. https://hidden-tennessee.onrender.com
       - key: BETTER_AUTH_URL
         sync: false
-      # "brevo" once the sender is verified; "disabled" until then.
+      # Password-reset mail (DEPLOYMENT.md §11): "disabled" (reset requests
+      # answer 503 safely) until the Gmail API authorization is done, then
+      # "gmail". The three GMAIL_* values are SECRETS from the developer's
+      # Google "Personal mode" Desktop OAuth client and from
+      # scripts/gmail-authorize.mjs; MAIL_FROM is the dedicated Gmail address,
+      # e.g. "Hidden Tennessee <address@gmail.com>".
       - key: MAIL_TRANSPORT
         sync: false
-      - key: BREVO_API_KEY
+      - key: GMAIL_CLIENT_ID
+        sync: false
+      - key: GMAIL_CLIENT_SECRET
+        sync: false
+      - key: GMAIL_REFRESH_TOKEN
         sync: false
       - key: MAIL_FROM
         sync: false

@@ -18,3 +18,13 @@ backend/*.dump
 *.dump.enc
 *.dump.enc.sha256
 HiddenTennesseeBackups/
+# OAuth client files and tokens must never be committed (M07-T05 Increment 1c).
+# Keep them outside the repository; scripts/gmail-authorize.mjs refuses a
+# client file inside it. These patterns are a second line of defense.
+client_secret*.json
+*client_secret*.json
+*.oauth-client.json
+*refresh-token*
+*refresh_token*
+HiddenTennesseeSecrets/
+.secrets/

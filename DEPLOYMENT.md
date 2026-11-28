@@ -4,7 +4,7 @@ This guide covers the approved **$0 deployment** (M07-T05, developer decisions Z
 
 - **Application:** one [Render](https://render.com) **Free** web service (`render.yaml`). It serves the API, the auth endpoints, and the built React app from one HTTPS origin.
 - **Database:** one [Neon](https://neon.tech) **Free** project with PostgreSQL 17 and PostGIS.
-- **Password-reset email:** [Brevo](https://www.brevo.com)'s free transactional API, subject to verifying eligibility (§11).
+- **Password-reset email:** the **Gmail API** over HTTPS, sending as a dedicated personal Gmail account through a Google "Personal mode" OAuth client (§11). Brevo was considered and rejected: its onboarding requires a physical address that appears in outgoing emails.
 - **Map tiles:** OpenStreetMap's standard tiles. Stadia Maps is a documented fallback that is never switched to automatically (§12).
 - **Backups:** encrypted backups stored off the provider, made by the scripts in `scripts/` (§8).
 
@@ -19,7 +19,7 @@ This guide covers the approved **$0 deployment** (M07-T05, developer decisions Z
 | **No payment method on any account**       | Z1 requires $0 recurring cost. Without a card, exceeding a free limit **suspends** the service or database rather than charging you.                                                                                         |
 | **Personal accounts, not university ones** | Developer decision; keeps ownership after the course.                                                                                                                                                                        |
 | **MFA on every account**                   | These accounts can read the production database and the users' personal data.                                                                                                                                                |
-| **Secrets never in the repository**        | Database URLs, `BETTER_AUTH_SECRET`, `BREVO_API_KEY`, and the backup passphrase are kept only in the provider dashboards and your password manager.                                                                          |
+| **Secrets never in the repository**        | Database URLs, `BETTER_AUTH_SECRET`, the Gmail OAuth client secret and refresh token, the downloaded OAuth client file, and the backup passphrase are kept only in the provider dashboards and your password manager.        |
 | **Deploys are manual**                     | `autoDeployTrigger: "off"`. Every deploy follows §6.                                                                                                                                                                         |
 | **Trip sharing stays off**                 | `TRIP_SHARING_ENABLED=false` until the access-log review and a separate approval (ADR-014 decision 10).                                                                                                                      |
 | **Registration stays closed**              | `REGISTRATION_ENABLED=false`, enforced on the server (§9a). It opens only after the proxy verification (§9), password-reset delivery (§11), and the release-checklist gates pass, and only with your explicit authorization. |
@@ -34,7 +34,7 @@ This guide covers the approved **$0 deployment** (M07-T05, developer decisions Z
 - Git and Node.js 22 (the same major as `NODE_VERSION` in `render.yaml`).
 - Docker Desktop. The backup and restore scripts run `pg_dump` and `pg_restore` inside the `postgis/postgis:17-3.5` image, so no local PostgreSQL install is needed.
 - Windows PowerShell 5.1 or later.
-- A password manager. It holds the database URLs, the backup passphrase, and the Brevo key.
+- A password manager. It holds the database URLs, the backup passphrase, the Gmail account's password, and the Gmail OAuth client secret and refresh token.
 
 ---
 
@@ -44,7 +44,7 @@ Create these in this order. Use a **personal** email, turn on **MFA**, and **add
 
 1. **Neon** (https://console.neon.tech). The Free plan needs no card.
 2. **Render** (https://dashboard.render.com). Sign up with email, or with the personal GitHub account that owns this repository. Connecting GitHub grants Render read access to the repository you choose; give it **only this repository**.
-3. **Brevo** (https://app.brevo.com). Before going further, check the eligibility points in §11.
+3. **A dedicated Gmail account** for the application's mail. Turn on 2-Step Verification. Then, in Google Cloud, complete the **Personal mode** onboarding: a `personal-mode-app` project, a **Desktop app** OAuth client, and the **Gmail API** enabled. No billing account. See §11.
 4. _(Optional, only if OpenStreetMap tiles are refused, §12.)_ **Stadia Maps.**
 
 If any sign-up asks for a card, a subscription, or acceptance of paid terms, **stop** and report it. Do not work around it.
@@ -79,13 +79,13 @@ If any sign-up asks for a card, a subscription, or acceptance of paid terms, **s
 1. In the Render dashboard, choose **New → Blueprint** and pick this repository and the `main` branch. Render reads `render.yaml`.
 2. Render asks for the `sync: false` values:
 
-   | Variable          | Value                                                                                                                                                                                                                  |
-   | ----------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-   | `DATABASE_URL`    | The Neon **direct** string (`sslmode=require`).                                                                                                                                                                        |
-   | `BETTER_AUTH_URL` | The service's public origin, `https://<service-name>.onrender.com`. If Render picks a different subdomain (for example because the name is taken), set this to the URL it shows. Update it and redeploy if it changes. |
-   | `MAIL_TRANSPORT`  | `disabled` for the first deploy. Reset requests then answer `503` safely. Change it to `brevo` in §11.                                                                                                                 |
-   | `BREVO_API_KEY`   | Leave empty until §11.                                                                                                                                                                                                 |
-   | `MAIL_FROM`       | Leave empty until §11.                                                                                                                                                                                                 |
+   | Variable                                                        | Value                                                                                                                                                                                                                  |
+   | --------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+   | `DATABASE_URL`                                                  | The Neon **direct** string (`sslmode=require`).                                                                                                                                                                        |
+   | `BETTER_AUTH_URL`                                               | The service's public origin, `https://<service-name>.onrender.com`. If Render picks a different subdomain (for example because the name is taken), set this to the URL it shows. Update it and redeploy if it changes. |
+   | `MAIL_TRANSPORT`                                                | `disabled` for the first deploy. Reset requests then answer `503` safely. Change it to `gmail` in §11.                                                                                                                 |
+   | `GMAIL_CLIENT_ID`, `GMAIL_CLIENT_SECRET`, `GMAIL_REFRESH_TOKEN` | Leave empty until §11.                                                                                                                                                                                                 |
+   | `MAIL_FROM`                                                     | Leave empty until §11.                                                                                                                                                                                                 |
 
    `BETTER_AUTH_SECRET` is generated by Render. Do not copy it anywhere. Rotating it signs every user out.
 
@@ -175,6 +175,17 @@ The script:
 4. Writes `<file>.sha256`.
 
 A failed run leaves no partial file. **Losing the passphrase makes the backups unrecoverable.**
+
+### Monthly routine: backup plus a password-reset delivery check
+
+Do both together, once a month:
+
+1. Take the `monthly` backup above.
+2. On the deployed site, request a password reset for **your own test account** (an inbox you control).
+3. Confirm the email arrives (check spam), then simply ignore it. The link expires in 30 minutes and is single-use; you do not need to change the password.
+4. If it does not arrive, or the request answers "Password reset is temporarily unavailable" (503), follow §11 "Recovery". The Render logs show `MAIL_TRANSPORT_UNAVAILABLE` with an OAuth code such as `invalid_grant`.
+
+The check also keeps the Gmail refresh token in use. Google invalidates one that goes **six months** unused.
 
 ### Restore rehearsal (a release gate)
 
@@ -289,36 +300,112 @@ curl.exe -sI https://<service>.onrender.com/api/v1/landmarks?limit=1
 
 ---
 
-## 11. Password-reset email via Brevo (Z5)
+## 11. Password-reset email via the Gmail API (Z5, as amended)
 
 Password recovery is **required**. Turning it off needs a separate developer approval.
 
-1. **Check eligibility before relying on Brevo.** Confirm all of these from Brevo's own pages or dashboard and record them:
-   - the free plan needs no card;
-   - transactional email over the API is included;
-   - the daily or monthly free quota;
-   - whether a single verified **personal** sender address is accepted without a domain;
-   - whether Brevo adds branding.
+**Status (2026-11-28):**
 
-   If anything blocks this use, stop and report it. Alternatives are investigated next; do not buy a domain.
+- **Done:** Google "Personal mode" onboarding: the dedicated Gmail account, the `personal-mode-app` project, a **Desktop** OAuth client, and the Gmail API enabled, with no billing.
+- **Not yet done or verified:** the OAuth authorization (below), the Render configuration, and actual delivery of a reset email.
 
-2. Verify a sender: **Senders, domains & dedicated IPs → Senders → Add a sender**, using a personal address you control. Click the verification link.
-3. Create an API key under **SMTP & API → API keys**. Name it `hidden-tennessee-render` and copy it into your password manager.
-4. In Render, set these, then save and redeploy:
-   - `MAIL_TRANSPORT=brevo`
-   - `BREVO_API_KEY=<key>`
-   - `MAIL_FROM=Hidden Tennessee <your-verified-address>`
-5. Verify the **whole workflow** on the deployed site:
-   - Create a test account with an inbox you control. Registration is closed, so this needs the authorized window in §9a.
-   - Request a reset. The answer must be the same generic response as for an unknown email.
-   - Receive the plain-text email (check spam).
-   - Use the link once: the password changes and other sessions end.
-   - Reusing the link must fail, and an expired link must fail.
-   - The Render logs must show no address, token, or key.
+**How it works.** `backend/src/mail/gmail-transport.ts`:
 
-   Delete the test account afterwards.
+- exchanges a long-lived **refresh token** for one-hour access tokens at `https://oauth2.googleapis.com/token`;
+- sends each message with `POST https://gmail.googleapis.com/gmail/v1/users/me/messages/send`, as the dedicated account;
+- accepts only the `gmail.send` scope and refuses a token that grants anything more;
+- sends plain text only, caps concurrent sends at 10, and enforces a deadline;
+- logs only codes (an HTTP status or an OAuth code such as `invalid_grant`), never the secret, the tokens, the recipient, or the reset link;
+- needs no physical address, domain, or payment.
 
-The transport (`backend/src/mail/brevo-transport.ts`) posts to `https://api.brevo.com/v3/smtp/email` with the key only in the `api-key` header. It sends plain text only, caps concurrent sends at 10, enforces a deadline, and logs codes only.
+Personal mode means only the dedicated account can authorize the client, Google requires no app verification, and the 7-day "Testing" token expiry does not apply.
+
+### Step 1: authorize, once, privately on your computer
+
+1. **The client file.** In Google Cloud → **Google Auth Platform → Clients**, download the Desktop client's JSON. Save it **outside the repository**, for example `Documents\HiddenTennesseeSecrets\`.
+   - The script refuses a client file inside the project folder.
+   - `.gitignore` also ignores `client_secret*.json`.
+   - If you never downloaded the JSON and the secret is no longer shown, add a new client secret in the console (or type the existing ID and secret at the script's prompts; the secret prompt hides input).
+2. **Run the script** from the repository folder, in a normal PowerShell window (not through any AI tool):
+
+   ```powershell
+   node scripts/gmail-authorize.mjs
+   ```
+
+3. **When asked, type the path** to the client JSON file.
+4. **In the browser that opens:** sign in as the **dedicated Gmail account**, and allow **"Send email on your behalf"**, which is the only permission requested. If no browser opens, paste the printed address into one on the same computer. It redirects to `http://127.0.0.1:<port>/` on this machine only.
+5. **The script then:**
+   - checks the request's `state` and PKCE;
+   - confirms Google granted exactly `gmail.send`;
+   - renews the token once to prove it works (**no email is sent**);
+   - copies the **refresh token to your clipboard**, showing only a masked form;
+   - prints the client ID.
+
+   It never prints the client secret or the full token.
+
+6. **Immediately:**
+   - paste the token into your password manager and into Render as `GMAIL_REFRESH_TOKEN`;
+   - clear the clipboard (copy something else; on Windows, also clear **Win+V** history if it is on);
+   - if your client JSON sits in a synced folder, consider deleting it after you have stored the secret in your password manager.
+
+### Step 2: Render environment variables
+
+Set these in **Render → hidden-tennessee → Environment**, then **Save and deploy**:
+
+| Variable              | Value                                                                                    |
+| --------------------- | ---------------------------------------------------------------------------------------- |
+| `MAIL_TRANSPORT`      | `gmail`                                                                                  |
+| `GMAIL_CLIENT_ID`     | The Desktop client ID (ends in `.apps.googleusercontent.com`)                            |
+| `GMAIL_CLIENT_SECRET` | The Desktop client secret (secret)                                                       |
+| `GMAIL_REFRESH_TOKEN` | From Step 1 (secret)                                                                     |
+| `MAIL_FROM`           | `Hidden Tennessee <your-dedicated-address@gmail.com>`; it must be the authorized account |
+
+`REGISTRATION_ENABLED` and `TRIP_SHARING_ENABLED` stay `false`. If any `GMAIL_*` value is missing while `MAIL_TRANSPORT=gmail`, the service refuses to start, which is deliberate.
+
+### Step 3: verify the whole workflow on the deployed site (Increment 2)
+
+1. **Use an account you control.** Registration is closed, so creating it needs the authorized window in §9a.
+2. **Request a reset.** The answer must be the same generic response as for an unknown email.
+3. **Receive the plain-text email.** Check spam. Confirm the sender is the dedicated address and that no postal address appears.
+4. **Use the link once.** The password changes and other sessions end.
+5. **Try to break it.** Reusing the link must fail, and an expired link must fail.
+6. **Check the logs.** The Render logs must show no address, token, link, or secret.
+
+Keep this one account for the monthly check (§8).
+
+### Limits
+
+- Consumer Gmail sends to at most **500 recipients a day**. Over that, Gmail pauses sending for up to 24 hours.
+- The Gmail API allows about 60 `send` calls a minute per user.
+- Both are far above this application's needs. Gmail forbids spam and unsolicited commercial mail; password resets are neither.
+
+### When the token stops working, and recovery
+
+Google invalidates the refresh token when:
+
+- the dedicated account's **password is changed**;
+- access is removed at https://myaccount.google.com/permissions;
+- the token goes **six months unused** (the monthly check in §8 prevents this);
+- more than 100 tokens are issued for the same client.
+
+**Symptoms:**
+
+- reset requests answer `503 RESET_UNAVAILABLE` ("temporarily unavailable");
+- the Render logs show `MAIL_TRANSPORT_UNAVAILABLE` with `invalid_grant`.
+
+No reset link is lost or leaked. Requests are refused before anything is created.
+
+**Recovery:**
+
+1. Run `node scripts/gmail-authorize.mjs` again (Step 1).
+2. Replace `GMAIL_REFRESH_TOKEN` in Render and your password manager.
+3. Save and deploy, then run the monthly check.
+
+If the script reports no refresh token, remove the app at https://myaccount.google.com/permissions and run it again.
+
+**Rotating the client secret:** add a new secret in the console, update `GMAIL_CLIENT_SECRET`, and redeploy. Re-running the script with the new client file also issues a fresh refresh token.
+
+**Planned password changes:** change the dedicated account's password only when you are ready to re-run Step 1 straight away.
 
 ---
 
@@ -389,7 +476,7 @@ Everything is portable: standard Node.js, standard PostgreSQL 17 with PostGIS, a
 
 These remain on `docs/RELEASE_CHECKLIST.md` and are not satisfied by deploying:
 
-- Hosted verification: HSTS, compression and caching (§10); proxy hops (§9); Brevo delivery (§11).
+- Hosted verification: HSTS, compression and caching (§10); proxy hops (§9); Gmail API authorization and actual reset-email delivery (§11).
 - The production import, then post-import backups and a restore rehearsal with real data (§7, §8).
 - iPhone installation, compatibility, offline, and performance verification on the deployed origin.
 - Screen-reader (NVDA, VoiceOver) and cross-browser (Firefox, Safari) checks.

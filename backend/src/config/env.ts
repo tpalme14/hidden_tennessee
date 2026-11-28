@@ -30,22 +30,23 @@ function nonNegativeInteger(name: string): number {
 const nodeEnv = process.env.NODE_ENV ?? "development";
 
 /**
- * Mail transport selection (M03-T02 Increment 6; "brevo" added in M07-T05,
- * decision Z5 — an HTTPS API, because the $0 hosting plan blocks outbound
- * SMTP ports). Production must choose explicitly; elsewhere the default is
- * "disabled", under which password-reset requests answer 503 and create
+ * Mail transport selection (M03-T02 Increment 6; "gmail" added in M07-T05
+ * Increment 1c, decision Z5 as amended — the Gmail API over HTTPS, because
+ * the $0 hosting plan blocks outbound SMTP ports; it replaced the earlier
+ * "brevo" option). Production must choose explicitly; elsewhere the default
+ * is "disabled", under which password-reset requests answer 503 and create
  * nothing.
  */
-function mailTransportKind(): "smtp" | "brevo" | "disabled" {
+function mailTransportKind(): "smtp" | "gmail" | "disabled" {
   const value = process.env.MAIL_TRANSPORT;
   if (value === undefined || value === "") {
     if (nodeEnv === "production") {
-      throw new Error('MAIL_TRANSPORT must be set to "smtp", "brevo", or "disabled" in production');
+      throw new Error('MAIL_TRANSPORT must be set to "smtp", "gmail", or "disabled" in production');
     }
     return "disabled";
   }
-  if (value === "smtp" || value === "brevo" || value === "disabled") return value;
-  throw new Error('Environment variable MAIL_TRANSPORT must be "smtp", "brevo", or "disabled"');
+  if (value === "smtp" || value === "gmail" || value === "disabled") return value;
+  throw new Error('Environment variable MAIL_TRANSPORT must be "smtp", "gmail", or "disabled"');
 }
 
 const mailTransport = mailTransportKind();
@@ -88,9 +89,17 @@ export const env = {
     // SMTP connection URL (carries credentials — never log it) and the
     // verified sender identity; both required only when transport is "smtp".
     smtpUrl: mailTransport === "smtp" ? required("SMTP_URL") : undefined,
-    // Brevo transactional API key (Z5) — a secret; never log it.
-    brevoApiKey: mailTransport === "brevo" ? required("BREVO_API_KEY") : undefined,
-    from: mailTransport === "smtp" || mailTransport === "brevo" ? required("MAIL_FROM") : undefined,
+    // Gmail API OAuth credentials (Z5 as amended; M07-T05 Increment 1c) —
+    // secrets, set only in the hosting environment; never log them.
+    gmail:
+      mailTransport === "gmail"
+        ? {
+            clientId: required("GMAIL_CLIENT_ID"),
+            clientSecret: required("GMAIL_CLIENT_SECRET"),
+            refreshToken: required("GMAIL_REFRESH_TOKEN"),
+          }
+        : undefined,
+    from: mailTransport === "smtp" || mailTransport === "gmail" ? required("MAIL_FROM") : undefined,
   },
   trips: {
     // M05-T03 (spec v1.1 §10.6; ADR-014 decision 10): off by default in

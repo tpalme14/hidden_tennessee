@@ -10848,10 +10848,15 @@ Design references: `docs/design/trip-planning.png`, `offline-library.png`. Decis
   - Verify 1,692 landmarks, the classification, geographic queries, and attribution.
   - No development accounts, favorites, reviews, trips, or fixtures are transferred.
   - **Actual production access and the import need a separate execution authorization.**
-- **Z5:** password reset by Brevo's free HTTPS API, subject to verified eligibility.
+- **Z5:** ~~password reset by Brevo's free HTTPS API, subject to verified eligibility~~ *(superseded 2026-11-28 by the amendment below; kept as history)*.
   - No payment method or domain purchase; credentials go only in hosting environment variables; all reset protections are preserved.
   - Actual delivery and the full workflow are verified; alternatives are investigated if Brevo is unsuitable.
   - Disabling password recovery needs separate approval.
+  - **Z5 amendment (developer approval, 2026-11-28; implemented in Increment 1c):**
+    - **Why Brevo was dropped:** Brevo's onboarding requires a physical organization address that appears in outgoing emails, and the developer will not disclose a residential address.
+    - **Alternatives researched against official documentation:** Mailjet (warns that a Gmail sender address will have delivery trouble; its fix is a domain), Resend, Postmark, Mailtrap, Plunk, and ZeptoMail (each needs a domain), SendGrid and Amazon SES (trials only), Mailgun and MailerSend (restricted recipients), Elastic Email (requires a postal address), and SMTP2GO (rejects Gmail sign-ups).
+    - **Approved:** (1) the **Gmail API**, sending as a dedicated personal Gmail account through a Google **Personal mode** Desktop OAuth client, with the `gmail.send` scope only; (2) **remove the Brevo implementation**, keeping SMTP and disabled; (3) a reusable local OAuth authorization script under `scripts/`.
+    - **Unchanged:** every other Z5 condition (no payment, no domain, secrets only in hosting environment variables, reset protections, verified real delivery, separate approval to disable recovery).
 - **Z6:** verify the provider's headers first; add production-only HSTS only if needed. No duplicate or conflicting headers, no preload, and local HTTP is unaffected.
 - **Z7:** encrypted, off-provider backups.
   - At least monthly and before significant changes; at least three retained.
@@ -10891,6 +10896,105 @@ Design references: `docs/design/trip-planning.png`, `offline-library.png`. Decis
    - deployed smoke tests;
    - iPhone verification.
 3. **Production data and release records** (not begun; separate authorization): the guarded import with backups before and after, a restore rehearsal with real production data, and the release checklist records.
+
+#### M07-T05 Increment 1c — real OAuth authorization and second checkpoint (2026-11-28)
+
+**Increment 1c was accepted 2026-11-28.** The baseline is 4,861 unique tests and 4,863 executions.
+
+**Real Gmail OAuth authorization: SUCCEEDED (developer-reported, 2026-11-28).**
+- The developer ran `scripts/gmail-authorize.mjs` privately with the dedicated Hidden Tennessee Gmail account.
+- The developer saved `GMAIL_CLIENT_ID`, `GMAIL_CLIENT_SECRET`, `GMAIL_REFRESH_TOKEN`, and `MAIL_FROM` securely, outside the repository.
+- Claude did not see or handle any credential.
+- No code or Google Cloud configuration change was required.
+- **Still unverified:** the Render configuration, and **actual email delivery** and the deployed reset workflow (Increment 2, `DEPLOYMENT.md` §11 Step 3).
+
+**Troubleshooting record (for the academic engineering reflection):**
+- **Symptom:** the first authorization attempts failed with Google `Error 403: client_user_mismatch`. The developer had already confirmed that:
+  - the project was in Personal mode;
+  - it was created by the dedicated account;
+  - the client ID in the JSON matched the console;
+  - the Gmail API was enabled.
+- **Investigation (no credentials accessed):**
+  - Google documents exactly one cause: authorization requested from an account other than the creator of the Personal mode application.
+  - A review of the script showed that none of its OAuth parameters selects or restricts the user. Only `client_id` matters.
+  - A script-independent diagnostic was proposed: check the client's project-number prefix, the `HT_GMAIL_CLIENT_FILE` override, the creator in the audit logs, and a minimal URL in an incognito window.
+- **Root cause, as resolved by the developer:**
+  - The retried URL had been copied from **Google's error page**, rather than being the **fresh authorization URL printed by the script for that run**.
+  - Copying the script's freshly printed URL into an incognito window signed in only as the dedicated account succeeded.
+  - **Likely explanation (an inference, not confirmed by Google documentation):** each run's URL carries that run's `state`, PKCE challenge, and loopback port, and a URL taken from Google's error page does not reproduce the original request for the intended account.
+- **Lessons:**
+  1. When a documented error contradicts verified configuration, reproduce the exact request before changing configuration. Here no code or console change was needed.
+  2. Isolate identity in OAuth tests (incognito, one account) and keep a script-independent test available.
+  3. Per-run security values (`state`, PKCE, the ephemeral loopback port) mean an authorization URL must come from the current run.
+  4. Diagnostics that need no secrets (client-ID prefix, audit-log principal, error-page account) kept the investigation within the credential boundary.
+- **Possible follow-up (not approved, not implemented):** print the client source and ID before opening the browser, and an optional `login_hint`.
+
+#### M07-T05 Increment 1c record — Gmail API password-reset email (2026-11-28; verified locally; **accepted 2026-11-28**)
+
+**Authorization (developer, 2026-11-28):** the Z5 amendment, recorded under Z5 above. Nothing was provisioned. Claude did not access the Gmail account, request credentials, or send real email. Nothing was staged, committed, or pushed.
+
+**Developer's external setup (reported, not verified by Claude):**
+- Neon Free project created, with PostGIS 3.5.7 available.
+- Render Blueprint prepared but not deployed.
+- Brevo rejected.
+- A dedicated personal Gmail account created.
+- Google **Personal mode** onboarding completed: a `personal-mode-app` project, a **Desktop** OAuth client, and the Gmail API enabled, with no billing.
+- **Not yet done:** the OAuth authorization, the Render configuration, and actual delivery.
+
+**Changes:**
+- **Gmail API transport** (`backend/src/mail/gmail-transport.ts`, `MAIL_TRANSPORT=gmail`):
+  - Credentials: `GMAIL_CLIENT_ID`, `GMAIL_CLIENT_SECRET`, `GMAIL_REFRESH_TOKEN`, and `MAIL_FROM`, all required at startup.
+  - Tokens: the refresh token is exchanged at Google's token endpoint. Access tokens are cached until 60 seconds before they expire, and concurrent callers share a single refresh. A 401 from Gmail renews the token and retries once.
+  - **Only a `gmail.send` grant is accepted**; any broader scope is refused.
+  - Sending: an RFC 2822 plain-text message (UTF-8, base64 body, RFC 2047 encoded headers when needed), base64url-encoded, posted to `users/me/messages/send`. Header injection and invalid recipients are refused before any request.
+  - The same safeguards as SMTP: a concurrency cap of 10, a send deadline with the slot held until settled, and readiness with backoff. Readiness is one token renewal, and no mail is sent to check it.
+  - `invalid_grant` (revoked or expired) makes the transport unready, so reset requests get the existing `503 RESET_UNAVAILABLE`.
+  - Logs carry codes only (an HTTP status or an OAuth code such as `invalid_grant`, `invalid_client`, `scope_mismatch`). Never logged: the secret, the tokens, the recipient, the subject, the body, the link, or Google's error text.
+  - No new dependency (the platform `fetch`).
+- **Brevo removed:**
+  - deleted `brevo-transport.ts` and its test;
+  - `mail/index.ts` and `env.ts` now offer `smtp | gmail | disabled`;
+  - SMTP and disabled are unchanged;
+  - Brevo is kept as superseded history: the Z5 amendment, the Increment 1 record, and the Specification 3 amendment note.
+- **Local authorization script** (`scripts/gmail-authorize.mjs`; Node 22, no dependencies, Windows-compatible):
+  - **Flow:** the Desktop-client loopback flow, redirecting to `http://127.0.0.1:<random port>/` and accepting only local connections. **PKCE S256** and a 32-byte random **`state`** compared in constant time; a forged state aborts the run, and unrelated requests get a 404. It requests `access_type=offline` and `prompt=consent` for **`gmail.send` only**, and checks that the granted scope is exactly that. It renews the token once to prove it works, sending no email.
+  - **Credentials in:** read from the downloaded client JSON (its path typed at a prompt or set in `HT_GMAIL_CLIENT_FILE`), or typed at prompts, with the secret's input hidden. **Never command-line arguments.** A client file inside the repository is refused, and a closed input fails clearly.
+  - **Token out:** copied to the **clipboard** (`clip` on Windows), shown only masked. If no clipboard tool exists, it is written to a temporary file with an instruction to delete it.
+  - **Git protection:** `.gitignore` now ignores `client_secret*.json`, `*.oauth-client.json`, `*refresh-token*` / `*refresh_token*`, `HiddenTennesseeSecrets/`, and `.secrets/` (checked with `git check-ignore`).
+  - **Lint:** one scoped `/* global … */` comment declares the Node built-ins for ESLint. The shared ESLint config is unchanged.
+- **Configuration and documentation:**
+  - `render.yaml`: the four `sync: false` mail variables; registration and trip sharing stay `false`.
+  - `.env.example` and the README variable table.
+  - `DEPLOYMENT.md` §11, rewritten: the setup status (Personal mode done; authorization and delivery unverified), private authorization, the exact Render variables, the deployed verification, Gmail limits (500 recipients a day), token invalidation causes, and recovery.
+  - `DEPLOYMENT.md` §8: a **monthly reset-delivery check alongside the backup**, which also keeps the token from going six months unused.
+  - Specification 3 §10.2 decision 3 and its version note; Z5 amended; the release checklist.
+
+**Tests:**
+- `backend/tests/gmail-transport.test.ts` (unit): sending, form and header contents, decoding the message, renewal before expiry, single-flight refresh, 401 retry, `invalid_grant`, scope mismatch, unusable token responses, provider 5xx, network failure, the deadline with the slot held, the concurrency cap, readiness and backoff, header injection, RFC 2047 encoding, `MAIL_FROM` validation, and that configuration requires every credential.
+- `backend/tests/gmail-password-reset.integration.test.ts` (2), the real reset flow over HTTP on `landmarks_test` with synthetic credentials and a mocked Google:
+  - the email is delivered and its link is single-use;
+  - a revoked token gives the 503 for known and unknown addresses alike, with no verification row and no send;
+  - no secrets appear in the logs.
+- `backend/tests/gmail-authorize-script.test.ts` (27): PKCE, `state`, the authorization URL parameters, client-file parsing (Desktop only), the in-repository refusal, masking, callback classification, a **real loopback server** (ignored paths, the correct code, forged state, declined consent, no-store and no-referrer), and the code exchange and renewal including scope and missing-token refusals.
+- **Smoke run of the script on Windows** (no Google contact): a client file inside the repository is refused (exit 1); empty input fails with a clear message (exit 1).
+
+**Defects found during the increment (corrected):**
+- **Process error by Claude.** `git rm --cached` briefly **staged** the two Brevo deletions. It was reverted immediately with `git reset` on those two paths; the index is empty again, and the deletions remain as working-tree changes only.
+- **Script.** With closed input the script exited 0 at the second prompt; it now fails clearly with exit 1.
+- **Lint.** ESLint `no-undef` flagged Node globals in the new `.mjs` script; this is resolved with the scoped directive.
+
+**Verification (2026-11-28; fresh builds):**
+- Prettier, ESLint (root, backend, frontend), and `tsc` (backend, frontend): passed. Both builds: passed.
+- Backend unit tests: 562 of 562. Backend integration tests: 856 of 856.
+- Frontend tests: 3,188 of 3,188 in two full reruns.
+  - The first full run had **1 failure**: the known intermittent `ForgotPasswordPage` "sends only the trimmed address…" test, recorded since M05-T05 and accepted as non-blocking.
+  - That run included no frontend change: only the excluded `LandmarkSearch.tsx` differs from the checkpoint.
+  - The test passed 5 of 5 times in isolation and 2 of 2 in full reruns. It is not a regression, and it remains open as a known intermittent test.
+- **Playwright: 257 of 257 passed** (1.7 minutes, guarded `landmarks_test`).
+- **New baseline: 4,861 unique tests and 4,863 executions** (previously 4,819 and 4,821).
+- `LandmarkSearch.tsx` is unchanged (`c4511e4666e3dc4d`), and nothing touched `landmarks_dev` or production.
+
+**Unverified (Increment 2):** the developer's actual OAuth authorization, the Render configuration, real delivery and spam placement, the Gmail sender's authentication and alignment as seen by recipients, and the deployed reset workflow.
 
 #### M07-T05 deployment checkpoint (2026-11-28)
 
@@ -10992,7 +11096,7 @@ Design references: `docs/design/trip-planning.png`, `offline-library.png`. Decis
   - the proxy-hop, header, and Brevo verification steps;
   - tiles, the domain and the PWA, limits, provider migration, and open gates.
 - **Hashed-asset caching** (`backend/src/app.ts`): only `assets/<name>-<8-char hash>.<ext>` gets `public, max-age=31536000, immutable`; every other path keeps its existing policy. Tests: `backend/tests/asset-caching.integration.test.ts`. The shared-trip-page test expectation for hashed assets was updated.
-- **Brevo HTTPS transport** (`backend/src/mail/brevo-transport.ts`; `MAIL_TRANSPORT=brevo`, `BREVO_API_KEY`, `MAIL_FROM`):
+- **Brevo HTTPS transport** *(removed in Increment 1c, when Gmail API replaced Brevo; kept here as history)* (`backend/src/mail/brevo-transport.ts`; `MAIL_TRANSPORT=brevo`, `BREVO_API_KEY`, `MAIL_FROM`):
   - the same safeguards as SMTP: plain text, a concurrency cap of 10, a send deadline, a readiness check with backoff, and code-only logs;
   - no new dependency (it uses the platform `fetch`).
   - Tests: `backend/tests/brevo-transport.test.ts`. `.env.example` is updated.
@@ -11579,6 +11683,16 @@ If a conflict exists between this plan and another approved project document, fo
 **Current Milestone:** M01 — Landmark Data Foundation is **Complete**. M02 — Landmark Discovery: all eight tasks (M02-T01 through M02-T08) are **Complete**; the milestone's own completion criteria (below M02-T08) have **not yet been formally reviewed and ticked** — in particular "Primary discovery workflows are usable on mobile devices" has only mobile-*width* layout evidence (M02-T01/M02-T02), not touch-device verification, and "Geographic discovery satisfies its specification" and the real-`PUBLIC`-data items depend on the unresolved classification policy. Milestone closure is a developer decision to be taken explicitly. M03 — User Accounts and Favorites is **formally CLOSED (2026-11-20)**: M03-T01 (design), M03-T02 (authentication backend), M03-T03 (authentication interface, Complete 2026-11-18 with all six increments accepted), and M03-T04 (authorization infrastructure, Complete 2026-11-20) Complete; M03-T05 (favorites data model and API, Complete 2026-11-20 with all five increments accepted) Complete; M03-T06 (favorites interface) Complete 2026-11-20 (Increments 1–5 and 6A–6E accepted; committed as `c34d161`, pushed, and verified by GitHub Actions run #24). All six M03 tasks are Complete, and the developer formally closed Milestone 03 on 2026-11-20 after a read-only closure review: all five completion criteria (below M03-T06) are ticked with evidence and no milestone blocker was found. **Milestone closure is not production release readiness** — the release blockers, accepted limitations, and deferred improvements listed with the M03 completion criteria are carried forward. M04 — Ratings and Reviews is **Complete (closure approved by the developer 2026-11-23)**: M04-T01 (design) Complete 2026-11-21; M04-T02 (reviews backend) Complete 2026-11-22; M04-T03 (reviews interface) Complete 2026-11-22; M04-T04 (protection and moderation verification) Complete 2026-11-23. All five M04 completion criteria are ticked with evidence (closure record, accepted limitations, release blockers, and deferred improvements with the M04 completion criteria). M04 is committed and CI-verified: M04-T02 through M04-T04 committed as `6006978` and pushed to `origin/main` 2026-11-23; GitHub Actions run #28 success (quality and regression jobs). M05 — Trip Planning is **Complete (closure approved by the developer 2026-11-24; 6 of 6 tasks)**: M05-T01 (design) Complete 2026-11-23 (Specification 5 v1.1 approved, ADR-014 accepted); M05-T02 (trip data model) Complete 2026-11-23 (`20261123000000_trips` applied to `landmarks_test` and `landmarks_dev`); M05-T03 (trip management API) Complete 2026-11-23; M05-T04 (trip planning interface) Complete 2026-11-24; M05-T05 (nearby landmark discovery) Complete 2026-11-24; M05-T06 (saved trips) Complete 2026-11-24. All five M05 completion criteria are ticked with evidence (with the M05 completion criteria). M05 is **committed, pushed, and CI-verified**: milestone commit `0d2e535` (CI run #30 failed; diagnosed and corrected), corrective commit `89ad0ef`, GitHub Actions run #31 success (2026-11-25; record after the M05 completion criteria). Milestone completion is not production release readiness. M06 — Offline Access: not started.
 
 **Current Task:** **M07-T05 — Prepare Deployment: In Progress.**
+- **Increment 1c (Gmail API password-reset email) was accepted 2026-11-28.**
+  - The baseline is **4,861 unique tests and 4,863 executions**, including Playwright 257 of 257.
+  - **Real Gmail OAuth authorization succeeded** (developer-reported; credentials stored privately by the developer). **Actual email delivery is still unverified.**
+  - An updated deployment checkpoint is authorized: the Increment 1c changes only, excluding `LandmarkSearch.tsx`.
+- **Next:** refresh the Render Blueprint, then the initial production backup and migrations. Production access, deployment, and Increment 2 each need developer authorization. Registration and trip sharing stay disabled.
+
+*Previously:*
+- **Increment 1c (Gmail API password-reset email) was implemented and verified locally 2026-11-28 and awaits acceptance.**
+
+*Previously:*
 - **Increments 1 and 1b were accepted 2026-11-28.** The baseline is 4,819 unique tests and 4,821 executions, including Playwright 257 of 257.
 - **An intermediate M07 deployment checkpoint** (one commit on `main`, excluding `LandmarkSearch.tsx`, pushed, with remote CI checked) was authorized as an exception to the milestone cadence.
 - **Next:** the developer creates the accounts and sets up provisioning; Increment 2 needs its own authorization.
