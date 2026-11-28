@@ -118,10 +118,13 @@ async function signIn(email: string) {
     .post("/api/auth/sign-in/email")
     .send({ email, password: PASSWORD });
   expect(response.status).toBe(200);
-  const row = await prisma.session.findUniqueOrThrow({ where: { token: response.body.token } });
+  const cookie = sessionCookieOf(response);
+  // M07-T02 SEC-1: the token is read from the HttpOnly cookie, never the body.
+  const token = decodeURIComponent(cookie.split("=")[1]!).split(".")[0]!;
+  const row = await prisma.session.findUniqueOrThrow({ where: { token } });
   return {
-    cookie: sessionCookieOf(response),
-    token: response.body.token as string,
+    cookie,
+    token,
     userId: row.userId,
     sessionId: row.id,
   };

@@ -19,6 +19,7 @@ export const auth = betterAuth(
     secret: env.auth.secret,
     trustedOrigins: env.auth.trustedOrigins,
     rateLimitEnabled: env.auth.rateLimitEnabled,
+    registrationEnabled: env.auth.registrationEnabled,
     mailTransport,
   }),
 );

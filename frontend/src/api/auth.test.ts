@@ -48,7 +48,8 @@ describe("auth API wrappers", () => {
   });
 
   it("register posts email, password, and the required empty name, and returns the user", async () => {
-    const fetchMock = stubFetch(200, { token: null, user: USER });
+    // No `token` field: the server removes session tokens from bodies (M07-T02, SEC-1).
+    const fetchMock = stubFetch(200, { user: USER });
 
     await expect(register("Hiker@Example.com", "correct-horse-battery")).resolves.toEqual(USER);
 
@@ -61,14 +62,14 @@ describe("auth API wrappers", () => {
   });
 
   it("register rejects an unexpected success body instead of returning garbage", async () => {
-    stubFetch(200, { token: null });
+    stubFetch(200, {});
     await expect(register("a@b.co", "correct-horse-battery")).rejects.toMatchObject({
       code: "INVALID_RESPONSE",
     });
   });
 
   it("signIn posts the credentials and returns the user", async () => {
-    const fetchMock = stubFetch(200, { redirect: false, token: "t", user: USER });
+    const fetchMock = stubFetch(200, { redirect: false, user: USER });
 
     await expect(signIn("hiker@example.com", "correct-horse-battery")).resolves.toEqual(USER);
     expect(sentPath(fetchMock)).toBe("/api/auth/sign-in/email");

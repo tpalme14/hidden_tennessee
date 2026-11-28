@@ -60,6 +60,15 @@ export interface DiscoveryUrlActions {
  * `MemoryRouter` provides as its navigator. Browser and memory locations are
  * never compared with each other. Where neither exposes a location, writes
  * proceed as before.
+ *
+ * Current base for functional updates (M07-T01). react-router's own
+ * `setSearchParams(prev => …)` passes the RENDER-TIME search params as `prev`,
+ * so a second write in the same handler (a category toggle commits the
+ * pending text and then the categories; Clear all clears both) was rebuilt
+ * from the stale URL and silently dropped the first write. Functional updates
+ * are therefore applied to the router's CURRENT search, read from the same
+ * synchronous source as the pathname above; where none is exposed, the
+ * library's own behavior is kept.
  */
 function useOwnedSearchParamsWriter(setSearchParams: SetURLSearchParams): SetURLSearchParams {
   const { pathname: ownerPathname } = useLocation();
@@ -67,10 +76,15 @@ function useOwnedSearchParamsWriter(setSearchParams: SetURLSearchParams): SetURL
   const { navigator } = useContext(UNSAFE_NavigationContext);
   return useCallback<SetURLSearchParams>(
     (nextInit, navigateOptions) => {
-      const currentPathname =
-        dataRouter?.state.location.pathname ??
-        (navigator as { location?: { pathname?: string } }).location?.pathname;
+      const current =
+        dataRouter?.state.location ??
+        (navigator as { location?: { pathname?: string; search?: string } }).location;
+      const currentPathname = current?.pathname;
       if (currentPathname !== undefined && currentPathname !== ownerPathname) return;
+      if (typeof nextInit === "function" && current?.search !== undefined) {
+        setSearchParams(nextInit(new URLSearchParams(current.search)), navigateOptions);
+        return;
+      }
       setSearchParams(nextInit, navigateOptions);
     },
     [dataRouter, navigator, ownerPathname, setSearchParams],

@@ -189,7 +189,9 @@ test("[real] navigation: signed-out return path, nav only when signed in, direct
     "/sign-in?returnTo=%2Ftrips",
   );
   await expect(
-    anon.getByRole("navigation", { name: "Primary" }).getByRole("link", { name: "My Trips" }),
+    anon
+      .getByRole("navigation", { name: "Primary" })
+      .getByRole("link", { name: "Trips", exact: true }),
   ).toHaveCount(0);
   await anonymous.close();
 
@@ -197,7 +199,7 @@ test("[real] navigation: signed-out return path, nav only when signed in, direct
   await page.goto("/");
   const navLink = page
     .getByRole("navigation", { name: "Primary" })
-    .getByRole("link", { name: "My Trips" });
+    .getByRole("link", { name: "Trips", exact: true });
   await expect(navLink).toHaveAttribute("href", "/trips");
   await navLink.click();
   await expect(page).toHaveURL(/\/trips$/);
@@ -480,7 +482,7 @@ test("[real] rename: prefill and focus, Cancel sends nothing, validation, save, 
   // Back to My Trips: a fresh list with the renamed trip first (most recently updated).
   await page
     .getByRole("navigation", { name: "Primary" })
-    .getByRole("link", { name: "My Trips" })
+    .getByRole("link", { name: "Trips", exact: true })
     .click();
   await expect(tripRows(page).first()).toContainText("Renamed on the trip page");
   await expect(tripRows(page).nth(1)).toContainText("Newer trip");
@@ -685,7 +687,7 @@ test("[real] keyboard: nav, create, pagination, rename save/cancel, delete cance
   await page.goto("/");
   const navLink = page
     .getByRole("navigation", { name: "Primary" })
-    .getByRole("link", { name: "My Trips" });
+    .getByRole("link", { name: "Trips", exact: true });
   await tabTo(page, navLink);
   await page.keyboard.press("Enter");
   await expect(myTripsHeading(page)).toBeVisible();

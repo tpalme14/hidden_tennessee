@@ -39,14 +39,14 @@ export interface SessionResponse {
   user: AuthUser;
 }
 
+// No session token is ever present in these bodies (M07-T02, SEC-1): the
+// HttpOnly cookie is its only carrier, and nothing here reads one.
 interface RegistrationResponse {
-  token: null;
   user: AuthUser;
 }
 
 interface SignInResponse {
   redirect: boolean;
-  token: string;
   user: AuthUser;
 }
 

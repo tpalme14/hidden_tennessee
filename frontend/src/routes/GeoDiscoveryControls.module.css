@@ -1,0 +1,131 @@
+/* Geographic controls (M07-T03 Increment 2). Narrow screens: a plain row below
+   the map. Wide screens (inside the Discover map frame): floating over the map,
+   clear of Leaflet's zoom (top-left) and attribution (bottom-right) controls. */
+
+.group {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: var(--ht-space-2);
+  margin-top: var(--ht-space-2);
+}
+
+.areaPrompt {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--ht-space-2);
+  margin: 0;
+  padding: var(--ht-space-1) var(--ht-space-1) var(--ht-space-1) var(--ht-space-3);
+  border-radius: var(--ht-radius-pill);
+  background: var(--ht-forest-800);
+  color: var(--ht-parchment-50);
+  font-weight: 550;
+  box-shadow: var(--ht-shadow-md);
+}
+
+.searchArea {
+  border-radius: var(--ht-radius-pill);
+  background: var(--ht-orange-600);
+  border-color: var(--ht-orange-600);
+  color: var(--ht-white);
+}
+
+.searchArea:hover {
+  background: var(--ht-orange-700);
+  border-color: var(--ht-orange-700);
+}
+
+.areaPrompt :focus-visible {
+  outline-color: var(--ht-color-focus-on-dark);
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--ht-space-2);
+}
+
+.floating {
+  background: var(--ht-parchment-50);
+  box-shadow: var(--ht-shadow-sm);
+}
+
+.error {
+  flex-basis: 100%;
+  margin: 0;
+  padding: var(--ht-space-2) var(--ht-space-3);
+  border-radius: var(--ht-radius-sm);
+  background: var(--ht-danger-100);
+  color: var(--ht-danger-700);
+  font-weight: 550;
+}
+
+.nearPanel {
+  flex-basis: 100%;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--ht-space-2) var(--ht-space-3);
+  padding: var(--ht-space-3);
+  border: 1px solid var(--ht-color-border);
+  border-radius: var(--ht-radius-md);
+  background: var(--ht-color-surface);
+  box-shadow: var(--ht-shadow-sm);
+}
+
+.nearPanel p {
+  margin: 0;
+  flex-basis: 100%;
+}
+
+.nearPanel label {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--ht-space-2);
+}
+
+/* Wide screens (the Discover workspace breakpoint): float over the map. The
+   group itself lets pointer events through to the map; its controls don't.
+   z-index 1000 matches Leaflet's own control layer. */
+@media (min-width: 64rem) {
+  .group {
+    position: absolute;
+    inset: 0;
+    z-index: 1000;
+    margin: 0;
+    pointer-events: none;
+  }
+
+  .group > * {
+    position: absolute;
+    pointer-events: auto;
+  }
+
+  .areaPrompt {
+    top: var(--ht-space-3);
+    left: 50%;
+    transform: translateX(-50%);
+    flex-wrap: nowrap;
+    white-space: nowrap;
+  }
+
+  .actions {
+    left: var(--ht-space-3);
+    bottom: var(--ht-space-5);
+  }
+
+  .error {
+    left: var(--ht-space-3);
+    bottom: 5rem;
+    max-width: min(26rem, calc(100% - 2 * var(--ht-space-3)));
+    box-shadow: var(--ht-shadow-md);
+  }
+
+  .nearPanel {
+    top: var(--ht-space-3);
+    right: var(--ht-space-3);
+    max-width: min(24rem, calc(100% - 5rem));
+    box-shadow: var(--ht-shadow-md);
+  }
+}

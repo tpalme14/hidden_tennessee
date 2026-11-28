@@ -96,18 +96,26 @@ export function SharedTripPage() {
             Shared trip — view only. Someone shared this trip with a link; it can&apos;t be changed
             here.
           </p>
-          <TripStopList
-            stops={view.trip.stops}
-            headingRef={stopsHeadingRef}
-            emptyState={<p>This trip has no stops.</p>}
-          />
-          <TripDistanceSummary summary={view.trip.distance_summary} />
-          {/* A fresh map for every load: nothing from another token or load carries over. */}
-          <TripStopsMap
-            key={view.loadId}
-            stops={view.trip.stops}
-            onFocusLost={() => stopsHeadingRef.current?.focus()}
-          />
+          {/* M07-T03 Increment 3: the owner page's itinerary-beside-map layout; DOM
+              order unchanged (stops, summary, map). */}
+          <div className={styles.workspace}>
+            <div className={styles.itinerary}>
+              <TripStopList
+                stops={view.trip.stops}
+                headingRef={stopsHeadingRef}
+                emptyState={<p>This trip has no stops.</p>}
+              />
+              <TripDistanceSummary summary={view.trip.distance_summary} />
+            </div>
+            <div className={styles.mapColumn}>
+              {/* A fresh map for every load: nothing from another token or load carries over. */}
+              <TripStopsMap
+                key={view.loadId}
+                stops={view.trip.stops}
+                onFocusLost={() => stopsHeadingRef.current?.focus()}
+              />
+            </div>
+          </div>
         </>
       ) : null}
     </section>

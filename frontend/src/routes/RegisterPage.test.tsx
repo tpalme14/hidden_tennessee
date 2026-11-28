@@ -169,6 +169,73 @@ describe("RegisterPage — form", () => {
   });
 });
 
+describe("RegisterPage — registration closed (M07-T05 Increment 1b)", () => {
+  const closedError = () =>
+    new ApiError(
+      400,
+      "EMAIL_PASSWORD_SIGN_UP_DISABLED",
+      "Email and password sign up is not enabled",
+    );
+
+  it("enabled: no closed notice is shown and success proceeds as usual", async () => {
+    const user = userEvent.setup({ delay: null });
+    mockedRegister.mockResolvedValue(TEST_USER);
+    renderAt("/register");
+    expect(screen.queryByText(/registration is closed/i)).not.toBeInTheDocument();
+    await fillForm(user);
+    await user.click(submitButton());
+    expect(await screen.findByTestId("sign-in-probe")).toHaveTextContent("/sign-in");
+  });
+
+  it("disabled: the server's refusal shows an accessible closed notice, keeps the input, and refuses further submits", async () => {
+    const user = userEvent.setup({ delay: null });
+    mockedRegister.mockRejectedValue(closedError());
+    renderAt("/register?returnTo=%2Flandmarks%2Fabc");
+    await fillForm(user);
+    await user.click(submitButton());
+
+    const alert = await screen.findByRole("alert");
+    expect(alert).toHaveTextContent(
+      "Registration is closed right now, so new accounts can't be created.",
+    );
+    expect(alert).toHaveTextContent("If you already have an account, you can still sign in.");
+    // The server's own message text is never shown.
+    expect(document.body).not.toHaveTextContent(/not enabled/i);
+    // Nothing typed is lost, no field is blamed, and no navigation happened.
+    expect(emailInput()).toHaveValue("New.Hiker@Example.test"); // type=email values are whitespace-sanitized
+    expect(passwordInput()).toHaveValue(VALID_PASSWORD);
+    for (const input of [emailInput(), passwordInput(), confirmInput()]) {
+      expect(input).toHaveAttribute("aria-invalid", "false");
+    }
+    expect(screen.queryByTestId("sign-in-probe")).not.toBeInTheDocument();
+    // The button stays focusable but is marked unavailable, with the notice as its reason.
+    expect(submitButton()).toHaveAttribute("aria-disabled", "true");
+    expect(submitButton()).toHaveAccessibleDescription(/registration is closed/i);
+    await user.click(submitButton());
+    expect(mockedRegister).toHaveBeenCalledTimes(1);
+    // Sign-in remains one step away, keeping the safe return path.
+    expect(screen.getByRole("link", { name: "Sign in" })).toHaveAttribute(
+      "href",
+      "/sign-in?returnTo=%2Flandmarks%2Fabc",
+    );
+  });
+
+  it("disabled: every address gets the same closed answer (no account enumeration)", async () => {
+    const user = userEvent.setup({ delay: null });
+    mockedRegister.mockRejectedValue(closedError());
+    const first = renderAt("/register");
+    await fillForm(user, { email: "existing@example.test" });
+    await user.click(submitButton());
+    const firstText = (await screen.findByRole("alert")).textContent;
+    first.unmount();
+
+    renderAt("/register");
+    await fillForm(user, { email: "brand-new@example.test" });
+    await user.click(submitButton());
+    expect((await screen.findByRole("alert")).textContent).toBe(firstText);
+  });
+});
+
 describe("RegisterPage — submission", () => {
   it("success sends the trimmed email and the untrimmed password, then goes to sign-in with a notice and no session", async () => {
     const user = userEvent.setup({ delay: null });

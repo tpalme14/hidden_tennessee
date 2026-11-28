@@ -2,11 +2,7 @@ import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type { MapContainerProps, TileLayerProps } from "react-leaflet";
 import { describe, expect, it, vi } from "vitest";
-import {
-  TEMPORARY_DEV_TILE_ATTRIBUTION,
-  TEMPORARY_DEV_TILE_URL,
-  TENNESSEE_BOUNDS,
-} from "./tile-config";
+import { TILE_ATTRIBUTION, TILE_URL, TENNESSEE_BOUNDS } from "./tile-config";
 import { LandmarkMap } from "./LandmarkMap";
 
 // react-leaflet's real MapContainer/TileLayer need actual DOM layout
@@ -44,8 +40,8 @@ describe("LandmarkMap", () => {
     expect(mapContainer).toHaveAttribute("data-scroll-wheel-zoom", "false");
 
     const tileLayer = screen.getByTestId("tile-layer");
-    expect(tileLayer).toHaveAttribute("data-url", TEMPORARY_DEV_TILE_URL);
-    expect(tileLayer).toHaveAttribute("data-attribution", TEMPORARY_DEV_TILE_ATTRIBUTION);
+    expect(tileLayer).toHaveAttribute("data-url", TILE_URL);
+    expect(tileLayer).toHaveAttribute("data-attribution", TILE_ATTRIBUTION);
   });
 
   it("exposes an accessible region name for the map, without an application role", () => {

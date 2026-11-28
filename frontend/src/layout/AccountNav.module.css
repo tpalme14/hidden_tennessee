@@ -1,70 +1,155 @@
-/* Account area of the shell header (M03-T03 Increment 2). Link styles match
-   AppLayout.module.css's primary navigation. */
+/* Account area of the shell header (M03-T03 Increment 2; Hidden Tennessee
+   styling M07-T03 Increment 1). Sits on the dark forest header. */
 
 .account {
-  margin-left: auto;
+  grid-area: account;
   display: flex;
   flex-direction: column;
   align-items: flex-end;
-  gap: 0.5rem;
+  gap: var(--ht-space-2);
   max-width: 100%;
+  min-width: 0;
 }
 
 .nav {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 0.5rem;
-  min-height: 2.5rem;
+  justify-content: flex-end;
+  gap: var(--ht-space-2);
+  min-height: var(--ht-tap-target);
+  padding-left: var(--ht-space-4);
+  border-left: 1px solid rgb(247 239 223 / 30%);
 }
 
+/* "Register" and other secondary account links: light text on the header. */
 .link {
-  text-decoration: none;
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--ht-tap-target);
   padding: 0.5rem 0.75rem;
-  border-radius: 4px;
+  border-radius: var(--ht-radius-sm);
+  color: var(--ht-parchment-50);
+  font-weight: 550;
+  text-decoration: none;
+}
+
+.link:hover {
+  color: var(--ht-parchment-50);
+  background: rgb(247 239 223 / 10%);
 }
 
 .linkActive {
   composes: link;
-  font-weight: 600;
   text-decoration: underline;
+  text-decoration-color: var(--ht-color-header-active);
+  text-decoration-thickness: 3px;
+  text-underline-offset: 0.35em;
+}
+
+/* "Sign in": the light button of the mockups. */
+.primaryLink {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  min-height: var(--ht-tap-target);
+  padding: 0.5rem 0.95rem;
+  border-radius: var(--ht-radius-sm);
+  background: var(--ht-parchment-100);
+  color: var(--ht-forest-800);
+  font-weight: 650;
+  text-decoration: none;
+}
+
+.primaryLink:hover {
+  background: var(--ht-parchment-50);
+  color: var(--ht-forest-900);
+}
+
+.primaryLinkActive {
+  composes: primaryLink;
+  box-shadow: inset 0 -3px 0 var(--ht-orange-600);
 }
 
 .signedInAs {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
   margin: 0;
+  color: var(--ht-parchment-50);
   /* Long addresses wrap instead of widening the header on narrow screens. */
   overflow-wrap: anywhere;
+  min-width: 0;
+}
+
+.userIcon {
+  flex: none;
 }
 
 .email {
-  font-weight: 600;
+  font-weight: 550;
 }
 
+/* Sign out, Finish signing out, Retry — light buttons on the header. */
 .button {
-  padding: 0.4rem 0.75rem;
-  border: 1px solid #555;
-  border-radius: 4px;
-  background: #fff;
-  color: #111;
+  min-height: var(--ht-tap-target);
+  padding: 0.45rem 0.95rem;
+  border: 1px solid var(--ht-parchment-100);
+  border-radius: var(--ht-radius-sm);
+  background: var(--ht-parchment-100);
+  color: var(--ht-forest-800);
+  font-weight: 650;
   cursor: pointer;
+}
+
+.button:hover {
+  background: var(--ht-parchment-50);
+  border-color: var(--ht-parchment-50);
 }
 
 .button[aria-disabled="true"] {
   cursor: progress;
-  color: #444;
+  opacity: 0.85;
 }
 
+/* Sign-out outcomes and recovery messages: a readable parchment panel. */
 .message {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 0.5rem;
-  padding: 0.5rem 0.75rem;
-  border: 1px solid #b0b0b0;
-  border-radius: 4px;
-  background: #f6f6f6;
+  gap: var(--ht-space-2);
+  max-width: 36rem;
+  padding: var(--ht-space-2) var(--ht-space-3);
+  border: 1px solid var(--ht-parchment-300);
+  border-left: 4px solid var(--ht-orange-300);
+  border-radius: var(--ht-radius-sm);
+  background: var(--ht-parchment-50);
+  color: var(--ht-color-text);
 }
 
 .message p {
   margin: 0;
+}
+
+.message a {
+  color: var(--ht-color-link);
+}
+
+.message .button {
+  border-color: var(--ht-color-control-border);
+}
+
+.account > a {
+  color: var(--ht-parchment-50);
+}
+
+@media (max-width: 40rem) {
+  .account {
+    align-items: flex-start;
+  }
+  .nav {
+    justify-content: flex-start;
+    padding-left: 0;
+    border-left: 0;
+  }
 }

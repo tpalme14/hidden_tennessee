@@ -72,7 +72,9 @@ async function signIn(email: string) {
     .send({ email, password: PASSWORD });
   expect(response.status).toBe(200);
   const header = sessionTokenCookies(response)[0]!;
-  return { cookie: header.split(";")[0]!, token: response.body.token as string };
+  const cookie = header.split(";")[0]!;
+  // M07-T02 SEC-1: the token is read from the HttpOnly cookie, never the body.
+  return { cookie, token: decodeURIComponent(cookie.split("=")[1]!).split(".")[0]! };
 }
 
 function probe(cookie?: string) {

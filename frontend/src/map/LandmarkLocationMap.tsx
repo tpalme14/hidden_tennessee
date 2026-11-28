@@ -2,7 +2,7 @@ import { CircleMarker, MapContainer, TileLayer } from "react-leaflet";
 import "leaflet/dist/leaflet.css";
 import "./leaflet-overrides.css";
 import { categoryColor } from "./categoryMarkerStyle";
-import { TEMPORARY_DEV_TILE_ATTRIBUTION, TEMPORARY_DEV_TILE_URL } from "./tile-config";
+import { TILE_ATTRIBUTION, TILE_URL } from "./tile-config";
 import styles from "./LandmarkLocationMap.module.css";
 
 export interface LandmarkLocationMapProps {
@@ -39,7 +39,7 @@ export function LandmarkLocationMap({
         scrollWheelZoom={false}
         className={styles.mapContainer}
       >
-        <TileLayer url={TEMPORARY_DEV_TILE_URL} attribution={TEMPORARY_DEV_TILE_ATTRIBUTION} />
+        <TileLayer url={TILE_URL} attribution={TILE_ATTRIBUTION} />
         <CircleMarker
           center={[latitude, longitude]}
           radius={8}

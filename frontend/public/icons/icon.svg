@@ -1,8 +1,18 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
-  <title>Tennessee Natural Landmarks Explorer</title>
-  <rect width="512" height="512" fill="#ffffff"/>
-  <g id="art" fill="#111111">
-    <circle cx="352" cy="152" r="36"/>
-    <path d="M64 392 L200 176 L268 284 L324 212 L448 392 Z"/>
+  <title>Hidden Tennessee</title>
+  <rect width="512" height="512" rx="96" fill="#1b3a2d"/>
+  <g id="art" transform="translate(48 48) scale(6.5)">
+    <path d="M32 1.5 35.2 12h-6.4z" fill="#f3b36b"/>
+    <path d="M32 62.5 28.8 52h6.4z" fill="#f7efdf"/>
+    <path d="M1.5 32 12 28.8v6.4z" fill="#f7efdf"/>
+    <path d="M62.5 32 52 35.2v-6.4z" fill="#f7efdf"/>
+    <path d="M12.5 12.5 18 21l-3 3zM51.5 12.5 43 18l3 3zM12.5 51.5 21 46l-3-3zM51.5 51.5 46 43l-3 3z" fill="#c9a874"/>
+    <circle cx="32" cy="32" r="20.5" fill="#1b3a2d" stroke="#f7efdf" stroke-width="2.4"/>
+    <circle cx="32" cy="32" r="17" fill="none" stroke="#c9a874" stroke-width="0.9"/>
+    <path d="m15.5 40.5 9-14 5 7 4.5-6.5 9.5 13.5z" fill="#f7efdf"/>
+    <path d="m24.5 26.5 2.8 4.3-1.7-.9-1.9 1.6-1.6-1z" fill="#1b3a2d" opacity="0.35"/>
+    <path d="m34 27 3.6 5.1-2-.8-1.6 1.5-1.4-1.2z" fill="#1b3a2d" opacity="0.35"/>
+    <path d="m15.5 40.5 9-14 5 7" fill="none" stroke="#1b3a2d" stroke-width="1.2"/>
+    <path d="M22 47.5c4-1.2 9.5-1 10.5-3.2s-4.2-2.4-3.4-4.6c.6-1.6 4-1.9 6.4-2.4" fill="none" stroke="#e2863b" stroke-width="2.6" stroke-linecap="round"/>
   </g>
 </svg>

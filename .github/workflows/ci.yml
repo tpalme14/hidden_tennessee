@@ -36,9 +36,11 @@ jobs:
       BETTER_AUTH_TELEMETRY: "0"
       MAIL_TRANSPORT: disabled
     steps:
-      - uses: actions/checkout@v4
+      # Node.js 24-based action majors (M07-T02, decision S4); the job's own
+      # Node.js version is unchanged ("22").
+      - uses: actions/checkout@v7
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
           node-version: "22"
           cache: "npm"
@@ -80,9 +82,43 @@ jobs:
       - name: Smoke tests
         run: npm run test:e2e
 
+      # Informational, not a merge gate (M07-T02, decision S4). Known
+      # vulnerabilities are listed in the log and summarized in a notice
+      # annotation, and the step SUCCEEDS — npm's exit status 1 for findings no
+      # longer produces a misleading failure annotation. Only an audit that
+      # produced no report (registry or network error) fails the step, with an
+      # explicit warning; continue-on-error keeps even that non-blocking.
+      # Dispositions of the findings: docs/RELEASE_CHECKLIST.md.
       - name: Dependency audit (informational — not a merge gate)
-        run: npm audit --audit-level=high
         continue-on-error: true
+        shell: bash
+        run: |
+          npm audit --json > audit-report.json || true
+          node <<'EOF'
+          const fs = require("fs");
+          let report = null;
+          try {
+            report = JSON.parse(fs.readFileSync("audit-report.json", "utf8"));
+          } catch {
+            report = null;
+          }
+          const counts = report && !report.error ? report.metadata?.vulnerabilities : undefined;
+          if (!counts) {
+            const code = report?.error?.code ? ` (${report.error.code})` : "";
+            console.log(`::warning title=Dependency audit did not run::npm audit produced no vulnerability report${code}.`);
+            process.exit(1);
+          }
+          const summary = ["critical", "high", "moderate", "low"]
+            .map((severity) => `${severity} ${counts[severity] ?? 0}`)
+            .join(", ");
+          console.log(`Dependency audit: ${counts.total} known vulnerabilities (${summary}).`);
+          for (const [name, entry] of Object.entries(report.vulnerabilities ?? {})) {
+            console.log(`- ${name} [${entry.severity}]${entry.isDirect ? " (direct)" : ""}`);
+          }
+          if (counts.total > 0) {
+            console.log(`::notice title=Dependency audit (informational)::${counts.total} known vulnerabilities (${summary}). Dispositions: docs/RELEASE_CHECKLIST.md.`);
+          }
+          EOF
 
   # Non-blocking: broader regression coverage on merges to main. Currently
   # identical in content to the smoke suite above (there's only one e2e test
@@ -114,8 +150,8 @@ jobs:
       BETTER_AUTH_TELEMETRY: "0"
       MAIL_TRANSPORT: disabled
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         with:
           node-version: "22"
           cache: "npm"

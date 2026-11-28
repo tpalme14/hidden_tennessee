@@ -12,6 +12,7 @@ import {
 import { useFavoritesList } from "../favorites/useFavoritesList";
 import { OnlineOnlyReason } from "../connectivity/OnlineOnlyReason";
 import { useOnlineOnlyAction } from "../connectivity/useOnlineOnlyAction";
+import { FavoriteMapPreview, FavoritePreviewFallback } from "../favorites/FavoriteMapPreview";
 import { categoryLabel } from "../map/categoryMarkerStyle";
 import styles from "./FavoritesPage.module.css";
 
@@ -22,7 +23,10 @@ import styles from "./FavoritesPage.module.css";
  * Everything shown about a favorite comes from the favorites API response
  * alone — no other request is made for any entry:
  * - available: a link to the profile, the name, and the category label (M3:
- *   never coordinates, although the API sends them for PUBLIC landmarks);
+ *   never coordinates as text, although the API sends them for PUBLIC
+ *   landmarks); since M07-T03 Increment 2 (developer decision D3) the
+ *   coordinates position a small non-interactive map preview, for available
+ *   entries only;
  * - redacted: a link to the (redacted) profile, name, category, and a note (K9);
  * - unavailable: "No longer available" only — no name, category, link, or
  *   location (spec §6.2); its Remove button is named by position (M1).
@@ -264,6 +268,7 @@ export function FavoritesPage() {
       <h2 id={HEADING_ID} ref={headingRef} tabIndex={-1} className={styles.heading}>
         My Favorites
       </h2>
+      <p className={styles.lede}>Your saved landmarks for quick access.</p>
       <p role="status" className={styles.status}>
         {statusText ? <span key={statusKey}>{statusText}</span> : null}
       </p>
@@ -320,9 +325,23 @@ export function FavoritesPage() {
     return (
       <>
         <OnlineOnlyReason action={online} className={styles.note} />
-        <ul className={styles.list} aria-labelledby={HEADING_ID}>
+        <ul role="list" className={styles.list} aria-labelledby={HEADING_ID}>
           {state.entries.map((entry, index) => renderEntry(entry, index))}
         </ul>
+        {/* The previews have no links inside; their map data is credited once here. */}
+        {state.entries.some((entry) => entry.availability === "available") ? (
+          <p className={styles.attribution}>
+            Map previews: ©{" "}
+            <a
+              href="https://www.openstreetmap.org/copyright"
+              target="_blank"
+              rel="noreferrer noopener"
+            >
+              OpenStreetMap
+            </a>{" "}
+            contributors
+          </p>
+        ) : null}
         {page > 1 || state.hasMore ? (
           <nav aria-label="Favorites pages" className={styles.pager}>
             {page > 1 ? (
@@ -362,12 +381,30 @@ export function FavoritesPage() {
 
     return (
       <li key={id} className={styles.entry}>
+        {/* M07-T03 Increment 2 (D3): a lazy, non-interactive map preview for an
+            available entry only; redacted and unavailable entries (which carry no
+            coordinates) get the category-icon fallback — never a location. */}
+        <div className={styles.preview}>
+          {entry.availability === "available" ? (
+            <FavoriteMapPreview
+              latitude={entry.landmark.latitude}
+              longitude={entry.landmark.longitude}
+              category={entry.landmark.category}
+            />
+          ) : (
+            <FavoritePreviewFallback
+              category={entry.availability === "redacted" ? entry.landmark.category : undefined}
+            />
+          )}
+        </div>
         <div className={styles.details}>
           {entry.availability === "unavailable" ? (
-            <span>No longer available</span>
+            <span className={styles.unavailable}>No longer available</span>
           ) : (
             <>
-              <Link to={`/landmarks/${encodeURIComponent(id)}`}>{entry.landmark.display_name}</Link>
+              <Link to={`/landmarks/${encodeURIComponent(id)}`} className={styles.name}>
+                {entry.landmark.display_name}
+              </Link>
               <span className={styles.category}>{categoryLabel(entry.landmark.category)}</span>
               {entry.availability === "redacted" ? (
                 <span className={styles.note}>Full details aren&apos;t currently available.</span>

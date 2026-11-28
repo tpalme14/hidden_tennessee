@@ -12,7 +12,7 @@ import { test, expect, type Page } from "@playwright/test";
  * controlled. No fixed sleeps.
  */
 
-const APP_HEADING = { name: "Tennessee Natural Landmarks Explorer" };
+const APP_HEADING = { name: "Hidden Tennessee", level: 1 };
 const MISSING_LANDMARK = "/landmarks/00000000-0000-4000-8000-000000000000";
 
 async function installAndControl(page: Page, path = "/sign-in") {
@@ -109,6 +109,53 @@ test("offline, a reload is served the precached shell, its assets load, and in-a
   const navigated = await page.goto("/forgot-password");
   expect(navigated?.fromServiceWorker()).toBe(true);
   await expect(page.getByRole("heading", { name: "Reset your password", level: 2 })).toBeVisible();
+});
+
+test("M07-T03 (D1): offline, the bundled Fraunces and Inter fonts load from the precache — no third-party font request", async ({
+  page,
+  context,
+}) => {
+  const fontRequests: string[] = [];
+  page.on("request", (req) => {
+    if (req.resourceType() === "font") fontRequests.push(new URL(req.url()).origin);
+  });
+  await installAndControl(page);
+  // The Latin font files are in the generated precache.
+  const precached = await page.evaluate(async () => {
+    const names = await caches.keys();
+    const keys = (await Promise.all(names.map(async (n) => (await caches.open(n)).keys()))).flat();
+    return keys
+      .map((r) => new URL(r.url).pathname)
+      .filter((p) => p.endsWith(".woff2"))
+      .map((p) => p.replace(/-[\w-]{8}\.woff2$/, ".woff2").replace("/assets/", ""))
+      .sort();
+  });
+  expect(precached).toEqual([
+    "fraunces-latin-wght-italic.woff2",
+    "fraunces-latin-wght-normal.woff2",
+    "inter-latin-wght-normal.woff2",
+  ]);
+
+  await context.setOffline(true);
+  await page.reload();
+  await expect(page.getByRole("heading", APP_HEADING)).toBeVisible();
+  const loaded = await page.evaluate(async () => {
+    await document.fonts.ready;
+    const heading = document.querySelector("h1")!;
+    return {
+      headingFamily: getComputedStyle(heading).fontFamily,
+      bodyFamily: getComputedStyle(document.body).fontFamily,
+      fraunces: await document.fonts.load('700 32px "Fraunces Variable"', "Hidden Tennessee"),
+      inter: await document.fonts.load('400 16px "Inter Variable"', "Sign in"),
+    };
+  });
+  expect(loaded.headingFamily).toMatch(/^"Fraunces Variable"/);
+  expect(loaded.bodyFamily).toMatch(/^"Inter Variable"/);
+  // Loaded faces (an empty list means the font could not be fetched offline).
+  expect(loaded.fraunces.length).toBeGreaterThan(0);
+  expect(loaded.inter.length).toBeGreaterThan(0);
+  // Every font request went to this origin only.
+  expect([...new Set(fontRequests)]).toEqual(["http://localhost:3000"]);
 });
 
 test("offline, a data-dependent route shows its existing network-failure state, not 'unavailable' or an empty result", async ({

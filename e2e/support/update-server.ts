@@ -4,6 +4,7 @@ import http from "node:http";
 import type { AddressInfo } from "node:net";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { staticCacheControl } from "../../backend/src/static-cache-policy.js";
 
 /**
  * M06-T02 Increment 4c — a controlled, TEST-ONLY HTTP server for verifying
@@ -38,6 +39,15 @@ import { fileURLToPath } from "node:url";
  * - GET/HEAD for a file of the deployed version → that file; an extension-less
  *   application route (not /api, /health, /shared) → the deployed index.html.
  *   Everything else → 404.
+ *
+ * Caching (M07-T05 Increment 1b): static responses carry the production
+ * `Cache-Control` from backend/src/static-cache-policy.ts, the module app.ts
+ * uses — content-hashed assets `immutable`, everything else
+ * `public, max-age=0`. (Until Increment 1b this server sent `no-cache` /
+ * `max-age=0` for everything, so updates were never tested under the
+ * production long-term asset caching.) No ETag/Last-Modified validators are
+ * sent; production's express.static sends them, which only turns a full
+ * re-download of a `max-age=0` file into a 304 and does not change freshness.
  */
 
 export type Version = "A" | "B";
@@ -155,6 +165,8 @@ export interface UpdateServer {
     heldNow: number;
     forwarded: string[];
     rejected: string[];
+    /** Every static file this server answered (path), in order — what reached the network. */
+    static: string[];
   };
   close(): Promise<void>;
 }
@@ -168,7 +180,13 @@ export async function startUpdateServer({
   let version: Version = "A";
   let holding = false;
   const held: http.ServerResponse[] = [];
-  const log: UpdateServer["log"] = { resetRequests: 0, heldNow: 0, forwarded: [], rejected: [] };
+  const log: UpdateServer["log"] = {
+    resetRequests: 0,
+    heldNow: 0,
+    forwarded: [],
+    rejected: [],
+    static: [],
+  };
   const waiters: { count: number; resolve: () => void }[] = [];
   const backendRequests = new Set<http.ClientRequest>();
 
@@ -257,22 +275,24 @@ export async function startUpdateServer({
       forward(req, res, url);
       return;
     }
-    // 4. Static files of the deployed version.
-    const file = resource(pathname === "/" ? "/index.html" : pathname);
+    // 4. Static files of the deployed version, with the PRODUCTION caching
+    //    policy (M07-T05 Increment 1b): the same function app.ts uses, so the
+    //    harness cannot drift from production. Hashed assets — including B's
+    //    renamed bundle — are `immutable`; everything else `public, max-age=0`.
+    const served = pathname === "/" ? "/index.html" : pathname;
+    const file = resource(served);
     if (file) {
-      res.setHeader(
-        "Cache-Control",
-        pathname === "/sw.js" || pathname === "/index.html" || pathname === "/"
-          ? "no-cache"
-          : "public, max-age=0",
-      );
+      log.static.push(served);
+      res.setHeader("Cache-Control", staticCacheControl(served.slice(1)));
       send(res, 200, file, method === "HEAD");
       return;
     }
-    // 5. SPA fallback for application routes only.
+    // 5. SPA fallback for application routes only (production: sendFile's own
+    //    `public, max-age=0` for index.html).
     const excluded = /^\/(api|health|shared)(\/|$)/.test(pathname) || path.extname(pathname) !== "";
     if (!excluded) {
-      res.setHeader("Cache-Control", "no-cache");
+      log.static.push("/index.html");
+      res.setHeader("Cache-Control", staticCacheControl("index.html"));
       send(res, 200, resource("/index.html")!, method === "HEAD");
       return;
     }

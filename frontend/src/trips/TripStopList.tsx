@@ -1,6 +1,8 @@
 import type { ReactNode, Ref } from "react";
 import { Link } from "react-router";
 import type { TripStop } from "../api/trips";
+import { OnlineOnlyReason } from "../connectivity/OnlineOnlyReason";
+import { useOnlineOnlyAction } from "../connectivity/useOnlineOnlyAction";
 import { TripStopItem, type TripStopControls } from "./TripStopItem";
 import styles from "./TripStops.module.css";
 
@@ -37,11 +39,17 @@ export function TripStopList({
   busy = false,
   emptyState,
 }: TripStopListProps) {
+  // M07-T03 Increment 3 (decision D5): one online-only state and ONE visible
+  // reason for the whole list, referenced by every stop's Move and Remove
+  // controls (aria-describedby) — instead of the same sentence under each stop.
+  const online = useOnlineOnlyAction();
+  const editable = controlsFor !== undefined && stops.length > 0;
   return (
     <section aria-labelledby={STOPS_HEADING_ID} className={styles.section}>
       <h3 id={STOPS_HEADING_ID} ref={headingRef} tabIndex={-1} className={styles.heading}>
         Stops
       </h3>
+      {editable ? <OnlineOnlyReason action={online} className={styles.listReason} /> : null}
       {stops.length === 0 && emptyState !== undefined ? (
         <div className={styles.empty}>{emptyState}</div>
       ) : stops.length === 0 ? (
@@ -54,6 +62,7 @@ export function TripStopList({
         </div>
       ) : (
         <ol
+          role="list"
           className={styles.list}
           aria-labelledby={STOPS_HEADING_ID}
           aria-busy={busy ? true : undefined}
@@ -62,7 +71,7 @@ export function TripStopList({
             <TripStopItem
               key={stop.id}
               stop={stop}
-              {...(controlsFor ? { controls: controlsFor(stop, index) } : {})}
+              {...(controlsFor ? { controls: controlsFor(stop, index), sharedOnline: online } : {})}
             />
           ))}
         </ol>

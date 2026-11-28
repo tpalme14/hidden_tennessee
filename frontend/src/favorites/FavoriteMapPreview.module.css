@@ -1,0 +1,65 @@
+/* Favorites map preview (M07-T03 Increment 2). Fixed size → bounded tiles. */
+
+.frame {
+  position: relative;
+  inline-size: 100%;
+  block-size: 7.5rem;
+  overflow: hidden;
+  border-radius: var(--ht-radius-md);
+  border: 1px solid var(--ht-color-border);
+  background: var(--ht-moss-100);
+}
+
+.map {
+  inline-size: 100%;
+  block-size: 100%;
+  cursor: default;
+}
+
+/* The preview is decorative; pointer events go to nothing inside it. */
+.frame :global(.leaflet-container) {
+  pointer-events: none;
+  background: var(--ht-moss-100);
+}
+
+.fallback {
+  display: grid;
+  place-items: center;
+  block-size: 100%;
+  background:
+    radial-gradient(circle at 30% 30%, var(--ht-parchment-50), transparent 70%), var(--ht-moss-100);
+}
+
+.markerHost {
+  background: none;
+  border: 0;
+}
+
+.marker {
+  display: grid;
+  place-items: center;
+  inline-size: 28px;
+  block-size: 28px;
+  border-radius: 50%;
+  border: 2px solid var(--ht-parchment-50);
+  color: var(--ht-white);
+  box-shadow: 0 1px 4px rgb(20 43 34 / 35%);
+}
+
+.marker svg {
+  inline-size: 16px;
+  block-size: 16px;
+}
+
+.credit {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  z-index: 1000;
+  padding: 0 var(--ht-space-1);
+  border-top-left-radius: var(--ht-radius-sm);
+  background: rgb(253 249 241 / 85%);
+  color: var(--ht-ink-700);
+  font-size: 0.6875rem;
+  line-height: 1.5;
+}

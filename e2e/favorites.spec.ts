@@ -189,7 +189,9 @@ test("signed out: prompts on the profile and My Favorites; sign-in returns to th
     "/sign-in?returnTo=%2Ffavorites",
   );
   await expect(
-    page.getByRole("navigation", { name: "Primary" }).getByRole("link", { name: "My Favorites" }),
+    page
+      .getByRole("navigation", { name: "Primary" })
+      .getByRole("link", { name: "Favorites", exact: true }),
   ).toHaveCount(0);
   await scan(page, testInfo, "favorites-signed-out");
 
@@ -256,7 +258,7 @@ test("saved state stays in sync across the profile, My Favorites, and the geogra
   // Remove on My Favorites (client-side navigation keeps the same provider).
   await page
     .getByRole("navigation", { name: "Primary" })
-    .getByRole("link", { name: "My Favorites" })
+    .getByRole("link", { name: "Favorites", exact: true })
     .click();
   await expect(favoritesList(page).getByRole("link", { name: landmark.displayName })).toBeVisible();
   await removeNamed(page, landmark).click();

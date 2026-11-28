@@ -5,7 +5,5 @@ import { test, expect } from "@playwright/test";
 // honestly scoped to what M00-T05's foundation actually contains.
 test("the application shell loads", async ({ page }) => {
   await page.goto("/");
-  await expect(
-    page.getByRole("heading", { name: "Tennessee Natural Landmarks Explorer" }),
-  ).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Hidden Tennessee", level: 1 })).toBeVisible();
 });

@@ -13,7 +13,7 @@ import { MapContainer, Marker, Popup, TileLayer, useMap } from "react-leaflet";
 import { Link } from "react-router";
 import type { TripStop } from "../api/trips";
 import { categoryLabel } from "../map/categoryMarkerStyle";
-import { TEMPORARY_DEV_TILE_ATTRIBUTION, TEMPORARY_DEV_TILE_URL } from "../map/tile-config";
+import { TILE_ATTRIBUTION, TILE_URL } from "../map/tile-config";
 import {
   mappedLocationsKey,
   tripMapMarkers,
@@ -403,10 +403,7 @@ export function TripStopsMap({ stops, onFocusLost }: TripStopsMapProps) {
               scrollWheelZoom={false}
               className={styles.map}
             >
-              <TileLayer
-                url={TEMPORARY_DEV_TILE_URL}
-                attribution={TEMPORARY_DEV_TILE_ATTRIBUTION}
-              />
+              <TileLayer url={TILE_URL} attribution={TILE_ATTRIBUTION} />
               <FitToStops markers={markers} />
               {markers.map((marker) => (
                 <TripStopMarker key={marker.key} marker={marker} onFocusLost={onFocusLost} />

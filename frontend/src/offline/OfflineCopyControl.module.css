@@ -1,47 +1,39 @@
 /* "Save for offline" control (M06-T03 Increment 3e). Focus styles come from
-   the global :focus-visible rule; buttons match AccountNav.module.css. */
+   the global :focus-visible rule. M07-T03 Increment 2: buttons use the shared
+   button style; the control sits inline with a page's other actions. */
 
 .control {
   display: flex;
   flex-direction: column;
-  gap: 0.5rem;
-  margin: 0.75rem 0;
-  padding: 0.75rem;
-  border: 1px solid #b0b0b0;
-  border-radius: 4px;
+  gap: var(--ht-space-1);
+  margin: 0;
 }
 
 .control p {
   margin: 0;
+  font-size: var(--ht-text-sm);
+  color: var(--ht-color-text-muted);
 }
 
 .actions {
   display: flex;
   flex-wrap: wrap;
-  gap: 0.5rem;
-}
-
-.button {
-  padding: 0.4rem 0.75rem;
-  border: 1px solid #555;
-  border-radius: 4px;
-  background: #fff;
-  color: #111;
-  cursor: pointer;
+  gap: var(--ht-space-2);
 }
 
 .button[aria-disabled="true"] {
   cursor: not-allowed;
-  color: #555;
+  color: var(--ht-ink-600);
 }
 
 .hint {
-  font-size: 0.9rem;
-  color: #444;
+  font-size: var(--ht-text-sm);
+  color: var(--ht-ink-600);
 }
 
-.alert {
-  color: #8a1c1c;
+.control .alert {
+  color: var(--ht-danger-700);
+  font-weight: 550;
 }
 
 .status:empty,

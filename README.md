@@ -4,7 +4,8 @@ See `docs/PROJECT_PLAN.md`, `docs/IMPLEMENTATION_PLAN.md`, and `docs/DECISIONS.m
 project's scope, roadmap, and architectural decisions. `specs/README.md` indexes the approved
 feature specifications. This README's full project overview, architecture summary, and
 deployment documentation will be completed in Milestone 07 (M07-T06); this section only covers
-local development setup for the foundation established in M00-T04.
+local development setup for the foundation established in M00-T04. The approved $0 hosting setup
+(Render Free and Neon Free), backups, and restore are described in `DEPLOYMENT.md` (M07-T05).
 
 ## Development Setup
 
@@ -32,6 +33,33 @@ npm run format      # formats the repository with Prettier
 `docker compose up -d` creates two local databases on the same Postgres/PostGIS instance:
 `landmarks_dev` for development and `landmarks_test` for the automated integration tests.
 
+## Data Source and Attribution
+
+The landmark locations come from **[Tennessee Landforms](https://tnlandforms.us/landforms/)**,
+compiled by **Tom Dunigan**. The eight GPX files in `coordinates/` are that site's published
+category downloads (arches, balds, waterfalls, lakes, other, peaks, rocks, sinkholes); each file's
+own metadata names the source.
+
+- **Reuse.** The source intentionally publishes these coordinates as downloadable GPX, CSV, and
+  GeoJSON files and invites users to harvest the latitude/longitude values for their own purposes.
+  It states **no explicit licence** for redistribution and no attribution terms; its pages carry
+  a copyright notice in Tom Dunigan's name. This project uses only the waypoint data (coordinates,
+  names, categories, counties, and short land-manager or access labels), credits and links the
+  source in the application, and does **not** copy the site's photographs, descriptive prose,
+  tables, or page content. This is an engineering reading of the site, not legal advice.
+- **Classification (ADR-015).** Landmarks from an explicitly approved source are `PUBLIC` unless
+  a specific restriction is known; landmarks from new or unapproved sources stay `UNREVIEWED`; a
+  `SENSITIVE` classification always takes precedence and is never overwritten by an import.
+  Tennessee Landforms is the approved source (`backend/src/import/approved-sources.ts`).
+- **Visitor guidance.** Published coordinates do not establish legal public access. Many
+  landforms are on private land (the source labels them `private`): get the landowner's
+  permission first. Coordinates may be approximate (the source marks uncertain locations with
+  `?`), and some locations are off-trail and difficult or unsafe to reach. Every
+  coordinate-bearing view in the application says so.
+- **Offline copies.** Explicitly saved landmark copies keep their coordinates on the device
+  under the existing retention rules and may be outdated while the device is disconnected,
+  until the next explicit online refresh.
+
 ## Backend Authentication Setup
 
 The backend's email/password authentication (Better Auth 1.7.18 on the Prisma adapter, M03-T02)
@@ -40,16 +68,18 @@ server refuses to start when a required value is missing; it never falls back to
 secret. `backend/.env.example` lists every variable with a placeholder; real values live only in
 the git-ignored `backend/.env`.
 
-| Variable                  | Required               | Purpose                                                                                                                                                                                                            |
-| ------------------------- | ---------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `BETTER_AUTH_SECRET`      | always                 | Signs session cookies. Generate one with the command below; never commit, print, or log it.                                                                                                                        |
-| `BETTER_AUTH_URL`         | always                 | The public origin the app is served from (`http://localhost:3000` locally; the `https://` origin in production). It also decides cookie security: an `https` origin yields `__Secure-`-prefixed, `Secure` cookies. |
-| `BETTER_AUTH_TELEMETRY`   | recommended `0`        | Keeps the library's telemetry off (it is also disabled in code).                                                                                                                                                   |
-| `AUTH_RATE_LIMIT_ENABLED` | optional               | Database-backed rate limiting is on automatically when `NODE_ENV=production`; set `true` to turn it on elsewhere.                                                                                                  |
-| `AUTH_TRUSTED_PROXY_HOPS` | optional, default `0`  | Reverse-proxy hops whose `X-Forwarded-For` entries are trusted when deriving the client address for rate limiting. Keep `0` until the deployed proxy chain has been verified (see below).                          |
-| `MAIL_TRANSPORT`          | required in production | `smtp` or `disabled`. Outside production the default is `disabled`, under which password-reset requests answer `503` and create nothing.                                                                           |
-| `SMTP_URL`                | with `smtp`            | SMTP connection URL, e.g. `smtps://user:password@smtp.example.com:465`. It carries the credentials: `.env` only.                                                                                                   |
-| `MAIL_FROM`               | with `smtp`            | The verified sender identity for password-reset mail.                                                                                                                                                              |
+| Variable                  | Required               | Purpose                                                                                                                                                                                                                                                                                                                      |
+| ------------------------- | ---------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `BETTER_AUTH_SECRET`      | always                 | Signs session cookies. Generate one with the command below; never commit, print, or log it.                                                                                                                                                                                                                                  |
+| `BETTER_AUTH_URL`         | always                 | The public origin the app is served from (`http://localhost:3000` locally; the `https://` origin in production). It also decides cookie security: an `https` origin yields `__Secure-`-prefixed, `Secure` cookies.                                                                                                           |
+| `BETTER_AUTH_TELEMETRY`   | recommended `0`        | Keeps the library's telemetry off (it is also disabled in code).                                                                                                                                                                                                                                                             |
+| `AUTH_RATE_LIMIT_ENABLED` | optional               | Database-backed rate limiting is on automatically when `NODE_ENV=production`; set `true` to turn it on elsewhere.                                                                                                                                                                                                            |
+| `AUTH_TRUSTED_PROXY_HOPS` | optional, default `0`  | Reverse-proxy hops whose `X-Forwarded-For` entries are trusted when deriving the client address for rate limiting. Keep `0` until the deployed proxy chain has been verified (see below).                                                                                                                                    |
+| `REGISTRATION_ENABLED`    | optional               | New-account registration. Default: on in development and test, **off in production**. When off, the server refuses sign-up (also for direct API requests) and the register page says registration is closed; existing accounts are unaffected. Opening it in production needs developer authorization (`DEPLOYMENT.md` §9a). |
+| `MAIL_TRANSPORT`          | required in production | `smtp`, `brevo` (Brevo's HTTPS API, for hosts that block SMTP such as Render Free), or `disabled`. Outside production the default is `disabled`, under which password-reset requests answer `503` and create nothing.                                                                                                        |
+| `SMTP_URL`                | with `smtp`            | SMTP connection URL, e.g. `smtps://user:password@smtp.example.com:465`. It carries the credentials: `.env` only.                                                                                                                                                                                                             |
+| `BREVO_API_KEY`           | with `brevo`           | Brevo transactional API key. A secret: set it only in the hosting environment.                                                                                                                                                                                                                                               |
+| `MAIL_FROM`               | with `smtp` or `brevo` | The verified sender identity for password-reset mail.                                                                                                                                                                                                                                                                        |
 
 Generate a secret:
 
@@ -83,7 +113,7 @@ point `SMTP_URL` at a local capture server (for example Mailpit) and set `MAIL_T
 
 **Production requirements.** Set `NODE_ENV=production`, an `https` `BETTER_AUTH_URL`, a freshly
 generated `BETTER_AUTH_SECRET`, an explicit `MAIL_TRANSPORT` (with `SMTP_URL` and `MAIL_FROM` for
-`smtp`), and `AUTH_TRUSTED_PROXY_HOPS` only after verifying the platform's proxy chain: with the
+`smtp`, or `BREVO_API_KEY` and `MAIL_FROM` for `brevo`), and `AUTH_TRUSTED_PROXY_HOPS` only after verifying the platform's proxy chain: with the
 candidate value deployed, make one sign-in attempt from a machine whose public address you know,
 once without and once with a deliberately spoofed `X-Forwarded-For` header, and confirm the
 `rate_limits` row key is `<your public address>|/sign-in/email` both times (details in
@@ -583,12 +613,13 @@ there and above still apply.
   - _Limits:_ if the new version's outcome can't be confirmed within 10 seconds, nothing reloads
     automatically. If a reload doesn't happen, protection is released after 10 seconds, but the
     app cannot guarantee that a delayed browser reload won't still occur.
-- **Installing the app:** where the browser offers its own install prompt, the header shows
-  **Install app**, which opens the browser's prompt only when chosen; otherwise a collapsed
-  "Install this app" note explains that some browsers offer this in their menu. Installation
-  depends on the browser and device, is never required, and **does not download landmarks,
-  trips, maps, or account data**. Native installation itself has not been verified (the browser
-  tests use synthetic install events).
+- **Installing the app:** the app shows no install button or instructions of its own (a design
+  decision, M07-T03). Browsers that support installing web apps offer it through their own
+  address-bar icon or menu ("Install app", "Add to Home Screen"); the app's manifest, icons,
+  and service worker make this possible, and the app does not intercept the browser's install
+  prompt. Installation depends on the browser and device, is never required, and **does not
+  download landmarks, trips, maps, or account data**. Native installation itself has not been
+  verified by automated tests.
 - **Browser tests:** two Playwright projects run with `npm run test:e2e` (both by default):
   `chromium` (every regular spec, with service workers blocked so request interception works)
   and `chromium-sw` (service workers allowed: `e2e/sw/**` plus `smoke` and `auth-navigation`).

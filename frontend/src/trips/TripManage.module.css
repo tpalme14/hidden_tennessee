@@ -14,35 +14,37 @@
   display: flex;
   flex-direction: column;
   align-items: flex-start;
-  gap: 0.35rem;
+  gap: var(--ht-space-2);
   width: 100%;
-  max-width: 32rem;
+  max-width: 34rem;
   min-width: 0;
-  padding: 0.75rem;
-  border: 1px solid #999;
-  border-radius: 4px;
-  background: #fff;
+  padding: var(--ht-space-4);
+  border: 1px solid var(--ht-color-border-strong);
+  border-radius: var(--ht-radius-md);
+  background: var(--ht-color-surface);
+  box-shadow: var(--ht-shadow-sm);
   box-sizing: border-box;
+}
+
+.confirm {
+  border-color: var(--ht-danger-700);
+  border-left-width: 4px;
 }
 
 .input {
   width: 100%;
-  max-width: 24rem;
-  padding: 0.35rem 0.5rem;
-  border: 1px solid #555;
-  border-radius: 4px;
-  box-sizing: border-box;
+  max-width: 26rem;
 }
 
 .note {
   margin: 0;
-  color: #444;
+  color: var(--ht-ink-600);
   overflow-wrap: anywhere;
 }
 
 .fieldError {
   margin: 0;
-  color: #8a1c1c;
+  color: var(--ht-danger-700);
   overflow-wrap: anywhere;
 }
 
@@ -51,14 +53,7 @@
   overflow-wrap: anywhere;
 }
 
-.button {
-  padding: 0.4rem 0.75rem;
-  border: 1px solid #555;
-  border-radius: 4px;
-  background: #fff;
-  color: #111;
-  cursor: pointer;
-}
+/* M07-T03: buttons take the shared button style (global.css). */
 
 /* M06-T02 Increment 3b-ii-a: aria-disabled alone (for example, the server
    is unreachable) is not progress; only a genuinely pending operation
@@ -66,7 +61,7 @@
    specificity, so the later data-pending rule wins when both apply. */
 .button[aria-disabled="true"] {
   cursor: not-allowed;
-  color: #444;
+  color: var(--ht-ink-600);
 }
 
 .button[data-pending] {
@@ -108,6 +103,24 @@
 }
 
 .danger {
-  border-color: #8a1c1c;
-  color: #8a1c1c;
+  border-color: var(--ht-danger-700);
+  color: var(--ht-danger-700);
+}
+
+.danger:hover {
+  background: var(--ht-danger-100);
+  border-color: var(--ht-danger-700);
+}
+
+/* Sharing card (M07-T03 Increment 3). */
+.sharing {
+  padding: var(--ht-space-4) var(--ht-space-5);
+  background: var(--ht-color-surface);
+  border: 1px solid var(--ht-color-border-strong);
+  border-radius: var(--ht-radius-lg);
+  box-shadow: var(--ht-shadow-sm);
+}
+
+.linkRow .input {
+  font-family: var(--ht-font-mono);
 }

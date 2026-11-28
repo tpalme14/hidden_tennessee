@@ -2,7 +2,7 @@
 ## Specification 3: Authentication and Favorites
 
 **Status:** Approved — October 29, 2026. Sensitive-location classification criteria and initial dataset classification remain unresolved and release-blocking (see §10.3).  
-**Version:** 0.3 — October 29, 2026  
+**Version:** 0.3 — October 29, 2026 (amended November 28, 2026: §10.2 decision 3, email provider; §4.1 and §10.2 decision 7, registration gate)  
 **Requirements:** FR-07, FR-08; NFR 7.4, 7.5, 7.7  
 **Implementation tasks:** M03-T01 through M03-T06  
 **Architectural decisions:** ADR-001, ADR-002, ADR-003, ADR-006, ADR-007, ADR-008, ADR-009
@@ -53,6 +53,7 @@ Provide secure email/password account registration, sign-in, sign-out, session p
 - Require passwords of 8–128 characters without mandatory character classes; validate client-side and server-side with Zod, and enforce the same policy in the supported Better Auth configuration.
 - Show useful errors without exposing stack traces, password values, account records, or session secrets.
 - Registration must be subject to rate limiting and abuse protections.
+- *(Amended November 28, 2026 — M07-T05 Increment 1b; see §10.2 decision 7.)* Registration can be closed by server configuration (`REGISTRATION_ENABLED`). When closed, the server refuses every new-account request, including direct API requests, without creating or changing any record. The response is the same for every address, so it reveals no account existence. The interface shows a clear, accessible "registration is closed" message without the server's own text. Sign-in, sign-out, password reset, sessions, public discovery, and every signed-in feature for existing accounts are unaffected.
 - Email verification is not required for initial registration or sign-in. The application must not represent an unverified email address as verified. Successful registration may establish a session using the verified Better Auth-supported flow.
 
 ### 4.2 Sign-in
@@ -197,10 +198,14 @@ Use Vitest, Supertest, a dedicated test PostgreSQL database, React Testing Libra
 
 1. **Password policy:** 8–128 characters, no arbitrary complexity requirements; client and server Zod validation, aligned with supported Better Auth behavior.
 2. **Sessions:** Renewable 30-day expiration interval; renew when used within seven days of expiry. Ordinary sign-out revokes the current device session; successful password reset revokes all prior sessions.
-3. **Password reset:** Single-use 30-minute token; Resend or Nodemailer SMTP; canonical configured `/reset-password?token=...` link; prevent token leakage. Select provider and sender identity before deployment.
+3. **Password reset:** Single-use 30-minute token; ~~Resend or Nodemailer SMTP~~ a transactional email provider via HTTPS API or SMTP *(amended November 28, 2026 — M07-T05, developer decision Z5: the $0 hosting plan's web service cannot use outbound SMTP ports, so an HTTPS API such as Brevo's is permitted; no payment method, paid subscription, or mandatory domain purchase; credentials only in hosting environment variables)*; canonical configured `/reset-password?token=...` link; prevent token leakage. Select provider and sender identity before deployment. All other password-reset protections are unchanged.
 4. **Favorites API:** Newest-first, stable pagination (`page` default 1, `limit` default 50, maximum 100); paginated `favorites` envelope. PUT responds 201 for new, 200 for existing; DELETE responds 200 idempotently. Both mutation response bodies contain `success` and `landmark_id`.
 5. **CSRF:** Exact same-origin checks with validated Referer fallback and fail-closed behavior, plus Secure/HttpOnly/SameSite cookies and Better Auth route compatibility.
 6. **Account lifecycle:** Account deletion is out of scope for the initial release. Any later addition requires a separately approved deletion/anonymization policy for favorites, sessions, reviews, and trips; no future cascade behavior is authorized by this draft.
+7. **Registration gate** *(added November 28, 2026 — M07-T05 Increment 1b, developer approval)*:
+   - **The setting:** `REGISTRATION_ENABLED` is off by default when `NODE_ENV=production` and on in development and test. An explicit `true`/`false` (or `1`/`0`) is respected; any other value fails at startup.
+   - **Enforcement:** Better Auth's built-in `emailAndPassword.disableSignUp` (verified in 1.7.18), not custom middleware.
+   - **The deployed application keeps it explicitly `false`** until the trusted-proxy verification, password-reset delivery, and other applicable security and release gates pass **and** the developer explicitly authorizes opening registration. The setting is an enforcement mechanism, not an approval.
 
 ### 10.3 Verification and unresolved cross-specification dependencies
 

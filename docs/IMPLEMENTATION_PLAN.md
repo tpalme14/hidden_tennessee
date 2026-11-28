@@ -2869,7 +2869,7 @@ This record is added after closure. It does not change the milestone's completio
   - the accessibility and reliability follow-ups (M07-T03, M07-T04);
   - the production email, hosting, HTTPS and proxy, sharing, and map-provider requirements;
   - every other recorded release gate.
-- **Progress (updated 2026-11-27 at M06-T05 completion):** **39 of 47 tasks complete (83.0%), 1 deferred (M06-T04), 7 remaining active tasks.** Milestone 06 is In Progress, pending remote CI (A3): M06-T01, M06-T02, M06-T03, and M06-T05 Complete; M06-T04 Deferred. *(Previously, at M06-T03 closure: 38 of 47 tasks complete (80.9%), 8 remaining active tasks; M06-T05 In Progress. At M06-T02 closure: 37 of 47 tasks complete (78.7%), 1 deferred (M06-T04), 9 remaining active tasks; M06-T03 planning authorized; M06-T05 Proposed. Before that:* 36 of 47 tasks complete (76.6%), 1 deferred (M06-T04), 10 remaining active tasks. Milestone 06 is In Progress: M06-T01 Complete; M06-T02 Proposed (next, **not authorized**); M06-T03 Proposed; M06-T04 Deferred; M06-T05 Proposed.)*
+- **Progress (updated 2026-11-27 at Milestone 06 closure):** **7 of 8 milestones complete; 39 of 47 tasks complete (83.0%), 1 deferred (M06-T04), 7 remaining active tasks.** **Milestone 06 — Complete** (A3 satisfied by CI run #32 on `b08acab`): M06-T01, M06-T02, M06-T03, and M06-T05 Complete; M06-T04 Deferred. Next: Milestone 07, not yet started. *(Previously, at M06-T05 completion: Milestone 06 In Progress pending remote CI (A3). At M06-T03 closure: 38 of 47 tasks complete (80.9%), 8 remaining active tasks; M06-T05 In Progress. At M06-T02 closure: 37 of 47 tasks complete (78.7%), 1 deferred (M06-T04), 9 remaining active tasks; M06-T03 planning authorized; M06-T05 Proposed. Before that:* 36 of 47 tasks complete (76.6%), 1 deferred (M06-T04), 10 remaining active tasks. Milestone 06 is In Progress: M06-T01 Complete; M06-T02 Proposed (next, **not authorized**); M06-T03 Proposed; M06-T04 Deferred; M06-T05 Proposed.)*
 
 ### M06-T02: Establish Offline Application Support
 
@@ -9411,9 +9411,59 @@ Authorized 2026-11-27 without a separate planning cycle. Follows CLAUDE.md, Spec
 - [x] Offline failure scenarios are tested.
 - [x] Any approved feasibility limitations are documented.
 
-*Local criteria satisfied (accepted 2026-11-27 with M06-T05; evidence: the M06-T05 record, section 4). Milestone closure also requires the remote CI evidence of obligation A3, which is outstanding until recorded.*
+*Local criteria satisfied (accepted 2026-11-27 with M06-T05; evidence: the M06-T05 record, section 4). Milestone closure also required the remote CI evidence of obligation A3 — **satisfied 2026-11-27** by CI run #32 on `b08acab` (see the closure record below).*
 
 If offline map downloading proves infeasible under the selected provider's restrictions, the developer must approve a scope or implementation adjustment before the affected task is marked Complete. *(Applied: the developer deferred FR-14 on 2026-10-30. Milestone 06 may close with M06-T04 Deferred, never Complete, once every active-scope criterion above is met.)*
+
+
+**Milestone 06 — Offline Access: Complete (closure approved by the developer 2026-11-27).** M06-T01 Complete 2026-11-25; M06-T02 Complete 2026-11-26; M06-T03 Complete 2026-11-27; M06-T05 Complete 2026-11-27; **M06-T04 Deferred** (FR-14, offline map regions; never Complete). Obligation **A3** (CI verification at Milestone 06 closure, from M06-T02) is **satisfied** by the successful remote CI run below. Milestone completion is **not** production release readiness.
+
+- **Milestone commit:**
+  - `b08acab8fc0717d898d3ae72e91c486b7dea10f5`, subject `feat: implement offline access and PWA support`, 198 files changed;
+  - an ordinary fast-forward push to `origin/main` (`89ad0ef..b08acab`), with no force push or history rewrite;
+  - excluded: `frontend/src/routes/LandmarkSearch.tsx` (line-ending-only artifact; `c4511e4666e3dc4d`).
+- **Remote CI:** GitHub Actions run **#32**, ID **46058254428** (`push` on `b08acab`).
+
+| Evidence | Status |
+|---|---|
+| Run conclusion and both jobs, `quality` and `regression`, succeeded | **Confirmed** (API job metadata) |
+| Every step of both jobs reported success: format check, lint, Prisma client, type check, migrations, build, unit tests, integration tests (`landmarks_test`), Playwright install, `npm run test:e2e` (both jobs), informational dependency audit | **Confirmed** (API step metadata) |
+| Both Playwright projects (`chromium`, `chromium-sw`) ran in each `test:e2e` step | **Expected from configuration** (`playwright.config.ts` runs both by default) — not observed in CI output |
+| Exact remote test counts | **Unverified.** The job logs require authentication (HTTP 403), and `gh` was unavailable. The local counts below are **not** CI-observed counts. |
+| "Process completed with exit code 1" annotation on `quality`, with every step reporting success | **Origin unverified.** The `continue-on-error` dependency audit is a plausible explanation, not a confirmed attribution. |
+| GitHub notice that `actions/checkout@v4` and `actions/setup-node@v4` target Node.js 20 and were forced onto Node.js 24 (both jobs) | Preserved for **M07-T02** review (already recorded there); `ci.yml` unchanged |
+
+- **Accepted local verification baseline** (all current, 2026-11-27):
+
+| Suite | Unique tests | Executions |
+|---|---|---|
+| Frontend | 3,142 | 3,142 |
+| Backend unit | 491 | 491 |
+| Backend integration | 817 | 817 |
+| Playwright | 244 | 246 |
+| **Total** | **4,694** | **4,696** |
+
+- **Progress:** **7 of 8 milestones complete** (M00–M06); **39 of 47 tasks complete (83.0%)**, 1 deferred (M06-T04), **7 active tasks remaining** (M07-T01 to M07-T07). **Next milestone: M07 — Release Readiness, not yet started.**
+- **Carried forward, unchanged:**
+  - **Release blocker:** the sensitive-location classification policy, including the persistent offline distribution of coordinates (§9.8, OFF-GATE-1).
+  - **Assigned to M07:**
+    - manual assistive-technology verification (M07-T03; AC-29, AC-41; A2);
+    - dependency security dispositions (M07-T02; the informational audit findings);
+    - Firefox, Safari, and iOS compatibility verification;
+    - production hosting, HTTPS and proxy, email, and tile-provider requirements;
+    - the recorded M07-T02 to M07-T05 follow-ups.
+  - **Accepted limitations:**
+    - OFF-OUT-11 interrupted-request risk;
+    - DR-5 browser-shutdown limitation;
+    - S1 conservative ordering;
+    - suspended tabs and best-effort notices;
+    - browser eviction and persistent-storage limits;
+    - blocked deletion;
+    - quota verified only by injection;
+    - no physical-erasure guarantee;
+    - Chromium-only browser evidence.
+  - **FR-14 and M06-T04:** deferred (`docs/RELEASE_CHECKLIST.md`: Deferred with approval).
+- **Git cadence:** this closure record is uncommitted and will be carried into the next milestone commit. `LandmarkSearch.tsx` stays excluded.
 
 ---
 
@@ -9423,7 +9473,7 @@ If offline map downloading proves infeasible under the selected provider's restr
 
 ### M07-T01: Perform Integration and Regression Testing
 
-**Status:** Proposed
+**Status:** **Complete (accepted 2026-11-27)** — plan approved 2026-11-27 (D1, R1 Option A); implemented and verified 2026-11-27; accepted by the developer 2026-11-27 (see the records below).
 
 **Scope:**
 - Verify major workflows across application modules.
@@ -9431,9 +9481,186 @@ If offline map downloading proves infeasible under the selected provider's restr
 - Address identified regressions.
 - Document remaining defects.
 
+#### M07-T01 — implementation plan (2026-11-27) — **PENDING APPROVAL; nothing implemented**
+
+**Governing sources.** CLAUDE.md; this task's scope; Specification 7 §4 (CI gates), §5 (minimum regression matrix, the cross-user and non-disclosure security paragraph, both browser projects), and §7 (sensitive-location blocker); the testing-and-verification skill (ADR-009 tooling; non-disclosure across discovery, reviews, shared trips, and offline snapshots; honest reporting); the M07 completion criteria "Critical workflows pass verification" and "High-priority defects are resolved or explicitly documented". The feature specifications (1–6) define the exact expected responses; this task does not restate or change them.
+
+**1. Task acceptance criteria (derived from the scope above).**
+- **T01-1:** major workflows are verified across modules in a real browser, against the production build and the real server on `landmarks_test`.
+- **T01-2:** interactions between discovery/map, accounts, favorites, reviews, trips/sharing, and offline copies are verified **within single journeys**, not only module by module.
+- **T01-3:** the full regression (every Specification 7 §4 gate, both Playwright projects) passes on the current tree.
+- **T01-4:** any demonstrated regression is corrected at its root cause with focused regression coverage, or recorded with severity and an owner.
+- **T01-5:** remaining defects and reliability items are documented in one T01 defect register.
+
+**2. Existing accepted evidence (reused, not re-verified).**
+
+| Specification 7 §5 area | Accepted evidence | Disposition |
+|---|---|---|
+| GPX import | `backend/tests/gpx-import.integration.test.ts` (M01-T04) | Reused |
+| Discovery | M02 frontend suites; `e2e/keyboard-workflow`, `keyboard-panning`, `marker-focus-on-results-update`, `popup-backward-navigation`, `nearby`, `accessibility` | Reused |
+| Authentication | `auth`, `session-policy`, `password-reset`, `csrf`, `cookie-security`, `rate-limit`, `require-session*` integration; `e2e/sign-in`, `registration`, `password-reset`, `auth-navigation`, `referrer-policy` | Reused |
+| Favorites | `favorites*` integration (incl. `favorites-security`, `favorites-lifecycle`); `e2e/favorites` | Reused |
+| Reviews | nine `reviews*` integration files (incl. `reviews-security`, `reviews-disclosure`); `e2e/reviews` | Reused |
+| Trips and sharing | `trips*`, `trips-sharing`, `trips-security`, `shared-trip-page` integration; `e2e/trips`, `my-trips`, `nearby`, `trip-sharing` | Reused |
+| PWA/offline | `e2e/sw/*`, `offline-library`, `offline-recovery`, `offline-final`, `offline-milestone`, `account-security`; M06-T05 record | Reused |
+| Accessibility (automated) | axe and keyboard specs above | Reused; manual checks belong to M07-T03 |
+| Cross-user access by identifier change; alternate-endpoint disclosure | `*-security`, `route-inventory`, `api-route-guard`, `reviews-disclosure` integration | Reused |
+
+Session loss in the middle of a workflow is already covered per module (favorites, reviews, and nearby 401 handling; offline (b6), (b7), (b7b)); it is **not** treated as a gap.
+
+**3. Genuine gaps.**
+- **G1 — no cross-module journey.** Every browser spec seeds its own state through fixtures or the API. No test carries state created through one module's interface into another's within one session (a landmark found by search → favorited → reviewed → added to a trip → shared → saved offline), and none checks that all of a user's data persists together across sign-out and sign-in (the automated precursor of Specification 7 §6 item 5).
+- **G2 — no single-landmark disclosure propagation check.** Sensitivity and retirement handling is verified surface by surface (favorites list, shared-trip redaction, offline (b4), backend `reviews-disclosure`), but never for **one** landmark referenced by every module at once, changed once, and then checked on every surface. This is the release-blocker area (Specification 7 §5 security paragraph, §7).
+- **G3 — stale release-checklist row.** `docs/RELEASE_CHECKLIST.md` still lists "CI verification of the Milestone 06 changes (A3)" as open; it was satisfied by CI run #32. Documentation correction only.
+- **Note (not a gap):** `e2e/smoke.spec.ts` is the M00 placeholder; the full Playwright suite already serves as the §4 item 7 browser suite. No change.
+
+**4. Proposed new verification (one increment, one new file).** `e2e/integration-journeys.spec.ts`, in the existing `chromium` project, real server, guarded `landmarks_test` fixtures (`favoritesFixtures` / `tripFixtures`), tiles stubbed as in existing specs. Expected behavior is taken from the approved specifications; a mismatch is treated as a defect, never fitted by changing the test or the specification.
+- **J1 — signed-in journey across modules (UI-driven after fixture creation).** Register through the interface → sign in → Discover: name search plus a category filter, open the result from the list → profile: save as favorite, post a rating and review → create a trip from the profile, add a second fixture from the geographic results, reorder → create a share link; an anonymous browser context opens it: read-only, no owner data or controls → owner saves the landmark and trip offline; the library lists both → sign out: copies withdrawn, protected pages prompt → sign in again: favorite, own review, trip order, and share state persist and match the API; the offline library is empty (sign-out cleanup).
+- **J2a — sensitivity propagation.** One fixture landmark (`hidden`, PUBLIC at first) is favorited, reviewed, placed in a shared trip, and saved offline (landmark and trip). Then `makeHiddenSensitive()` (guarded). Verify on every surface: discovery list and search exclude it; the profile is redacted; My Favorites shows the redacted entry; reviews behave as Specification 4 requires; the owner's trip and the shared trip redact the stop; an explicit offline refresh reduces the copies as Specification 6 requires. A capture of every API response body during the post-change phase must not contain the fixture's coordinates.
+- **J2b — retirement propagation.** The same multi-module setup on the `retired` fixture, then `retire()`: favorites unavailable, trip and shared stop unavailable, profile not found, offline copy reduced to a marker.
+- **Targeted negative control (one):** for J2a, a temporary test-side edit that skips the sensitivity change must make the coordinate scan fail, showing the scan is not vacuous. No production code is edited for controls.
+- **Stability:** the new file is run 3 consecutive times in isolation before the full regression.
+- **Expected count change:** Playwright 244 → 247 unique, 246 → 249 executions; other suites unchanged unless a defect fix adds a test.
+- **Routine implementation details I will resolve:** cleanup of rows created by the UI-registered account on the fixtures (narrow, guarded helper extension in `e2e/helpers/` if needed, otherwise the fixture-owner account with registration still exercised up front); exact selectors and waits following existing specs.
+
+**5. Full regression and reliability observation.**
+- **Full gates:** the same direct invocations as the M06-T05 record, section 5 (Prettier, ESLint ×3 targets, TypeScript ×2, both builds, backend unit, backend integration on `landmarks_test` with the existing guard, frontend Vitest, Playwright both projects via `node node_modules/@playwright/test/cli.js test`). The npm wrapper stays unused; `npm audit` is not run (M07-T02).
+- **Reliability observation (decision R1):** one additional full Playwright run with `--workers=2` (CI's worker count, where `keyboard-workflow.spec.ts:139` failed once) and one additional full frontend run. Every failure is recorded with its captured output and trace, and mapped to a known item or recorded as new. **Diagnosis of the known intermittent items stays in M07-T04** (reviews lifecycle, `keyboard-workflow:139`, `ForgotPasswordPage`, `TripDetailPage.map`, `DiscoveryPage.realHooks`, the `TripStopsMap` fit race, Discover Order A). A **new** failure, or one in the new journeys, is investigated here.
+
+**6. Defect handling.** A demonstrated defect within this task's scope is corrected at its root cause with a focused regression test in this increment when the fix is confined and changes no specification, contract, or approved decision. Anything larger, or anything touching security policy, accessibility conformance, or performance, is recorded in the T01 defect register with severity and owning task, and escalated for approval before any change.
+
+**7. Out of scope (assigned elsewhere; not absorbed).** Security review, audit findings, session-token exposure, CI Node.js warning (M07-T02); manual assistive-technology checks, responsive and usability review, the D3 stop-list refinement (M07-T03); flake diagnosis and performance (M07-T04); deployed smoke tests (§6), Firefox, Safari, iOS, email, HTTPS, hosting, the sharing release gate (M07-T05/T07); README and traceability (M07-T06). FR-14 and M06-T04 are not reopened. **J2 verifies enforcement of the current conservative disclosure behavior; it does not resolve the sensitive-location classification release blocker, which stays open.**
+
+**8. Files.**
+- New: `e2e/integration-journeys.spec.ts`.
+- Possibly: a narrow guarded addition in `e2e/helpers/` (only if cleanup requires it; reported).
+- `docs/IMPLEMENTATION_PLAN.md` (this plan, the T01 record, status); `docs/RELEASE_CHECKLIST.md` (G3 correction; an M07-T01 evidence row, explicitly not a release approval).
+- No production code unless section 6 applies; no dependency, lockfile, CI, Playwright-config, or specification change. `frontend/src/routes/LandmarkSearch.tsx` (`c4511e4666e3dc4d`) untouched; nothing staged.
+
+**9. Completion criteria.**
+- J1, J2a, and J2b pass, including 3 consecutive isolated runs; the J2a negative control is shown effective.
+- Every full gate exits 0, with exact counts recorded (expected Playwright 247 unique / 249 executions).
+- The reliability observation is recorded as observed, failures included.
+- Every demonstrated defect is corrected with a regression test or registered with severity and owner (T01-4, T01-5).
+- The release checklist and this plan are updated; carried-forward blockers, obligations, and accepted limitations are preserved unchanged.
+- `LandmarkSearch.tsx` hash unchanged; nothing staged or committed. M07-T01 is recorded Complete only on developer acceptance.
+
+**10. Decisions requested.**
+- **D1 — new verification scope.** **Option A (recommended):** J1, J2a, J2b in one browser file, with API assertions inside J2 (no new backend integration file). Option B: also add a backend cross-module integration file — not recommended, since the per-module backend disclosure tests already exist and J2 checks the API responses directly.
+- **R1 — reliability observation.** **Option A (recommended):** one extra full Playwright run at `--workers=2` plus one extra full frontend run, record only, diagnosis of known items stays in M07-T04. Option B: no extra runs. Option C: three repeated full runs of each (stronger flake-frequency evidence, roughly triple the run time).
+
+#### M07-T01 plan — approval and decisions (2026-11-27)
+
+The developer accepted the M07-T01 plan and authorized its implementation as **one coherent increment**.
+- **D1 — Option A approved:** three browser integration journeys (J1, J2a, J2b) in one file, `e2e/integration-journeys.spec.ts`, including API response inspection; no additional backend cross-module test file. *Rationale:* the per-module backend disclosure and security tests already exist and are accepted; the missing evidence is cross-module behavior in one session, which a browser journey that also inspects the real API responses provides directly, without duplicating backend coverage.
+- **R1 — Option A approved:** one additional full Playwright run with `--workers=2` and one additional full frontend run. *Rationale:* `--workers=2` matches CI, where a known intermittent failure was observed; one extra run of each gives a proportionate reliability observation. These runs are **observations, not proof** that intermittent failures are eliminated; diagnosis of the known items stays in M07-T04 unless they prevent meaningful M07-T01 acceptance.
+- **Additional directions:** J1 must distinguish persistent server-side data (favorites, reviews, trip contents and order, sharing state) from intentionally removed local offline copies. J2a and J2b must assert both exclusion of prohibited data and the expected remaining functionality; an unexpected endpoint failure must not satisfy a disclosure assertion; authoritative offline refresh and invalidation must be distinguished from automatic synchronization; sensitivity and retirement changes are confined to guarded `landmarks_test` fixtures and cleaned up. The J2a negative control must fail on the intended coordinate-disclosure assertion, not an earlier one, and the test source must be restored and its hash verified. Routine, narrowly scoped root-cause corrections within M07-T01 are authorized with focused regression coverage; larger defects are recorded with severity, evidence, and owning task, and escalated. No failure suppression, weakened assertions, or arbitrary delays.
+
+#### M07-T01 — implemented and verified 2026-11-27 — **awaiting developer acceptance** (M07-T01 stays In Progress)
+
+**1. Changed files.**
+- **New:** `e2e/integration-journeys.spec.ts` (J1, J2a, J2b; "chromium" project; no helper changes — the existing guarded fixtures sufficed, and J1's UI-registered account is cleaned up through the existing guarded `deleteTripData`).
+- **Defect D-1 correction (section 4):** `frontend/src/routes/useDiscoveryUrlState.ts` (one function, `useOwnedSearchParamsWriter`); regression tests in `frontend/src/routes/useDiscoveryUrlState.test.tsx` (+3) and `frontend/src/routes/DiscoveryFilters.realHooks.test.tsx` (+1).
+- **Documentation:** this plan (D1/R1 approval record and this record); `docs/RELEASE_CHECKLIST.md` (A3 correction, section 7).
+- **Not changed:** helpers, Playwright configuration, CI, dependencies, specifications, backend. `frontend/src/routes/LandmarkSearch.tsx` read only (to confirm the results-list markup), never modified; hash `c4511e4666e3dc4d` unchanged. Nothing staged.
+
+**2. Journeys (all [real]: production build, production-mode server, `landmarks_test`, guarded fixtures; only map tiles and the attribution page stubbed).**
+- **J1 — signed-in journey.** Registration through the interface (lands on sign-in, no session) → sign-in through the form → Discover: name search plus the Waterfall filter returns exactly the four matching fixtures, and no category-filtered search is ever sent without the typed name (D-1 guard) → profile from the list: favorite, 4-star review, new trip → second stop from the geographic results → reorder (Move up) → share link → an anonymous context sees the reordered, read-only trip with no owner controls or email → landmark and trip saved offline; the library lists both → **sign-out**: offline landmark records go to 0, the library link disappears, private pages prompt to sign in → **sign-in again**, then explicitly:
+  - *persistent server-side data:* favorites (API and My Favorites), the own review (API rating and text; "Your review" on the profile), trip name, contents and stop order (API and page), sharing state (My Trips "Shared"; the link is not re-shown; the anonymous context still opens the link);
+  - *intentionally removed local data:* "No saved copies on this device.", neither copy listed, 0 offline landmark records, and the profile control reads "Not saved for offline." — copies are not restored by signing in again.
+- **J2a — SENSITIVE propagation.** One fixture is favorited, reviewed, placed between two stops of a shared owned trip, and saved offline (landmark and trip). **Before** the change, the disclosure detector finds the location in the real detail, geographic, owner-trip, and shared-trip responses (the absence checks are therefore not vacuous). **After** `makeHiddenSensitive()` (guarded):
+  - *first assertion:* none of the eight direct API reads (detail, name search, geographic, reviews list, own review, favorites, owner trip, shared trip) discloses the location;
+  - *exact outcomes, none a failure standing in for protection:* detail 200 with exactly the minimal profile; name search 200, the fixture with name and category only, PUBLIC fixtures still with coordinates; geographic 200, fixture excluded, PUBLIC fixtures present; reviews list and own-review lookup the exact `NOT_FOUND` 404 (Specification 4); favorites 200 with exactly the redacted entry; owner and shared trips 200 with the stop `{ id, is_available: false }` and both other stops intact;
+  - *no automatic synchronization:* before any refresh, the saved landmark copy still shows its coordinates and the saved trip still names the stop;
+  - *UI:* geographic list and map markers exclude it, name search still lists it; minimal profile with no map, reviews region, favorite, add-to-trip, or offline control and no coordinate text; My Favorites shows the redacted entry with Remove; owner and shared trip pages show "No longer available" with no name;
+  - *authoritative refresh:* an explicit trip refresh replaces the stop with "This stop is no longer available." and (AC-14 propagation) reduces the landmark copy to its marker, without coordinates;
+  - *every browser-received API response* after the change (both contexts): no disclosure and **no response with status ≥ 400**;
+  - *remaining functionality:* the author can still delete their own review (200).
+- **J2b — retirement propagation.** The same setup on the `retired` fixture, then `retire()` (guarded): no location **and no name** in any of the eight reads; detail, reviews list, and own-review lookup are the exact `NOT_FOUND` 404; name search and geographic 200 and exclude it while still returning the active fixtures; favorites 200 with exactly `{ landmark_id, availability: "unavailable" }`; trips with the unavailable stop and the others intact; copies unchanged until refreshed; Discover excludes it; profile "Landmark unavailable"; My Favorites "No longer available" with Remove only; explicit landmark refresh shows the unavailability alert and removes coordinates; explicit trip refresh shows the placeholder; browser-received responses: no disclosure, no name, and the only failures are the expected 404s of the retired landmark's own detail reads; the author can still delete their own review.
+- **Cleanup:** fixture state changes are confined to the guarded per-test fixtures, which are torn down after each test (trips, favorites, reviews, landmarks); J1 also deletes its UI-registered account's trips in a `finally`.
+
+**3. Negative control (J2a) and stability.**
+- Temporary test-side edit: the `makeHiddenSensitive()` call commented out. J2a then **failed at the intended assertion** — `coordinate disclosure in API responses` at the first post-change check (`expectNoDisclosure`, spec line 589), naming six disclosing surfaces (detail, name search, geographic, favorites, owner trip, shared trip), not an earlier or unrelated assertion.
+- Restored; SHA-256 of the spec before the edit and after restoration identical: `8F572CB4D163D3A1E4248DAD13DD7813E065DB78EB9B2575542034674DBA6B61`.
+- **Three consecutive isolated runs of the new file:** 3/3, 3/3, 3/3 passed.
+
+**4. Defects and corrections.**
+- **Initial J1 failure (preserved):** the first run failed at `locator.check()` on the Waterfall box ("Clicking the checkbox did not change its state"), and the failure snapshot showed the name-search list **without the typed name filter** (Waterfall fixtures from three different tests) while the box still showed the text. J2a and J2b passed on that first run. Two separate causes were found:
+- **D-1 — application defect (severity: moderate, functional; no security or disclosure impact), corrected.** Root cause, read from react-router 7.18.5's own source: `setSearchParams(prev => …)` passes the **render-time** search parameters as `prev`. `onToggleCategory` commits the pending text and then the categories — two writes in one handler — so the second write was rebuilt from the stale URL and silently dropped the first. Result: a list and map search ran with the category but without the typed name, and wrong results showed until the text debounce happened to re-commit it about 300 ms later; Clear all filters has the same two-write shape. Pre-existing since M02-T07, not introduced in M06/M07.
+  - **Correction:** in `useOwnedSearchParamsWriter` (the single boundary every Discover URL write already passes through), functional updates are applied to the router's **current** search, read from the same synchronous source already used for the M06-T02 pathname-ownership check; where no location is exposed, the library behavior is kept. No API, interface, or dependency change.
+  - **Regression coverage, each shown failing before the correction:** three `useDiscoveryUrlState` tests (two writes in one handler under the production `BrowserRouter`, clearing both, and the component `MemoryRouter`) and one real-hooks test (no search may run with the category but without the typed name). A first version of the real-hooks test passed before the correction (per-key typing outlasted the debounce, and the debounce re-commit masked the loss); it was made deterministic and given the symptom assertion, and then failed as expected.
+  - **Browser evidence:** with the committed pre-correction module rebuilt in, J1 (with its D-1 guard) **failed: 2 category-filtered searches without the typed name**; with the correction, it passes. The module was restored from a saved copy and its hash verified (`0D90893F…E76E`).
+  - **Recorded M07-T02 obligation impact:** this touches the module covered by the react-router maintenance obligation (`UNSAFE_*` contexts, pinned 7.18.5). The existing baseline (`useDiscoveryUrlState.test.tsx`, `MapViewportTracker.test.tsx`, including all seven Order C writer cases) passes unchanged; M07-T02's re-verification list should now also include "functional URL updates are based on the router's current location".
+- **Test synchronization (not an application defect):** react-router 7.18.5's `BrowserRouter` applies every location update inside `React.startTransition` (verified in its source), so a checkbox bound to URL state shows its new state one commit later. `locator.check()` reads the state synchronously after the click and reported no change, even with D-1 corrected. J1 now clicks and then waits for `toBeChecked()` and for both `q` and `categories` in the URL — the same end state is still required; nothing was weakened, and no delay was added.
+- **No other new failure** occurred in this task.
+
+**5. Full quality gates (2026-11-27, final tree; direct invocations — the npm wrapper stays unused).**
+
+| Gate | Command (from the repository root unless noted) | Result |
+|---|---|---|
+| Formatting, whole repository | `node node_modules/prettier/bin/prettier.cjs --check .` | clean |
+| ESLint | `eslint.js .` in `backend/` and in `frontend/`; `eslint.js e2e playwright.config.ts` | 0 errors ×3 |
+| TypeScript | `tsc --noEmit` (backend); `tsc -b --noEmit` (frontend) | clean ×2 |
+| Builds | `tsc -p tsconfig.json` (backend); `tsc -b` then `vite build` (frontend) | succeeded |
+| Backend unit | `vitest run --config vitest.config.ts` | **491 / 491** |
+| Backend integration (`landmarks_test`, existing guard) | `vitest run --config vitest.integration.config.ts` | **817 / 817** |
+| Frontend | `vitest run` | **3,146 / 3,146** (160 files) |
+| Playwright, both projects | `node node_modules/@playwright/test/cli.js test` (11 workers) | **249 / 249** executions (247 unique) |
+
+`npm audit` was not run (M07-T02).
+
+**6. R1 reliability observations (observations only, not proof that intermittent failures are eliminated).**
+- Additional full frontend run: **3,146 / 3,146**. It ran concurrently with the 2-worker browser run below (extra machine load).
+- Additional full Playwright run with `--workers=2` (CI's worker count): **249 / 249** executions passed (3.8 min), no failures, flaky, or skipped tests; `keyboard-workflow.spec.ts:139` passed.
+- None of the known intermittent items (M07-T04) recurred in any run of this task; that is not evidence that they are resolved.
+
+**7. Release checklist.** `docs/RELEASE_CHECKLIST.md`: the stale open A3 row was moved to a new "Resolved items" table as **Satisfied** by CI run #32 (ID 46058254428 on `b08acab`; run and both jobs succeeded per API metadata), keeping that **exact remote test counts are unverified** and that both Playwright projects in CI are expected from configuration, not observed. An "M07 evidence" row records this task as verified locally and awaiting acceptance — explicitly not a release status. No other row changed; the sensitive-location release blocker stays open.
+
+**8. Totals (proposed baseline on acceptance).**
+
+| Suite | Unique tests | Executions |
+|---|---|---|
+| Frontend | 3,146 (+4) | 3,146 |
+| Backend unit | 491 | 491 |
+| Backend integration | 817 | 817 |
+| Playwright | 247 (+3) | 249 |
+| **Total** | **4,701** | **4,703** |
+
+**9. Completion criteria and proposed status.**
+- J1, J2a, J2b pass, including 3 consecutive isolated runs; the J2a negative control failed at the intended assertion and the source was restored with a verified hash — **met**.
+- Every full gate exits 0 with exact counts — **met**.
+- R1 observations recorded as observed — **met**.
+- The one demonstrated defect (D-1) is corrected at its root cause with regression coverage shown failing first; the test-synchronization issue is explained and handled without weakening — **met**.
+- Release checklist and plan updated; blockers, obligations, and accepted limitations unchanged; `LandmarkSearch.tsx` unchanged; nothing staged — **met**.
+- **Remaining limitations:** Chromium-only evidence; no deployed-environment smoke (Specification 7 §6, M07-T05/T07); J2 verifies enforcement of the existing disclosure policy and **does not resolve** the sensitive-location classification release blocker; the known intermittent items stay with M07-T04.
+- **Proposed:** M07-T01 Complete on developer acceptance. Until then it stays **In Progress**. Progress would become 40 of 47 tasks complete (85.1%).
+
+#### M07-T01 — COMPLETE (accepted 2026-11-27)
+
+- **Accepted by the developer 2026-11-27:** J1, J2a, and J2b; the cross-module persistence and disclosure evidence; the J2a negative control and the verified source restoration; defect **D-1** and its root-cause correction; all four new frontend regression tests; the J1 test-synchronization correction; the full quality-gate results; both R1 reliability runs; the release-checklist A3 correction.
+- **Initial J1 failures preserved (section 4 above), with two distinct causes:**
+  - **application defect D-1** — a category toggle during the text debounce issued a second URL write built from the render-time URL, so searches ran without the typed name until a later re-commit; corrected in `useOwnedSearchParamsWriter`, proven by four tests that failed first and by J1 failing against the pre-correction build;
+  - **test-synchronization defect** — `locator.check()` read the checkbox synchronously while react-router 7.18.5's `BrowserRouter` applies location updates in a React transition; J1 now clicks and waits for the checked state and both URL parameters. Not an application defect.
+- **Carried into M07-T02 (expanded React Router compatibility obligation):** in addition to the existing re-verification list (above, under M07-T02), Discover URL updates must build on the router's **current** address (D-1), verified by `useDiscoveryUrlState.test.tsx` (the three two-writes tests) and `DiscoveryFilters.realHooks.test.tsx`.
+- **Carried into M07-T04, unchanged:** every previously documented intermittent failure. The passing R1 observations do **not** establish their resolution.
+- **Accepted baseline:**
+
+| Suite | Unique tests | Executions |
+|---|---|---|
+| Frontend | 3,146 | 3,146 |
+| Backend unit | 491 | 491 |
+| Backend integration | 817 | 817 |
+| Playwright | 247 | 249 |
+| **Total** | **4,701** | **4,703** |
+
+- **M07-T01 — Perform Integration and Regression Testing is recorded as Complete (2026-11-27).**
+- **Progress:** 7 of 8 milestones complete; **40 of 47 tasks complete (85.1%)**, 1 deferred (M06-T04), **6 active tasks remaining** (M07-T02–M07-T07).
+- **Release checklist:** its M07-T01 evidence row still reads "awaiting developer acceptance". Only this plan may change during M07-T02 planning, so the row is updated to "accepted 2026-11-27" in the next authorized documentation change (proposed in the M07-T02 inventory). It is not a release-criterion status either way.
+- **Git cadence:** uncommitted; carried into the M07 milestone commit. `LandmarkSearch.tsx` (`c4511e4666e3dc4d`) stays excluded.
+
 ### M07-T02: Perform Security Review
 
-**Status:** Proposed
+**Status:** **Complete (accepted 2026-11-27)** — plan approved 2026-11-27 (S1–S4 Option A); implemented and verified 2026-11-27; accepted by the developer 2026-11-27 (see the records below). Remote CI verification of the `ci.yml` changes is pending the M07 milestone push.
 
 **Recorded maintenance obligation (from M06-T02 closure, Q8, 2026-11-26):** `frontend/src/routes/useDiscoveryUrlState.ts` relies on react-router's exported `UNSAFE_DataRouterContext` and `UNSAFE_NavigationContext` and on pinned **react-router 7.18.5** behavior; these are not a guaranteed stable public API. Before any react-router upgrade, and during this review, re-verify: router-owned current-location access; BrowserRouter's synchronous history update (`history.push` before the React transition); data-router compatibility (`state.location`); MemoryRouter compatibility; all seven guarded URL writers (`commitText`, `commitCategories`, `commitBbox`, `commitNearOrigin`, `commitRadius`, `exitProximity`, `updateViewport`); pre-cleanup stale-callback protection (Order C); legitimate same-route query updates; and that any new delayed Discover writer has its own lifecycle cleanup (Q10). `useDiscoveryUrlState.test.tsx` and `MapViewportTracker.test.tsx` are the regression baseline.
 
@@ -9479,9 +9706,796 @@ Under the current CI configuration (`continue-on-error: true`) the audit is info
 
 **Recorded maintenance follow-up (from CI runs #30 and #31, 2026-11-25):** GitHub Actions warns that Node.js 20 is deprecated and that `actions/checkout@v4` and `actions/setup-node@v4` are being forced to run on Node.js 24. Updating the workflow needs its own approval (`ci.yml` unchanged).
 
-### M07-T03: Perform Accessibility and Usability Review
+**Recorded compatibility obligation (expanded at M07-T01 acceptance, 2026-11-27):** in addition to the list above, Discover URL updates must build on the router's **current** address (defect D-1; `useOwnedSearchParamsWriter`), verified by the three two-writes tests in `useDiscoveryUrlState.test.tsx` and the D-1 test in `DiscoveryFilters.realHooks.test.tsx`.
 
-**Status:** Proposed
+#### M07-T02 — security review plan (2026-11-27) — **PENDING APPROVAL; nothing implemented**
+
+Planning used read-only inspection only: source, configuration, specifications, ADRs, the CI workflow, and a **read-only** `npm audit --json` and `npm ls` (lockfile unchanged; output kept in the session scratchpad, outside the repository). Only this plan changed.
+
+**1. Governing security requirements.**
+- **Specification 3 (`AUTHENTICATION_FAVORITES_SPEC.md`) §2, §9.1, §9.2:** Better Auth with database sessions; Secure, HttpOnly, SameSite cookies; exact-origin CSRF; rate limits; no account enumeration or unsafe redirects; no permissive CORS; *"Do not expose password hashes, session tokens, authentication secrets, or database credentials in API responses, logs, error messages, or client-side persistence"* (§9.1); reset-token handling and all-session revocation (§9.2 #13, #14, #20).
+- **Specifications 2, 4, 5:** sensitive-location redaction (§9.4a), review disclosure matrix, trip ownership, share-token handling and public stop redaction.
+- **Specification 6:** OFF-SNAP-1 (no tokens offline), account isolation, sign-out cleanup, OFF-FAIL-6 residual risks, OFF-GATE-1.
+- **Specification 7 §4, §5, §7, §8:** critical known vulnerabilities on deployed code paths assessed and resolved or accepted before release; cross-user and alternate-endpoint non-disclosure; sensitive-location blocker; logs without secrets.
+- **ADRs:** ADR-006 (sessions, CSRF), ADR-007 as amended 2026-11-25 (the httpOnly cookie is distinct from JavaScript-readable body tokens, referred to M07-T02) and 2026-11-26, ADR-008 (single origin), ADR-012 (identity only from the validated session), ADR-014 (share-token path form and its access-log release blocker).
+- **Skill:** testing-and-verification (authorization, CSRF, cookie flags, non-disclosure, honest reporting).
+
+**2. Existing evidence reused (not repeated).**
+
+| Area | Accepted evidence |
+|---|---|
+| Authentication and sessions | `auth`, `session-policy`, `cookie-security`, `csrf`, `rate-limit`, `password-reset`, `auth-error-handling`, `require-session*`, `disabled-endpoints` integration; `e2e/sign-in`, `registration`, `password-reset`, `referrer-policy`, `account-security` |
+| Authorization and cross-user access | `favorites-security`, `reviews-security`, `trips-security`, `reviews-disclosure`, `route-inventory`, `api-route-guard`, `protected-mount` integration |
+| Input validation | per-module validation suites (`reviews-hostile`, `reviews-unicode`, `reviews-abuse`, trips name validation, landmark query schema); `gpx-import` |
+| Sensitive-location disclosure | landmarks redaction tests, `reviews-disclosure`, `trips-sharing`, `shared-trip-page`, offline (b4), (g1), (g2); **M07-T01 J2a/J2b** (every module and API response, one change) |
+| Trip sharing and tokens | `trips-sharing`, `shared-trip-page`, `e2e/trip-sharing` (token not in storage, history, title, or Referer; headers; no session); application logs never include share paths (M05-T03) |
+| Offline storage and lifecycle | M06-T03 AC-1–AC-41 matrix; (g1) no session token, email, share token, review in offline storage; (g4) D22 content; (b6), (b7), (b7b); M06-T05 |
+| Logs | `log-sanitizer` and `auth-error-handling` tests; reviews and trips log-content assertions |
+| Read-only inspection (this planning) | no `$queryRawUnsafe`, `$executeRawUnsafe`, `Prisma.raw`, `dangerouslySetInnerHTML`, `innerHTML =`, `eval`, or `new Function` in `backend/src` or `frontend/src`; the frontend uses no Better Auth client and never reads a session token from a response body |
+
+**3. Review areas and methods (one implementation increment).**
+
+| Area | Method | New work |
+|---|---|---|
+| Authentication and sessions | evidence review; resolve SEC-1 (section 6) | per decision S1 |
+| Authorization and cross-user access | evidence review against route inventory; confirm every `/api/v1` route is covered by an owner-only or public-read test | none expected |
+| Input validation and injection | the read-only greps above, plus a review of every `$queryRaw`/`$executeRaw` call for tagged-template parameterization | record only |
+| Sensitive-location disclosure | evidence review (J2a/J2b, module matrices) | none; the policy blocker stays open |
+| Sharing tokens | evidence review; access-log review stays a M07-T05 gate | none |
+| Offline storage | OFF-FAIL-6 dispositions (section 5) | record only |
+| Sensitive data in responses, logs, storage | evidence review; SEC-1 | per S1 |
+| Dependencies | section 4 | per S3 |
+| Production security configuration | review `env.ts` fail-closed behavior (production mail choice, rate limiting on, sharing off by default, proxy hops default 0) and response headers (SEC-2) | per S2; deployment values stay with M07-T05 |
+| Recorded obligations | section 5 | per S4 for CI |
+
+**4. Dependency assessment.**
+- **Current audit (2026-11-27, read-only):** **16 findings — 1 low, 12 moderate, 3 high, 0 critical** (878 packages: 300 production, 577 development). The totals and advisories **match** the M06 record (13 at M05, 16 after `vite-plugin-pwa`); they are current findings, not copied ones.
+
+| Group | Advisory | Packages (installed) | Direct / transitive | Exposure | Exploit prerequisite and applicability | Remediation per npm | Proposed disposition |
+|---|---|---|---|---|---|---|---|
+| A | GHSA-7589-6fvf-x4pw (high, ReDoS in `Schema.TemplateLiteral`) | `effect` 3.20.0 ← `@prisma/config` 7.10.1 ← `prisma` 7.10.1 (3 high entries) | `prisma` direct (devDependency); others transitive | Prisma CLI: development, CI, and the **deploy-time** `prisma migrate deploy` (ADR-010); not in the runtime request path (to be confirmed: `@prisma/client` does not load `effect`) | attacker-controlled input to an `effect` template-literal schema; the CLI parses the project's own configuration — no untrusted input path identified | only `prisma@6.12.0`, a forced major **downgrade (already not approved)** | **Accept with documented rationale**; re-check for a fixed Prisma 7 release at M07-T05; never `--force` |
+| B | GHSA-474x-hrwr-fgx4 (low, quadratic CPU on unterminated stop-node tags) | `fast-xml-parser` 5.11.2 | direct, **production** dependency | used only by the operator-run GPX import CLI (`backend/src/import/gpx-parser.ts`) on the repository's own files; no HTTP path | needs crafted XML from the importer's operator | non-breaking update available | **Update within the existing range** (S3) |
+| C | GHSA-g3hv-75wg-m249 (moderate, `minimatch` ReDoS) | `minimatch` via `eslint`, `@eslint/config-array`, `typescript-eslint` chain (8 entries) | `eslint`, `typescript-eslint` direct (devDependencies) | lint only (developer and CI) | crafted glob patterns in lint configuration | non-breaking update available for the ESLint chain | **Update** (S3) |
+| D | GHSA-3g3m-2fjr-6pw4 (moderate, `glob` AbortSignal bypass) + `minimatch` | `glob` ← `workbox-build` ← `vite-plugin-pwa` 2.0.0 (4 entries) | `vite-plugin-pwa` direct (frontend devDependency) | **build-time** only (service-worker generation) | an attacker controlling build-time glob operations | only `vite-plugin-pwa@1.1.0`, a major downgrade | **Accept with documented rationale** |
+
+- **Implementation method:** rerun `npm audit --json` and `npm ls` for each group; confirm runtime reachability (production bundle and server imports) rather than assume development-only status; record installed, affected, and fixed versions, exposure, applicability, compatibility risk, and disposition per advisory in a security findings register; rerun the audit after any approved change and report the new totals.
+- **No** dependency or lockfile change, `npm audit fix`, or forced upgrade without approval (S3).
+
+**5. Recorded obligations and proposed dispositions.**
+- **Session tokens in response bodies (ADR-007 2026-11-25 referral):** read-only inspection confirms Specification 3 §9.1 forbids session tokens in API responses, while Better Auth returns them in the sign-in and `get-session` bodies. This is an **unmet requirement (SEC-1)**, not only a residual risk. Proposed correction: decision **S1**. The ADR-007 amendment wording would then be closed with a short status note in `docs/DECISIONS.md` (exact text shown for approval before it is applied).
+- **OFF-FAIL-6 residual risks and approved offline limitations:** no new defect is known; record each with its existing mitigation and **accepted** status (no remote revocation while offline, no physical erasure, in-memory blocks lost when storage writes fail, suspended-tab delay, refusals without safe coordination, unconfirmed sign-out until finished, eviction and site-data clearing, device-clock timestamps; plus OFF-OUT-11 and DR-5). Not reopened.
+- **React Router `UNSAFE_*` contexts and the 7.18.5 pin, including D-1:** rerun the recorded re-verification list (the existing baseline tests plus the D-1 tests). Finding: `frontend/package.json` declares `^7.18.5`, so only the lockfile pins the version (CI uses `npm ci`). Proposed: an exact `7.18.5` pin (inside S3).
+- **GitHub Actions Node.js 20 notice:** update `actions/checkout` and `actions/setup-node` to the current major versions that run on Node.js 24, verified against the official release notes at implementation time (decision **S4**).
+- **Unverified CI exit-code annotation:** supporting evidence from this planning: `npm audit --audit-level=high` exits 1 locally with the 3 high findings, consistent with the `continue-on-error` audit step. Attempt to confirm through the public check-run annotations; if that is not possible without credentials, keep it recorded as **unverified, plausibly the audit step**. S4 option A would also give the audit step an explicit, non-failing report so that it no longer produces an ambiguous failure annotation.
+- **Existing high-severity findings:** group A — an explicit developer disposition is required before production release (Specification 7 §4); proposed: accept with rationale (S3).
+- **Sensitive-location classification and OFF-GATE-1:** **stays a release blocker.** J2a/J2b show the existing conservative policy is enforced; they do not resolve the classification policy, persistent offline distribution, or retention and revocation. Recorded, not decided, in M07-T02.
+
+**6. Genuine remaining gaps and classification.**
+
+| ID | Item | Class | Proposed handling |
+|---|---|---|---|
+| SEC-1 | Session token in sign-in and `get-session` response bodies, contrary to Specification 3 §9.1 | **Demonstrated requirement gap** (exploitable only by script already running in the page; no XSS vector identified) | S1 |
+| SEC-2 | No `X-Content-Type-Options`, no framing protection (`X-Frame-Options` / CSP `frame-ancestors`), and Express's default `X-Powered-By` header; no specification requires them | **Hardening gap**, no unmet requirement; clickjacking of authenticated controls is a concrete scenario | S2 |
+| SEC-3 | Dependency groups A–D | **Dependency risks** | S3 |
+| SEC-4 | Node.js 20 CI actions; unverified annotation | **CI maintenance and unverified assumption** | S4 |
+| — | No XSS vector found (React escaping, no raw-HTML APIs); in-memory rate-limit store adequate only for one instance; Chromium-only browser evidence | **Unverified assumptions** | record |
+| — | HTTPS and HSTS, Secure cookies on the deployed origin, trusted proxy hops, secrets storage, email provider, share-token access-log review, `TRIP_SHARING_ENABLED` off, tile provider | **Deployment configuration obligations** | M07-T05 (not done here) |
+| — | Sensitive-location classification (§9.8, OFF-GATE-1); trip-sharing production enablement | **Unresolved release policy decisions** | release blockers, unchanged |
+| — | OFF-FAIL-6 and the other accepted offline limitations | **Accepted limitations** | record |
+
+No demonstrated application vulnerability beyond SEC-1 is known at planning time; the review may find more, which would be reported before any correction.
+
+**7. Proposed changed-file inventory (depends on S1–S4).**
+- Always: `docs/IMPLEMENTATION_PLAN.md` (record); `docs/RELEASE_CHECKLIST.md` (security findings and dispositions; the M07-T01 row marked accepted).
+- S1-A: one backend authentication boundary file (`backend/src/auth/auth-options.ts` or `backend/src/auth/mount.ts`, whichever the supported mechanism requires) and focused tests in an existing auth integration file; `docs/DECISIONS.md` (the approved ADR-007 status note).
+- S2-A: `backend/src/app.ts`; one new integration test file (`backend/tests/security-headers.integration.test.ts`).
+- S3-A: `package-lock.json`; `frontend/package.json` (the exact `react-router` pin); a package manifest only if npm requires a range change (none expected for groups B and C).
+- S4-A: `.github/workflows/ci.yml`.
+- Never: `LandmarkSearch.tsx` (`c4511e4666e3dc4d`); specifications (no amendment is needed for S1 or S2); anything in M07-T03–T07.
+
+**8. Verification and completion criteria.**
+- **Commands:** the M07-T01 direct invocations (Prettier, ESLint ×3, TypeScript ×2, both builds, backend unit and integration on `landmarks_test`, frontend Vitest, Playwright both projects), plus `node <npm-cli.js> audit --json` and `npm ls` before and after any dependency change.
+- **Targeted negative controls:** S1 — temporarily disable the token removal, so that the new absence assertions fail on the token field; S2 — remove one header, so that its test fails. Each is restored and its hash verified.
+- **Completion criteria:** every review area in section 3 dispositioned with evidence; SEC-1–SEC-4 resolved, accepted, or deferred by explicit decision; every audit finding recorded with the section 4 fields and a disposition; the React Router re-verification list passes; full gates exit 0 with counts; the release checklist updated; blockers, obligations, and accepted limitations preserved; nothing staged; M07-T02 Complete only on acceptance.
+
+**9. Decisions requested.**
+- **S1 — session tokens in response bodies (SEC-1).**
+  - **Option A (recommended):** remove the `token` field from the sign-in and `get-session` JSON bodies at the authentication boundary, using Better Auth 1.7.18's supported response hook if it allows it (verified in its source and documentation first) or, failing that, a narrowly scoped wrapper around the mounted handler for exactly those routes. Add integration tests that the cookie, session behavior, and response shape are otherwise unchanged and that no auth response body contains a session token. *For:* meets the existing §9.1 requirement; the frontend never reads the field. *Risk:* future library upgrades may add token fields elsewhere (the test guards against this).
+  - Option B: accept as a documented residual risk. *Against:* contradicts approved Specification 3 §9.1, so it would need a specification amendment.
+- **S2 — response security headers (SEC-2).**
+  - **Option A (recommended):** in `app.ts`, without a new dependency: disable `X-Powered-By`, and send `X-Content-Type-Options: nosniff` plus `X-Frame-Options: DENY` with `Content-Security-Policy: frame-ancestors 'none'` on every response; integration tests; existing Playwright suites as the regression check.
+  - Option B: defer all headers to M07-T05 (hosting or proxy configuration).
+  - Option C: a full Content Security Policy now. *Not recommended:* the map tiles, Leaflet styles, and service worker need careful allow-listing; disproportionate for this task.
+- **S3 — dependency remediation (one grouped approval).**
+  - **Option A (recommended):** apply only the non-breaking updates npm reports for groups B (`fast-xml-parser`) and C (the ESLint chain) with a targeted update, review the lockfile diff, and run the full gates; pin `react-router` exactly to `7.18.5`; accept groups A and D with recorded rationale and no forced changes.
+  - Option B: change nothing; document all four groups as accepted.
+  - Option C: also pursue the major changes (Prisma downgrade, `vite-plugin-pwa` downgrade). *Not recommended:* breaking, and the Prisma downgrade is already not approved.
+- **S4 — CI workflow maintenance.**
+  - **Option A (recommended):** move `actions/checkout` and `actions/setup-node` to their Node.js 24 major versions (verified at implementation) and make the informational audit step report without a failing exit status, so that a successful run no longer carries an unexplained failure annotation; verified by the next CI run after the milestone push.
+  - Option B: leave `ci.yml` unchanged and record both items for after the course.
+
+#### M07-T02 plan — approval and decisions (2026-11-27)
+
+The developer accepted the M07-T02 plan and authorized implementation as **one coherent increment**, with review and verification proportionate to the identified risks.
+- **S1 — Option A approved.** Remove session tokens from authentication response bodies, preferring a supported Better Auth mechanism, otherwise a narrowly scoped response wrapper; review every enabled authentication endpoint; preserve cookies, statuses, required fields, and functionality; correct the ADR-007 wording; focused regression tests. *Rationale:* Specification 3 §9.1 already forbids session tokens in API responses, and the frontend never reads them, so the correction meets an approved requirement without redesigning authentication.
+- **S2 — Option A approved.** `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`, `Content-Security-Policy: frame-ancestors 'none'`, and `X-Powered-By` disabled, with no new dependency and no comprehensive CSP. *Rationale:* a concrete clickjacking and MIME-sniffing exposure closed at negligible risk; a full CSP is disproportionate now.
+- **S3 — Option A approved.** Compatible updates of `fast-xml-parser` and the applicable ESLint chain; `react-router` pinned exactly to 7.18.5; Prisma (group A) and PWA-plugin (group D) remediation deferred with recorded rationale. *Rationale:* removes the findings that have non-breaking fixes; the remaining fixes are major downgrades. Accepting residual dependency risk for academic completion **does not authorize production release**.
+- **S4 — Option A approved.** Node.js 24-compatible versions of the two actions; informational audit reporting that keeps findings visible without misleading failure annotations and distinguishes findings from audit execution failures. *Rationale:* removes deprecation notices and an ambiguous signal. Remote verification only after the M07 milestone push; the historical annotation stays recorded with an unverified origin.
+
+#### M07-T02 — implemented and verified 2026-11-27 — **awaiting developer acceptance** (M07-T02 stays In Progress)
+
+**1. Changed files.**
+- **SEC-1:**
+  - new `backend/src/auth/session-token-redaction.ts`;
+  - `backend/src/auth/auth-options.ts` (`hooks.after`);
+  - `frontend/src/api/auth.ts` (response types only);
+  - new tests `backend/tests/session-token-exposure.integration.test.ts` and `backend/tests/session-token-redaction.test.ts`;
+  - updated tests to the approved contract: `auth`, `session-policy`, `protected-mount`, `require-session` integration and `frontend/src/api/auth.test.ts`. Tests that read the token from the body now read it from the HttpOnly cookie.
+- **SEC-2:**
+  - `backend/src/app.ts` (`SECURITY_HEADERS`, named `securityHeaders` middleware, `x-powered-by` disabled);
+  - new `backend/tests/security-headers.integration.test.ts`;
+  - `backend/tests/helpers/public-api-routes.ts` (registers `securityHeaders` as known application-wide middleware for the deny-by-default inventory).
+- **SEC-3:** `package-lock.json`; `frontend/package.json` (`react-router` `^7.18.5` → `7.18.5`).
+- **SEC-4:** `.github/workflows/ci.yml`.
+- **Test-helper correction (section 7):** `e2e/integration-journeys.spec.ts` (`captureApi`).
+- **Documentation:**
+  - `docs/DECISIONS.md` (ADR-007 amendment 2026-11-27 and register note);
+  - `docs/RELEASE_CHECKLIST.md` (M07-T01 accepted; security findings and dispositions);
+  - this plan (approvals, scope adjustments, record, status).
+- **Unchanged:** specifications; Better Auth internals; the Playwright configuration; `LandmarkSearch.tsx` (`c4511e4666e3dc4d`). Nothing is staged.
+
+**2. SEC-1 — session tokens removed from authentication response bodies.**
+- **Endpoint review** (installed Better Auth 1.7.18 route source): bodies carrying a session token were `sign-in/email` (`token`), `sign-up/email` (`token`, always `null` here), and `get-session` (`session.token`, on every return path). `sign-out`, `request-password-reset`, `reset-password`, `ok`, and `error` carry none. The disabled endpoints stay disabled.
+- **Mechanism (supported):** a `hooks.after` handler built with `createAuthMiddleware`. Verified in `dist/api/dispatch.mjs` (`runAfterHooks`): a value returned by an after hook replaces the endpoint result while keeping its status and accumulated headers, including `Set-Cookie`. The handler removes the top-level `token` and `session.token` from any plain-object auth body and passes errors, `Response` objects, `null`, and other values through untouched. No wrapper was needed, and no library internals were changed.
+- **Preserved:** cookies (exactly one session `Set-Cookie`, HttpOnly, SameSite=Lax, 30-day), statuses, every other field, session restoration from the cookie alone, sign-out revocation and cookie clearing. The frontend validators read only `user` and `session.id`.
+- **Evidence:**
+  - the new exposure test drives every enabled endpoint with real cookies and checks that no body contains any stored session token;
+  - unit tests cover the transformation and that the input is not mutated;
+  - updated suites assert the token-free bodies.
+- **Negative control:** with `after:` commented out, 4 tests failed **on the token fields** (sign-up `token: null`, sign-in `token`, `get-session` `session.token`). Restored; SHA-256 of `auth-options.ts` identical before and after (`C2071FE6…F51047`). The module was later reformatted and its destructuring replaced by copy-and-delete to clear two lint warnings. Behavior is unchanged: the unit and integration tests were re-run.
+- **ADR-007:** amendment 2026-11-27 records the correction. The original "structural guarantee" statement stays history, and the allowlist-based offline protections remain required as defense in depth.
+- **Cross-module behavior:** sign-in, session restoration, cross-tab sign-out coordination, and the offline lifecycle (`account-security`, `sign-in`, `offline-*`, `sw/*`) passed in the full Playwright runs.
+
+**3. SEC-2 — security headers.**
+- Every response — SPA document and deep links, static assets, `sw.js`, the manifest, JSON 404s, public and protected API, authentication routes, and a CSRF refusal — carries `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`, and `Content-Security-Policy: frame-ancestors 'none'`, and no `X-Powered-By`. No other CSP directive is sent, and no dependency was added.
+- The shared-trip page keeps `X-Robots-Tag` and `no-store`; asset content types are unchanged. The service-worker suites (`sw/*`) passed in the full runs.
+- **Negative control:** with the header loop commented out, 13 per-route tests failed. Restored; hash identical (`AAB7069E…DBDFF4`). The middleware was then given a name (below); its behavior is unchanged.
+- **Initial failures (preserved):**
+  - a test mistake — a cookie-less POST gets 401 before the CSRF check, so the test now sends a cookie;
+  - **6 structural failures** in `route-inventory` and `api-route-guard`: the anonymous middleware was an unrecognised layer for the deny-by-default inventory, which recognises application-wide middleware only by function name. Corrected by naming it `securityHeaders` and registering it in `GLOBAL_MIDDLEWARE_NAMES`, the established process. The guard was not weakened. 46 of 46 afterwards.
+
+**4. SEC-3 — dependency changes and audit.**
+- **Command:** `npm update eslint typescript-eslint fast-xml-parser` (npm CLI invoked directly), after the exact `react-router` pin.
+- **Lockfile diff reviewed package by package:**
+  - `eslint` 10.13.0 → 10.16.0, `typescript-eslint` and its seven `@typescript-eslint/*` packages 8.72.1 → 8.74.0, `@eslint/config-array` 0.23.5 → 0.23.7, two patch-level helpers, three nested `minimatch` 11.0.9, and `@isaacs/nonrecursive-glob-match` 1.1.0 — **all development**;
+  - `fast-xml-parser` 5.11.2 → 5.12.1 with its own `fast-xml-builder`, `is-unsafe`, and `xml-naming` patch updates — **production**;
+  - the frontend `react-router` range entry (installed **7.18.5**, unchanged).
+  - No other package changed.
+- **Audit before:** 16 findings (1 low, 12 moderate, 3 high, 0 critical). **After:** 7 (0 low, 4 moderate, 3 high, 0 critical).
+
+| Group | Advisory | Path (installed) | Exposure | Applicability | Remediation | Disposition |
+|---|---|---|---|---|---|---|
+| A | GHSA-7589-6fvf-x4pw (high, `effect` ≤3.22.0 ReDoS) | `prisma` 7.10.1 → `@prisma/config` 7.10.1 → `effect` 3.20.0 (3 entries; `npm ls` shows no other path, so `@prisma/client` does not load it) | development, CI, and the deploy-time `prisma migrate deploy` CLI; not the request path | needs attacker-controlled input to an `effect` template-literal schema; the CLI reads the project's own configuration | only `prisma@6.12.0` (a forced major downgrade; not approved) | **Accepted for academic completion**; re-check for a fixed Prisma 7 at M07-T05 and before any production release |
+| D | GHSA-3g3m-2fjr-6pw4 (moderate, `glob`) and GHSA-g3hv-75wg-m249 (moderate, `minimatch`) | `vite-plugin-pwa` 2.0.0 → `workbox-build` 7.4.1 → `glob` 11.1.0 → `minimatch` 10.2.6 (4 entries) | build time only (service-worker generation); the runtime Workbox modules are not `workbox-build` | needs control of build-time glob patterns or timing | only `vite-plugin-pwa@1.1.0` (major downgrade) | **Accepted**, deferral documented |
+| B | GHSA-474x-hrwr-fgx4 (low) | `fast-xml-parser` | production dependency, operator-run GPX import CLI | — | updated | **Resolved** (5.12.1); `gpx-import` integration tests pass |
+| C | GHSA-g3hv-75wg-m249 via ESLint | ESLint chain | development | — | updated | **Resolved** |
+
+- Residual risk accepted for academic completion **does not authorize production release**.
+
+**5. React Router compatibility (recorded obligation, expanded at M07-T01).** Installed `react-router` 7.18.5, now pinned exactly. `useDiscoveryUrlState.test.tsx` (including the seven Order C writer cases and the three D-1 two-writes tests), `MapViewportTracker.test.tsx`, `DiscoveryFilters.realHooks.test.tsx` (D-1), and `useDiscoveryFilters.test.ts`: **62 of 62** passed, and again within the full frontend run. Discover URL ownership and current-address updates are verified; J1's D-1 guard passed in the full Playwright runs.
+
+**6. SEC-4 — CI workflow.**
+- `actions/checkout@v4` → `@v7` and `actions/setup-node@v4` → `@v7` in both jobs. Both actions first ran on Node.js 24 at v5; v7 is the current recommended major (official README and release notes, read 2026-11-27).
+- The v7 breaking changes do not apply here: there is no `pull_request_target` or `workflow_run` trigger and no `registry-url`, and with an explicit `cache: "npm"` setup-node's automatic caching does not apply.
+- The job Node.js version stays `22`, and every quality and regression step is unchanged.
+- **Audit step:**
+  - It runs `npm audit --json` and summarizes the report. With findings, it lists them, emits a `::notice` with the counts, and **succeeds**, so findings no longer produce a misleading failure annotation.
+  - If no report was produced (a registry or network error), it emits an explicit `::warning` ("Dependency audit did not run") and fails. `continue-on-error: true` keeps even that non-blocking.
+- **Local verification** (GitHub Actions itself cannot run here): Prettier parsed the YAML. The step's script, extracted from the block scalar, was executed for four cases: the real audit (7 listed, notice, exit 0); an npm error report (warning naming `ENOTFOUND`, exit 1); no report (warning, exit 1); a clean audit (exit 0).
+- **Not verified remotely** until the M07 milestone commit is pushed and its workflow completes. The historical run #32 annotation keeps an **unverified origin**.
+
+**7. Initial failure during full regression — test-helper defect in `captureApi` (M07-T01 file), corrected.**
+- **First full Playwright run:** 248/249 — J2b timed out (150 s) while its final step was pending. The artifacts were overwritten by later runs and are lost.
+- **Diagnostic full run** (traces kept outside the repository): recurred identically. The trace showed one `Response.body` call never completing, about 142 s. The response was a `GET /api/auth/get-session` whose headers arrived in 14 ms but whose body the page never loaded — a session check the application abandoned, by design.
+- **Root cause:** `captureApi` awaited `response.text()` for every response, which waits indefinitely for an abandoned body. It is timing-dependent, so it appeared only under full-run load.
+- **Hypothesis checked and rejected:** that the SEC-1 hook shortened bodies under a stale `Content-Length`. A direct probe of the built server showed every authentication response is chunked with no `Content-Length`. The probe created one throwaway account in `landmarks_test` only.
+- **First correction attempt (preserved):** reading bodies only on `requestfinished`. The third isolated run then failed with Chromium's "No resource with given identifier found" (a finished body evicted after navigation). Swallowing that as an empty body would have made the disclosure scan vacuous, so it was **rejected**.
+- **Final correction:** a pass-through route captures each API response at the network boundary (`route.fetch()`), records its exact body, and fulfils the page with the same response. Every body is now inspected, including abandoned ones, and no exemption is needed. 3/3 in three consecutive isolated runs; the full Playwright run passed **249/249**.
+- No application defect was found.
+
+**8. Security review findings and release implications.** See `docs/RELEASE_CHECKLIST.md`, "Security review findings and dispositions".
+- **Corrected:** SEC-1 (unmet requirement), SEC-2 (hardening), SEC-3 groups B and C, and SEC-4 (locally).
+- **Accepted dependency risks:** SEC-3 groups A and D.
+- **Review areas dispositioned on existing evidence** (section 2 of the plan): authorization and cross-user access; input validation and injection (no unsafe raw SQL or raw-HTML APIs); sensitive-location enforcement (M07-T01 J2a/J2b); sharing tokens (application side); logs; offline storage.
+- **Unverified assumptions:** no XSS vector exists (none found); the in-memory per-user API limiter suits one instance (the authentication limiter uses database storage); Chromium-only evidence; the CI changes until the milestone push.
+- **Accepted limitations, unchanged:** OFF-FAIL-6, OFF-OUT-11, DR-5, and the other offline limitations.
+- **Deployment obligations (M07-T05):** HTTPS and HSTS, Secure cookies on the deployed origin, proxy hops, secrets, email provider, share-token access-log review, `TRIP_SHARING_ENABLED` off, tile provider.
+- **Release blockers, unchanged:** the sensitive-location classification policy and OFF-GATE-1; trip-sharing production enablement.
+
+**9. Full quality gates (final tree, 2026-11-27; direct invocations).**
+
+| Gate | Result |
+|---|---|
+| Prettier, whole repository | clean (initial failure: the new module unformatted; corrected) |
+| ESLint: backend, frontend, `e2e` + config | 0 errors, 0 warnings (initial: 2 warnings in the new module; corrected) |
+| TypeScript: backend; frontend | clean (initial: one type error in the new module; corrected) |
+| Builds: backend `tsc -p`; frontend `tsc -b` + `vite build` | succeeded |
+| Backend unit | **495 / 495** (+4) |
+| Backend integration (`landmarks_test`) | **833 / 833** (+16; initial run 827/833, section 3) |
+| Frontend | **3,146 / 3,146** |
+| Playwright, both projects | **249 / 249** (247 unique; initial runs 248/249, section 7) |
+| Dependency audit (read-only) | 7 findings (from 16) |
+
+**10. Totals (proposed baseline on acceptance).**
+
+| Suite | Unique tests | Executions |
+|---|---|---|
+| Frontend | 3,146 | 3,146 |
+| Backend unit | 495 | 495 |
+| Backend integration | 833 | 833 |
+| Playwright | 247 | 249 |
+| **Total** | **4,721** | **4,723** |
+
+**11. Proposed status (superseded by the acceptance record below).** Every M07-T02 completion criterion is met: the review areas are dispositioned; SEC-1 to SEC-4 are corrected or accepted by decision; the audit findings are recorded; the React Router checks pass; the gates are green; the checklist is updated; blockers and limitations are preserved. The CI change remains remotely unverified until the milestone push. **Proposed:** M07-T02 Complete on developer acceptance (progress would become 41 of 47 tasks, 87.2%).
+
+#### M07-T02 — COMPLETE (accepted 2026-11-27)
+
+- **Accepted by the developer 2026-11-27:**
+  - SEC-1 session-token redaction through the supported Better Auth after-hook;
+  - SEC-2 security headers and the `securityHeaders` middleware registration;
+  - both security negative controls and their verified source restoration;
+  - the approved dependency updates and the exact `react-router` 7.18.5 pin;
+  - the residual Prisma (group A) and PWA-plugin (group D) dependency-risk dispositions, **for academic completion only**;
+  - all 62 React Router compatibility checks;
+  - the CI workflow changes, with **remote verification pending** the M07 milestone push;
+  - the integration-journey test-helper correction;
+  - the full quality-gate results;
+  - the documentation corrections (ADR-007 amendment, release checklist);
+  - the approved M07-T03 and M07-T07 scope adjustments.
+- **Initial failures and corrective iterations preserved** (record above, sections 3, 7, 9):
+  - the unformatted module, two lint warnings, and the type error;
+  - the cookie-less CSRF test mistake;
+  - the six structural inventory failures, fixed by registration, not by weakening the guard;
+  - two full-run J2b timeouts traced to `captureApi`;
+  - the rejected Content-Length hypothesis;
+  - **the rejected `requestfinished` approach**, which would have treated evicted bodies as empty and so weakened disclosure verification;
+  - the final network-boundary capture.
+- **Accepted baseline:**
+
+| Suite | Unique tests | Executions |
+|---|---|---|
+| Frontend | 3,146 | 3,146 |
+| Backend unit | 495 | 495 |
+| Backend integration | 833 | 833 |
+| Playwright | 247 | 249 |
+| **Total** | **4,721** | **4,723** |
+
+- **M07-T02 — Perform Security Review is recorded as Complete (2026-11-27).**
+- **Progress:** 7 of 8 milestones complete; **41 of 47 tasks complete (87.2%)**, 1 deferred (M06-T04), **5 active tasks remaining** (M07-T03–M07-T07).
+- **Preserved, unchanged:**
+  - **Production release blockers:** the sensitive-location classification policy and OFF-GATE-1; trip-sharing production enablement; the M07-T05 deployment obligations.
+  - **Accepted limitations:** OFF-FAIL-6, OFF-OUT-11, DR-5, and the other offline limitations; Chromium-only browser evidence.
+  - **M07-T04 reliability obligations:** every recorded intermittent item.
+  - **Pending remote CI verification** of `ci.yml` (and of the M07 changes generally).
+- **Release checklist:** its M07-T02 evidence row still reads "awaiting developer acceptance"; only this plan may change at this step, so the row is updated in the next authorized documentation change. It is not a release-criterion status.
+- **Next:** M07-T03 — Accessibility, Usability, and Visual Design Review: **collaborative visual exploration first.** The developer reviews the running application and captures screenshots before any redesign plan or direction is chosen; no implementation is authorized.
+
+#### Trusted-source landmark classification — proposal (2026-11-27) — **PENDING APPROVAL; nothing changed** (prerequisite to M07-T03)
+
+Developer direction: the eight GPX files come from the public Tennessee Landforms site (https://tnlandforms.us/landforms/), and individually reviewing all 1,692 landmarks is unnecessarily restrictive. This is a proportionate source-based policy, preferring data and configuration over architecture. Planning used read-only repository inspection and a review of the source site only; **no database access**.
+
+**1. Evidence.**
+- **Provenance is machine-checkable.** All 8 files carry `<metadata><link href="http://tnlandforms.us/landforms">` (text "TN landforms"). They contain 1,693 waypoints (1,692 unique codes, the recorded `MIF026` duplicate). Every imported landmark has one of the 8 `LandmarkSourceFile` values (`TNARCHES`, `TNBALDS`, `TNFALLS`, `TNLAKES`, `TNOTHER`, `TNPEAKS`, `TNROCKS`, `TNSINKS`).
+- **Per-waypoint source labels** (stored as `source_access_label`): 210 waypoints are labelled `private` by the source (arches 57, falls 149, lakes 1, other 1, rocks 2). Others name public lands (`bsf`, `cnf`, `gsmnp`, `state park`, …). 37 waypoints have a `?` (uncertain) in their source comment.
+- **Source reuse language** (pages read 2026-11-27; no terms-of-use or licence page found):
+  - The landforms page offers per-category GPX, CSV, and GeoJSON downloads and says the files are plain text so users "can easily harvest latitude/longitude values for your own purposes."
+  - No licence, attribution request, or reuse restriction is stated.
+  - The footer reads "© Tom Dunigan"; the home page also points to a successor site (`tnlandforms.com`).
+  - Warnings on the same page: some landforms are on private property ("get permission first"); some are off-trail and hard to access; some waypoints are "extrapolated from descriptions or trail maps", and uncertain sites are marked "?"; older-datum coordinates can be over 200 m off.
+- **Data reuse versus copyrighted content** (an engineering reading, not legal advice):
+  - Coordinates, feature names, categories, counties, and the short land-manager labels are factual data that the source invites users to harvest.
+  - The site's prose, photographs, page layout, and compilation are covered by its copyright notice.
+  - The application reuses only the waypoint data. It must not copy the site's photos, page text, or tables. It should credit the source and link to it, and must not imply endorsement.
+
+**2. Proposed policy (replacing the "individual review" requirement).**
+- **`PUBLIC`** — a landmark from an **approved source** that intentionally publishes coordinates, unless a specific reason to restrict disclosure is known.
+- **`UNREVIEWED`** — a landmark from a new or unapproved source (still the database default).
+- **`SENSITIVE`** — a landmark with an identified reason to restrict disclosure. It takes precedence over source approval, and an existing `SENSITIVE` value is never overwritten by the policy or an import.
+- **Approved sources:** **Tennessee Landforms (tnlandforms.us)**, identified in this dataset by the eight `LandmarkSourceFile` values. Adding a source requires an explicit developer decision.
+- **Access and accuracy:** a published location does not establish public or legal access, safe access, or positional accuracy. This is communicated on every coordinate-bearing view.
+- **Offline (OFF-GATE-1):** `PUBLIC` coordinates may be stored on a user's device only in explicitly saved, account-scoped snapshots under the existing rules: retained until the user removes them, signs out, switches account, or the lifecycle is invalidated. Revocation (a landmark later made `SENSITIVE` or retired) applies on the next explicit online refresh; an offline copy may stay stale until then (Specification 6 §12; Specification 7 §10.4.3). No new mechanism.
+- **Redaction mechanics are unchanged:** everything not `PUBLIC` keeps the §9.4a minimal profile and every existing disclosure protection, verified by the existing suites and M07-T01 J2a/J2b.
+
+**3. Minimum changes (one increment after approval).**
+- **(a) One-time development-database classification** (decision C6; exact operation in section 4).
+- **(b) Future imports (decision C4).**
+  - *Option A (recommended):* the importer inserts **new** records from an approved source file as `PUBLIC`. Updates, retirements, and reactivations keep preserving the existing value. One constant (the approved source files) and the insert path in `backend/src/import/apply.ts`, plus focused importer integration tests: a new approved-source record → `PUBLIC`; an existing `SENSITIVE` or `UNREVIEWED` record is unchanged on re-import.
+  - *Option B:* no code change; the guarded statement of section 4 is a documented step after each import. New waypoints stay `UNREVIEWED` (redacted) until it runs.
+- **(c) Attribution and access/accuracy notice** — a small text change on the two coordinate-bearing landmark views, the full profile (`LandmarkProfilePage.tsx`) and the saved offline copy (`OfflineLandmarkPage.tsx`):
+  - *"Location data: Tennessee Landforms (tnlandforms.us), compiled by Tom Dunigan."* — a link to the source page;
+  - the existing access sentence extended with: *"Some locations are approximate. Many landforms are on private land; get the landowner's permission first."*
+  - The waypoint's own `private` label already appears as its access label.
+  - Plus a README "Data source and attribution" section. Focused component tests.
+- **(d) Documentation amendments** (exact wording shown for approval before applying):
+  - **Specification 7 §10.4.3:** replace the default-`UNREVIEWED` / "not safe solely because it exists in a GPX source" / pre-launch "initial review" bullets with the source-based policy; the importer-preservation bullet stays, plus the insert rule if C4-A.
+  - **Specification 2 §9.5** and its status line: the classification policy is resolved by reference.
+  - **Specification 6 §9.8 / OFF-GATE-1:** the offline statement in section 2.
+  - **Specification 1 (import):** the insert rule, if C4-A.
+  - **New ADR-015** "Trusted-source landmark classification".
+  - The `spec-driven-development` skill sentence calling classification "unresolved and release-blocking".
+  - `specs/README.md`.
+  - **Release checklist:** the sensitive-location blocker becomes **Pass** once the operation is verified and the developer approves (section 5). Trip-sharing production enablement and the share-token access-log review remain separate M07-T05 gates.
+- **Not needed:** no schema change, migration, administrative interface, preview environment, or per-landmark review.
+
+**4. Exact database operation (development database only; decision C6).** Run by the developer, or by Claude only if explicitly authorized, as one transaction through the project's container:
+
+```sql
+-- docker compose exec -T postgres psql -U postgres -d landmarks_dev -v ON_ERROR_STOP=1
+BEGIN;
+DO $$
+DECLARE
+  db text := current_database();
+  expected int;
+  changed int;
+BEGIN
+  IF db <> 'landmarks_dev' THEN RAISE EXCEPTION 'wrong database: %', db; END IF;
+  SELECT count(*) INTO expected FROM landmarks
+   WHERE sensitivity_status = 'UNREVIEWED'
+     AND source_file IN ('TNARCHES','TNBALDS','TNFALLS','TNLAKES','TNOTHER','TNPEAKS','TNROCKS','TNSINKS')
+     AND source_code NOT LIKE 'ZZ%';
+  UPDATE landmarks SET sensitivity_status = 'PUBLIC', updated_at = now()
+   WHERE sensitivity_status = 'UNREVIEWED'
+     AND source_file IN ('TNARCHES','TNBALDS','TNFALLS','TNLAKES','TNOTHER','TNPEAKS','TNROCKS','TNSINKS')
+     AND source_code NOT LIKE 'ZZ%';
+  GET DIAGNOSTICS changed = ROW_COUNT;
+  IF changed <> expected OR changed <> 1692 THEN
+    RAISE EXCEPTION 'expected 1692 rows, matched %, changed %', expected, changed;
+  END IF;
+END $$;
+COMMIT;
+```
+
+- **Expected:** exactly **1,692** rows `UNREVIEWED` → `PUBLIC` (the recorded state: 1,692 records, all `UNREVIEWED`, 0 `PUBLIC`, 0 `SENSITIVE`). Any other count aborts and rolls back the whole transaction.
+- **Safeguards:**
+  - the database name is asserted on the same connection;
+  - only `UNREVIEWED` rows change, so any existing `SENSITIVE` (or `PUBLIC`) value is untouched;
+  - only the eight approved source files;
+  - synthetic `ZZ` fixture codes are excluded;
+  - the exact expected count is enforced;
+  - nothing touches `landmarks_test`, favorites, reviews, or trips.
+- **Pre-step (read-only):** export `id, source_code, sensitivity_status` to a CSV outside the repository, so the change can be reversed exactly. **Rollback:** set those IDs back to `UNREVIEWED` in one guarded transaction.
+- **Verification:**
+  - read-only counts afterwards: `PUBLIC` 1,692, `UNREVIEWED` 0, `SENSITIVE` 0, active rows unchanged;
+  - with the local app running: Discover shows markers in Tennessee; a profile shows coordinates, the attribution, and the notice; a `private`-labelled landmark shows its label;
+  - the existing redaction suites and J2a/J2b still pass (they use `landmarks_test` fixtures, so they are unaffected);
+  - for C4-A, the new importer tests.
+- **Production:** the same statement, or the C4-A importer, is applied to the production database only within M07-T05, under its own approval.
+
+**5. Release-blocker resolution.** The Specification 7 §9 criterion ("sensitive-location policy … resolved for features exposed publicly") and OFF-GATE-1 are recorded as **Pass** once all of the following hold: the policy amendments are approved and applied; the classification is verified; the attribution and notice ship; and the existing disclosure tests stay green. The protections for `SENSITIVE` and `UNREVIEWED` landmarks are unchanged.
+
+**6. Decisions requested.**
+- **C1** — adopt the three-state source-based policy with Tennessee Landforms as the initial approved source. *Recommended.*
+- **C2** — the 210 source-labelled `private` landmarks: **A (recommended)** `PUBLIC`, with the source's `private` label and the permission notice shown (the source itself publishes them with that warning); B `SENSITIVE` (withholds about 12% of the dataset).
+- **C3** — the 37 uncertain (`?`) landmarks: **A (recommended)** `PUBLIC`, covered by the accuracy notice; B left `UNREVIEWED`.
+- **C4** — future imports: **A (recommended)** insert-time `PUBLIC` for approved sources; B a documented post-import step.
+- **C5** — the OFF-GATE-1 offline statement in section 2, as written. *Recommended.*
+- **C6** — authorize the section 4 operation on `landmarks_dev`, run by the developer or by Claude.
+
+#### Trusted-source classification — approval and decisions (2026-11-27)
+
+The developer approved **C1–C6, all with the recommended options**, and authorized the correction as one coherent increment before M07-T03.
+- **C1 — adopted.** `PUBLIC` = intentionally published by an explicitly approved source, unless a specific restriction is known; `UNREVIEWED` = new or unapproved source (still the database default); `SENSITIVE` = an identified reason to restrict. Tennessee Landforms is the initial approved source. *Rationale:* the source deliberately publishes and invites reuse of these coordinates, so per-landmark review adds no protection, while the redaction mechanics stay for anything not approved.
+- **C2 — A.** The 210 source-labelled `private` landmarks are `PUBLIC`, with the label and the landowner-permission notice shown. *Rationale:* private property is an access condition that the source itself publishes with a warning; it is not a reason to withhold the location.
+- **C3 — A.** The 37 uncertain (`?`) landmarks are `PUBLIC`, covered by the accuracy notice. *Rationale:* uncertainty affects accuracy, not disclosure.
+- **C4 — A.** New records from an explicitly approved source are inserted as `PUBLIC`; updates, retirements, and reactivations preserve the existing value; `SENSITIVE` is never overwritten. Source authorization comes from an approved-source **configuration in code**, never from editable GPX metadata alone. *Rationale:* future imports follow the policy without a manual step, and preservation keeps every explicit decision.
+- **C5 — adopted.** `PUBLIC` coordinates may be stored in explicitly saved, account-scoped offline snapshots under the existing retention, refresh, and invalidation rules. Saved coordinates may stay outdated while the device is disconnected (an accepted limitation). *Rationale:* reuses the M06 mechanisms unchanged.
+- **C6 — authorized.** Claude executes the guarded `landmarks_dev` update once, with preflight, an exact rollback export, and post-update verification. It is a one-time exception: the ordinary prohibition on development-database access resumes afterwards. Verification on `landmarks_test` comes first, and a failure there stops the update.
+- **Additional directions:** show landmark-specific private-property and coordinate-uncertainty information where the existing imported fields support it, including in saved offline copies, with no new database fields; credit Tennessee Landforms and Tom Dunigan, linking to https://tnlandforms.us/landforms/; document the coordinate-reuse invitation and the absence of an explicit redistribution licence; copy no photographs or prose; keep the classification release blocker open until implementation, verification, and explicit acceptance; correct the stale M07-T02 checklist entry.
+
+#### Trusted-source classification — implemented, verified, and applied to `landmarks_dev` 2026-11-27 — **awaiting developer acceptance** (release blocker stays open until then)
+
+**1. Changed files.**
+- **Import:** new `backend/src/import/approved-sources.ts` (the approved-source configuration and `initialSensitivityFor`); `backend/src/import/apply.ts` (insert rule; an optional `approvedSources` parameter, defaulting to the configuration).
+- **Import tests:** `backend/tests/gpx-import.integration.test.ts` (+3 tests; one title corrected). `favorites-lifecycle` and `reviews-lifecycle` integration now import with an explicitly empty approved-source configuration, preserving their `UNREVIEWED`-refusal coverage (section 4).
+- **Attribution and guidance:** new `frontend/src/components/LandmarkSourceNotice.tsx` and its test (+4); `frontend/src/routes/LandmarkProfilePage.tsx` and `OfflineLandmarkPage.tsx`; `LandmarkProfilePage.test.tsx` (+3) and `OfflineLibrary.test.tsx` (+1).
+- **Documentation:**
+  - `README.md` ("Data Source and Attribution");
+  - Specification 1 §5, Specification 2 (status note and §9.5), Specification 6 §12.13 OFF-GATE-1, Specification 7 §10.4.3 — amendments, with the earlier text preserved;
+  - `specs/README.md`; ADR-015 and its register entry in `docs/DECISIONS.md`;
+  - the `spec-driven-development` skill sentence;
+  - `docs/RELEASE_CHECKLIST.md` (blocker row updated but **still open**; M07-T02 row corrected to accepted);
+  - this plan.
+- **Unchanged:** schema and migrations, the API and redaction code, offline storage, dependencies, `LandmarkSearch.tsx` (`c4511e4666e3dc4d`). Nothing is staged.
+
+**2. Policy and future imports.**
+- `PUBLIC` is assigned only on **insert**, and only for a source file in the code-reviewed approved set (all eight Tennessee Landforms files). The source file comes from the importer's fixed filename mapping, not from GPX metadata.
+- Updates, retirements, and reactivations never touch `sensitivity_status`.
+- Tests prove:
+  - approved-source inserts → `PUBLIC`, including an uncertain `?` name;
+  - an unapproved source (a configuration excluding `TNLAKES`) → `UNREVIEWED`;
+  - existing `SENSITIVE` and `UNREVIEWED` values are kept across update, reactivation, and retirement.
+
+**3. Attribution and visitor guidance.**
+- Both coordinate-bearing views (the full profile and the saved offline copy) keep the existing access sentence and add a "Location source and access" region:
+  - the source's private-property notice (`source_access_label` = `private`);
+  - the uncertain-location notice (a `?` in the source name);
+  - guidance: coordinates may be approximate, some locations are off-trail and difficult or unsafe to reach, and landowner permission is required on private land;
+  - "Location data: Tennessee Landforms (link https://tnlandforms.us/landforms/), compiled by Tom Dunigan."
+- Saved copies use the fields the snapshot already stores, so no storage change was needed. The minimal and unavailable profiles show none of it.
+- The README documents the reuse invitation, the absence of an explicit redistribution licence, and that no photographs or prose are copied.
+
+**4. Verification on `landmarks_test` (one gate run), before any development-database change.**
+
+| Gate | Result |
+|---|---|
+| Prettier (whole repository), ESLint ×3, TypeScript ×2, both builds | clean |
+| Backend unit | 495 / 495 |
+| Backend integration | **836 / 836** (+3). Initial run 834/836: the `favorites-lifecycle` and `reviews-lifecycle` tests assumed new imports arrive `UNREVIEWED` (the old contract). This is an intended behavior change, not a defect; their imports now pass an explicitly empty approved-source configuration, keeping the refusal coverage. |
+| Frontend | **3,154 / 3,154** (+8) |
+| Playwright, both projects | **249 / 249** (247 unique) — the existing `SENSITIVE` and `UNREVIEWED` disclosure suites, M07-T01 J2a/J2b, and the offline behavior, unchanged |
+
+Totals if accepted: **4,732 unique tests and 4,734 executions** (frontend 3,154; backend unit 495; backend integration 836; Playwright 247/249).
+
+**5. Authorized one-time `landmarks_dev` operation (decision C6).**
+- **Preflight (read-only):**
+  - database `landmarks_dev`;
+  - 1,692 landmarks, all active and all `UNREVIEWED`; 0 `SENSITIVE`, 0 `PUBLIC`, 0 synthetic `ZZ` codes;
+  - by source file: arches 369, balds 21, falls 908, lakes 258, other 20, peaks 13, rocks 60, sinks 43;
+  - eligible: 1,692;
+  - no users, favorites, reviews, trips, trip stops, or sessions;
+  - other-field fingerprint `c210db3a2c9c4dc75ce673c3da2669b3`.
+- **Provenance:** the database's 1,692 source codes equal the 1,692 unique `<name>` codes in the repository GPX files exactly (0 only in the database, 0 only in the files, 0 source-file mismatches), and all 8 files declare the Tennessee Landforms metadata.
+- **Rollback preparation:** `id, source_code, source_file, sensitivity_status, updated_at` for all rows were exported to `…/Final Project/hidden_tennessee-rollback/2026-11-27-trusted-source-classification/landmarks_classification_before.csv` — outside the repository, never staged, no credentials (SHA-256 `194032200776d51c…33439ee`) — with a tested-syntax, **not executed** `ROLLBACK.md` procedure beside it.
+- **Transaction:**
+  - one transaction asserting the database name and exactly 1,692 eligible rows;
+  - it updated only `UNREVIEWED` rows of the eight approved files (not `ZZ`), setting `sensitivity_status = PUBLIC` and `updated_at`;
+  - before committing, it verified the changed count, an unchanged `SENSITIVE` count, unchanged related-table counts, and an unchanged fingerprint of every other landmark field;
+  - **committed: 1,692 rows.**
+- **Post-update (read-only):** 1,692 `PUBLIC` (all active), 0 `UNREVIEWED`, 0 `SENSITIVE`; it includes the 210 `private`-labelled and 37 uncertain landmarks (C2, C3). Related tables are still 0; the other-field fingerprint is identical. `landmarks_test` was not touched.
+- **Access ended:** the ordinary prohibition on development-database access resumes now.
+
+**6. Read-only application smoke check** (built server against `landmarks_dev`; GET requests only; no accounts or records created; the server was stopped afterwards):
+- `/health` 200;
+- Tennessee map area 200 — 200 results, all with coordinates, truncated at the page limit as designed;
+- name search with a category filter returns full entries;
+- detail returns the full profile;
+- proximity returns distances;
+- an uncertain landmark's profile ("Baby Grand Arch?") renders the map, its labels, the uncertain-location notice, the guidance, and the attribution;
+- Discover shows the dataset's markers across Tennessee.
+
+**7. Status.**
+- **Remaining release blockers:**
+  - the sensitive-location criterion stays **open** until the developer accepts this record (then **Pass**);
+  - unchanged: trip-sharing production enablement (with the share-token access-log review) and the other M07-T05 deployment obligations (HTTPS, email provider, tile provider, hosting and backup);
+  - remote CI verification of the M07 changes.
+- **Accepted limitations unchanged**, plus: saved coordinates may be outdated while disconnected (C5).
+- **Next:** on acceptance, M07-T03 visual exploration (not begun).
+
+#### Trusted-source classification — COMPLETE (accepted 2026-11-27)
+
+- **Accepted by the developer 2026-11-27, in full:** decisions **C1–C6** and the completed correction:
+  - the source-based policy and the approved-source configuration;
+  - the insert-time classification for future imports;
+  - the attribution and visitor guidance on the profile, the saved offline copy, and the README;
+  - the specification, ADR-015, index, skill, and checklist amendments;
+  - the verification run;
+  - the guarded `landmarks_dev` update (1,692 rows `UNREVIEWED` → `PUBLIC`) with its preflight, provenance check, rollback export, and post-update verification;
+  - the read-only smoke check.
+- **Release checklist:** the sensitive-location classification criterion (including OFF-GATE-1) is recorded as **Pass** (Specification 7 §9; §10.4.3 as amended).
+- **Accepted verification baseline** (documentation-only closure; the gates were not rerun):
+
+| Suite | Unique tests | Executions |
+|---|---|---|
+| Frontend | 3,154 | 3,154 |
+| Backend unit | 495 | 495 |
+| Backend integration | 836 | 836 |
+| Playwright | 247 | 249 |
+| **Total** | **4,732** | **4,734** |
+
+- **Preserved limitations:**
+  - **Source licensing:** Tennessee Landforms invites harvesting its coordinates but states no explicit redistribution licence or attribution terms. The application reuses only waypoint data, with attribution, and copies no photographs or prose. The reuse rests on the published invitation, not on a formal licence.
+  - **Offline freshness:** saved coordinates may remain outdated while a device is disconnected, until the next explicit online refresh (decision C5).
+  - Every other accepted limitation is unchanged.
+- **Preserved release blockers and obligations:**
+  - trip-sharing production enablement and the share-token access-log review;
+  - the M07-T05 deployment obligations (HTTPS and HSTS, production email provider, production tile provider, hosting, backup and restore, secrets, proxy hops);
+  - the dependency dispositions accepted for academic completion only;
+  - remote CI verification of the M07 changes;
+  - the M07-T04 reliability items;
+  - FR-14 and M06-T04 deferred.
+- **One-time development-database authorization: ENDED.** It covered only the preflight, rollback export, guarded update, post-update verification, and read-only smoke check of 2026-11-27. The ordinary prohibition on development-database access is back in force. The rollback artifact stays outside the repository and is not staged.
+- **Example for the AI Engineering Analysis and Engineering Reflection (M07-T06):**
+  - **What happened:** the original classification approach required individual review of every imported landmark before disclosure. For an intentionally published dataset, that was unnecessarily restrictive: with every landmark `UNREVIEWED`, the application showed no map markers, no full profiles, and no favorites, reviews, trip stops, or offline copies — effectively an empty application, which became apparent only when visual review was planned.
+  - **How it was corrected:** the developer intervened with domain knowledge — the source's provenance and its explicit reuse invitation. The policy was changed to an explicit approved-source rule, and the underlying security architecture was preserved: the redaction mechanics, `SENSITIVE` precedence, import preservation, the disclosure test suites, and the offline protections.
+  - **The lesson:** AI-proposed conservative defaults need periodic validation against the real product's purpose and data, not only against specifications. Human judgement about the data's real-world status resolved what the specifications had left as a release blocker.
+- **Next:** M07-T03 — the developer first explores the populated application and establishes the desired visual direction. **No M07-T03 implementation and no visual design change has begun.**
+
+#### Approved remaining-milestone scope adjustments (developer direction, 2026-11-27) — recorded, not begun
+
+- **M07-T03 becomes "Accessibility, Usability, and Visual Design Review"** (see the task below).
+- **M07-T07 becomes "Final Submission Preparation"**, replacing "Final Demonstration" (see the task below).
+- **Overall approach:** prioritize academic completion, visual quality, and documentation; keep the remaining security, accessibility, performance, and deployment verification proportionate; distinguish academic project completion from commercial production readiness; preserve the existing release blockers and accepted limitations rather than silently removing them.
+
+### M07-T03: Perform Accessibility, Usability, and Visual Design Review
+
+#### M07-T03 Increment 1 — Shared Design Foundation: implemented and verified 2026-11-27 — **technical implementation and verification accepted 2026-11-27** (new baseline **4,773 unique tests / 4,775 executions**)
+
+*Accepted, and documented for the record:*
+- **Referrer-Policy response header.** `Referrer-Policy: strict-origin` was added to the backend `SECURITY_HEADERS` (every response), extending the approved M03-T03 origin-only policy — previously only `index.html`'s `<meta>` — to requests a stylesheet makes. Browsers apply a stylesheet's own response policy to its subresources, so the bundled font requests had sent the stylesheet path as their Referer. It is covered by `security-headers.integration.test.ts` and the existing Referer browser test.
+- **Responsive fixes.** The tagline now wraps below 40rem (it overflowed 320 px by 34 px), and the header moves navigation to its own row below 90rem (signed-in wrapping at 1280 px). All existing 320–1280 px overflow tests pass.
+- **Offline font verification.** Only the Latin subsets of Fraunces (upright and italic) and Inter are precached (13 entries). `sw/shell-offline` asserts exactly those three files are cached, that both families load and render after an offline reload, and that every font request is same-origin.
+
+Approved decisions D1 (Fontsource fonts), D2 (Hidden Tennessee branding), D3 (Favorites card previews; for Increment 2), D4 (read-only public views of `landmarks_dev`), D5 (stop-list notice; for Increment 3). Design references: `docs/design/*.png` (the Modern Expedition mockups).
+
+- **Implemented:**
+  - design tokens (`frontend/src/styles/tokens.css`) and global base styles;
+  - Fraunces and Inter (`@fontsource-variable/*` 5.3.0, OFL-1.1, exact pins; the lockfile adds only these two packages; the audit is unchanged at 7 findings);
+  - the compass-and-mountain emblem, interface icons, the eight category icon tiles, the contour pattern, and the ridge silhouette (all hand-drawn inline SVG; no icon library, no imagery);
+  - the branded shell — "Hidden Tennessee" level-1 heading and tagline, icon navigation renamed **Discover / Favorites / Trips / Offline library** (page headings unchanged), the account area, and a footer with source credit;
+  - restyled loading, empty, and error states;
+  - the PWA manifest name, short name, and colours, the page title, theme colour, favicon, and the four PNG icons rendered from the emblem SVG with the installed Playwright;
+  - the auth form's primary button on tokens.
+- **Offline fonts:** the three Latin font files are added to the shell precache (13 entries); other subsets load online only.
+- **Root-cause fixes found during verification:**
+  - **Header overflow at 320 px** — the tagline was set not to wrap; it now wraps on narrow screens.
+  - **Stylesheet-initiated font requests sent the stylesheet path as Referer** — `Referrer-Policy: strict-origin`, the approved M03-T03 policy already set by `<meta>`, is now also a response header in `SECURITY_HEADERS`.
+  - **Two precache allowlists** extended with exactly the three font files.
+  - **Signed-in header wrapping at 1280 px** — navigation moves to its own row below 90rem.
+  - **Contours too strong behind body text** — made fainter and smaller.
+- **Initial failures (preserved):**
+  - the old labels and title in 5 unit and 26 backend integration assertions, plus the browser tests — updated to the new names; absence checks use exact matching so they cannot pass vacuously;
+  - the contrast test's first two file-reading approaches failed — CSS imports are blanked in Vitest, and `src/` has no Node types — so `vitest.config.ts` now injects `tokens.css`;
+  - one interrupted Playwright run: an output filter (`Select-Object -First`) truncated it and left its server orphaned; the server was identified as the test server, stopped, and the run repeated in full.
+  - **Safeguard:** the development-database server was always stopped before any Playwright run, because Playwright reuses an existing server on port 3000.
+- **New tests:**
+  - `tokens.contrast.test.ts` (34: every text, control, focus, and category-tile colour pair against WCAG 2.2 AA);
+  - `DesignSystem.test.tsx` (3);
+  - 3 shell tests (brand heading, decorative icons, footer);
+  - the offline-font browser test (`sw/shell-offline`: precached Latin fonts, rendered offline, same-origin only).
+- **Gates (final build):**
+  - Prettier, ESLint ×3, TypeScript ×2, and both builds clean;
+  - backend unit 495/495;
+  - backend integration **836/836** (full run);
+  - frontend **3,194/3,194**;
+  - Playwright **250/250** (248 unique).
+  - Totals: **4,773 unique tests and 4,775 executions** (baseline 4,732 / 4,734).
+- **Not yet restyled (Increments 2–3):** page layouts (Discover map-first workspace, profile field guide, Favorites cards with previews, trip itinerary and map, offline library, auth card), map markers, and their focus rings.
+
+#### M07-T03 Increment 2 — Discovery Experience: implemented and verified 2026-11-27 — **accepted 2026-11-28** after the developer's manual review with real landmarks (with Increment 3; baseline **4,782 unique tests / 4,784 executions**)
+
+Design references: `docs/design/discover.png`, `landmark-profile.png`, `favorites.png`. Decision D3 applies (Favorites previews).
+
+- **Discover — map-first workspace:**
+  - From 64rem up, a grid places an independently scrollable results sidebar (20–23rem, sticky list switch) to the left of a large map.
+  - DOM order is still map, then results, so keyboard users reach the map without tabbing through up to 200 cards. Both skip links are kept.
+  - Narrow screens stack the map above the results.
+  - The long explainer moved into a native `<details>` ("How map and list results work"); its text is unchanged.
+  - "Search this area", "Find near map center" / "Near me", the geolocation alert and the near-mode panel float over the map on wide screens, positioned by CSS only.
+  - Search field with icon. The label and legend stay as accessible names, visually hidden; the placeholder repeats the label.
+  - Category chips each keep a visible checkbox and show the category icon. They scroll horizontally on narrow screens.
+  - The filter note was reworded only to drop "above/below", which the side-by-side layout made inaccurate.
+  - Geographic results are cards with category tiles.
+  - Markers are 28px category badges built from the shared glyphs (`components/categoryGlyphs.ts`), with an earthy palette and a token focus ring.
+  - Hard-coded colours in 25 CSS modules were mapped to tokens.
+- **Field-guide profile:**
+  - Back action first.
+  - Header: large category tile, the name, and the category in spaced capitals with an orange rule.
+  - One action row (Favorite, Add to trip, Save for offline).
+  - Two columns:
+    - left: the caution callouts ("Private property", "Uncertain location"), a bulleted "Visitor guidance" box led by the coordinate disclaimer, the attribution, and the source fields as a definition list;
+    - right: the map card and a coordinates card showing text only, which the full public profile already exposes through its map.
+  - A ridge divider, then Reviews.
+  - The minimal profile uses the same header and shows no location.
+  - `VISITOR_GUIDANCE` is now the joined `VISITOR_GUIDANCE_POINTS`. The wording is unchanged.
+- **Favorites cards with map previews (D3):**
+  - `favorites/FavoriteMapPreview.tsx` covers **available entries only**: it is `aria-hidden` and has no focusable content, all Leaflet handlers including the keyboard handler are disabled, and there are no zoom or attribution controls (no links).
+  - Tile requests are bounded: a fixed 7.5rem preview at fixed zoom 12 with `keepBuffer` 0, mounted only when its card nears the viewport (IntersectionObserver). Before that, or without IntersectionObserver, it shows the category-tile fallback.
+  - Redacted entries show their category tile and unavailable entries a generic tile — never a location.
+  - The page carries one linked OpenStreetMap credit; each preview shows plain text. No coordinates appear as text (M3 is unchanged).
+- **Shared:**
+  - Favorite and offline-copy buttons use the shared button style.
+  - The offline-copy control is no longer boxed, so it sits in action rows.
+- **Root-cause fix found during verification:**
+  - **Failure:** `keyboard-panning` failed deterministically, with latitude drifting 0.0087° on an east pan.
+  - **Cause:** the narrower map (784px at 1280px) fitted Tennessee at zoom 6, where Leaflet's 1px pixel-origin rounding exceeds the test's tolerance.
+  - **Fix:** the sidebar maximum is now 23rem, so the map is 832px and the Tennessee view fits at zoom 7, as before and as in the mockup. The test is unchanged.
+- **New tests:**
+  - `FavoriteMapPreview.test.tsx` (4): fallback without IntersectionObserver; no map before intersecting; inert map once visible (no tabindex, links, controls, or interactive marker); fallback-only variant.
+  - 2 `FavoritesPage` tests: previews only for available entries, and the attribution only when one exists.
+  - The `LandmarkSourceNotice` guidance test now checks each point and that the points join to the original text.
+- **Gates (final build):**
+  - Prettier, ESLint (frontend and backend), TypeScript ×2, and both builds clean;
+  - backend unit 495/495;
+  - backend integration 836/836;
+  - frontend **3,200/3,200**;
+  - Playwright **250/250** (first run: 1 failure, `keyboard-panning`, fixed as above);
+  - Totals: **4,779 unique tests / 4,781 executions**.
+  - One CSS-only change to the list-switch link padding came after these runs; it is re-verified with Increment 3's gates.
+- **Screenshots** (scratchpad, not committed):
+  - public desktop and mobile views from read-only `landmarks_dev` page views (D4);
+  - signed-in Favorites and profile views from a synthetic account and the guarded `landmarks_test` fixtures, which sit in the Pacific fixture region, so the available preview shows open water.
+- `LandmarkSearch.tsx` is unchanged (hash `c4511e4666e3dc4d`); its results are styled from `DiscoveryPage.module.css`.
+
+#### M07-T03 Increment 3 — Personal Workspace: implemented and verified 2026-11-27 — **accepted 2026-11-28** (visual direction and layouts accepted; one adjustment requested: remove the visible "Install this app" affordance — done in Increment 4)
+
+Design references: `docs/design/trip-planning.png`, `offline-library.png`. Decisions D3 (My Trips cards without map previews) and D5 apply.
+
+- **My Trips:**
+  - Italic lede.
+  - The create form is a card: the "New trip name" label as its title, then the input with a primary "Create trip" button, the field error, and the online-only reason.
+  - Each trip is a card: trip tile, name link, "N stops" in small capitals, "Updated …", the "Shared" pill, and a chevron.
+  - The name link's stretched `::after` makes the whole card clickable while staying the card's only interactive element.
+  - Rename and delete stay on the trip page (D3, M05-T06).
+- **Trip detail:**
+  - A "My Trips" return link (new, first in tab order).
+  - One action row: Rename and Delete trip, with Save for offline on the right.
+  - From 64rem up, a numbered itinerary card beside a large sticky map (`--ht-trip-map-height`).
+  - DOM order is unchanged: stops, distance summary, nearby panel, map, sharing.
+  - Stop numbers are badges. "Stop N" is still the text: "Stop " is visually hidden.
+  - Map stop badges are restyled on tokens.
+  - The rename, delete-confirmation, picker and sharing panels are cards.
+- **D5 — one online-only notice:**
+  - `TripStopList` holds the list's single `useOnlineOnlyAction` and renders **one** reason under the Stops heading.
+  - Every stop's Move up, Move down and Remove control references that one reason by `aria-describedby`.
+  - Behaviour is unchanged: refusal before the page is asked, the first/last `disabled` rules, the page lock, and Find nearby (not described).
+  - `TripStopItem` used on its own still renders its own reason, as before.
+- **Shared trip page:** the same itinerary-beside-map layout, and the view-only notice as a moss callout.
+- **Offline library and saved pages:**
+  - Lede; landmark and trip cards with category or trip tiles; the "Last synced" line emphasised; the offline-data link as an info box.
+  - The saved trip shows numbered stop badges from a CSS counter, and the out-of-date warning is an orange callout.
+  - **No maps.** Headings and text are unchanged, including the "Landmarks" / "Trips" region names.
+- **Authentication:**
+  - Sign-in, register, forgot-password and reset-password are a centred card with a forest-and-orange top rule, a full-width primary button, and a divided alternatives area.
+  - CSS only (`AuthForm.module.css`).
+- **Offline data page:** sections as cards, explanation and confirmation callouts, shared buttons.
+- **Remaining old button styles:** in the nearby panel, the trips announcer and the trip-management controls, moved to the shared button style.
+- **Pre-existing defect found in visual review and fixed:**
+  - The Sharing explanation displayed `â€”` (mis-encoded em dash) in `TripSharingPanel.tsx`; it was already present at `HEAD`.
+  - The text is restored to "—". `TripDetailPage.sharing.test.tsx` now asserts the dash and the absence of `â€`.
+  - The same mis-encoding remains in two comments in `TripStopItem.connectivity.test.tsx`; it is not user-visible and was left unchanged.
+- **Test changes:**
+  - `TripStopList.connectivity.test.tsx` (3 new): no notice while reachable; exactly one notice, outside the items, describing all 9 change controls (which refuse) but not Find nearby; and no notice for a read-only list.
+  - `TripDetailPage.test.tsx`: the keyboard-order test now starts with the new "My Trips" link and checks its `href`. Every other step is unchanged.
+- **Gates (final build):**
+  - Prettier, ESLint (frontend, root `e2e`, backend), TypeScript ×2, and both builds clean;
+  - backend unit 495/495;
+  - backend integration 836/836;
+  - frontend **3,203/3,203**;
+  - Playwright **250/250** (also re-run after the encoding fix);
+  - Totals: **4,782 unique tests / 4,784 executions**.
+- **Screenshots** (scratchpad, not committed):
+  - desktop 1280 and mobile 375 views of My Trips, trip detail, shared trip (cookie-free context), offline library, saved trip and landmark, offline data, sign-in, and register;
+  - all from a synthetic account and the guarded `landmarks_test` trip fixtures (Pacific fixture region, so maps show open water), through the real API and UI on a local test server with sharing enabled for the test only.
+- **Known limitations for review:**
+  - Stop controls keep their text labels; the mockup's icon-only buttons would break label-in-name, WCAG 2.5.3.
+  - Favorites has no "View details" button: the name link is the single link.
+  - Mockup-only facts are not shown, because the data does not exist: county, trip-card stats, and the "About offline copies" text.
+  - Saved-trip and itinerary lists use `list-style: none`, which some Safari/VoiceOver versions announce without list semantics; Chromium only was verified.
+- `LandmarkSearch.tsx` is unchanged (hash `c4511e4666e3dc4d`, still modified only by the pre-existing difference).
+- No dependency changes and no `landmarks_dev` writes. Nothing staged, committed or pushed.
+
+#### M07-T03 — COMPLETE (2026-11-28)
+
+**Accepted by the developer 2026-11-28:**
+- Increment 4, with the narrowly scoped WCAG 2.2 SC 2.5.8 "Equivalent" exception for crowded Discover map markers;
+- accepted baseline: **4,756 unique tests / 4,758 executions**.
+
+**Exception, as approved:**
+- It applies only where each affected marker has an equivalent control on the same page that meets the minimum target size.
+- **Functional equivalence verified, not just a same-named link.** `scanDiscovery` in `e2e/accessibility.spec.ts`:
+  - opens each flagged marker's popup with the keyboard;
+  - compares its information (name, category, distance) and its "View profile" destination with the "Landmarks on the map" item;
+  - checks that the item's link is at least 24 × 24 px;
+  - follows the link to the same profile and returns through "Back to Discover".
+- There is no blanket axe exclusion: any other rule, node, or failed check still fails.
+- Re-run after the strengthening: `e2e/accessibility.spec.ts` 12/12, with two markers verified at 320 px.
+- No negative control was run for the equivalence check itself; its assertions are explicit.
+- Documented in Specification 2 §8 (scope, equivalence, verification, limitations) and `docs/RELEASE_CHECKLIST.md` (criterion recorded **Pass via the approved exception**, with conditions).
+
+**Closure requirements:**
+
+| Requirement | Result |
+|---|---|
+| iOS installation and compatibility deliverables recorded under M07-T05, M07-T06, M07-T07 | **Recorded 2026-11-28** in each task. **Discrepancy:** no earlier approval of specific iOS *installation* deliverables could be found in the plan, the decisions, the specifications, or the session records. Only "Firefox, Safari and iOS compatibility verification" (assigned to M07 on 2026-11-27) and the iOS storage-eviction limitation (ADR-007) were found. The entries are therefore recorded from the 2026-11-28 direction, and the developer should confirm their wording. |
+| Physical screen-reader verification and unverified browser compatibility carried forward, without a full WCAG conformance claim | **Recorded:** `docs/RELEASE_CHECKLIST.md` open items; M07-T06 accessibility and compatibility statements; M07-T07 submission check. No conformance claim is made anywhere in M07-T03. |
+| Accidental development-server reuse recorded for M07-T04, with existing safeguards intact | **Recorded** under M07-T04 as a test-infrastructure reliability issue. No safeguard was changed: `getVerifiedTestDatabaseUrl()`, the spawned-server environment, the fixture guards, and `expectServerView` are unchanged. |
+| Installation affordance removal preserves native browser installation capability | **Confirmed as far as automation can show.** The app no longer calls `preventDefault()` on `beforeinstallprompt` (it previously did, suppressing the browser's own promotion). The manifest, icons, start URL, display mode, and service-worker control are verified (`e2e/pwa-manifest.spec.ts`, `e2e/sw/native-install.spec.ts`, `e2e/sw/shell-offline.spec.ts`). **Actual native installation is not verified**: recorded as an open checklist item for M07-T05 on the deployed HTTPS origin. |
+
+**M07-T03 — Accessibility, Usability, and Visual Design Review is recorded as Complete (2026-11-28).**
+- Progress: **42 of 47 tasks complete (89.4%)**, 1 deferred (M06-T04), 4 active remaining.
+- Milestone completion and release readiness are separate: nothing here claims full WCAG conformance, cross-browser support, or verified native installation.
+
+#### M07-T03 Increment 4 — Final Polish, Accessibility and Usability Review: implemented and verified 2026-11-28 — **accepted 2026-11-28**
+
+**Installation affordance removed (developer decision 2026-11-28):**
+- `pwa/InstallAffordance.tsx`, its CSS and tests, and `pwa/installPrompt.ts` and its tests are deleted, along with `e2e/sw/install.spec.ts`. The header's install grid row and `AppLayout` usage are removed.
+- The removed store called `preventDefault()` on `beforeinstallprompt`, which suppressed the browser's own install promotion. With it gone, the browser's native installation UI is no longer intercepted.
+- Retained and re-verified: the manifest and icons (`pwa-manifest.spec.ts`), the service worker, precache (13 entries) and offline shell (`e2e/sw/**`), and update notices (`update-lifecycle`).
+- New `e2e/sw/native-install.spec.ts` (3 tests):
+  - no application install control or guidance at 320 and 1280 px;
+  - a synthetic `beforeinstallprompt` is not default-prevented, no install UI appears after it, and the worker still controls the page after a reload.
+  - Native installation itself is not verified (automation cannot drive native install UI).
+- The `AppLayout` tests now assert there is no install control or guidance, signed in or out, and that the header ends with the account area.
+- Documents updated:
+  - `specs/OFFLINE_PWA_SPEC.md`: §3.1 install bullet superseded; §12.17 OFF-INST-4 added; amendment list updated;
+  - `docs/DECISIONS.md` status note (no ADR changed);
+  - `README.md`.
+
+**List semantics (Safari/VoiceOver):**
+- `role="list"` added to all ten application lists styled `list-style: none`: Favorites, geographic results, My Trips, offline library ×2, saved-trip stops, trip stops, nearby, trip picker, and reviews.
+- `LandmarkSearch.tsx`'s list cannot be edited, so its CSS uses a zero-width string marker (`list-style: "\200B"`) instead of `none`.
+- New guard `src/styles/listSemantics.test.ts`: every `<ul>`/`<ol>` using a `list-style: none` class must declare `role="list"`.
+  - CSS Module sources are injected by `vitest.config.ts`, because Vitest blanks CSS imports.
+  - Vacuity checks are included.
+  - **Negative control:** removing the role from Favorites failed the guard, naming the list. The role was then restored.
+- **Not verified in Safari or VoiceOver** (no Apple device or browser available).
+
+**Accessibility and usability review — automated (Chromium, axe-core WCAG 2.0/2.1/2.2 A+AA, existing policy):**
+- New width sweep in `e2e/accessibility.spec.ts`: Discover and a full profile with both source notices, at 320, 768 and 1280 px (6 tests). Each checks:
+  - no horizontal page scroll;
+  - every visible interactive control is ≥ 24 × 24 px, with SC 2.5.8 inline links exempt;
+  - axe.
+- **Findings and fixes:**
+  - **Map marker regression from Increment 2:**
+    - **Problem:** the 32px hit area made neighbouring markers overlap at narrow statewide zooms (axe `target-size`, 320 px).
+    - **Fix:** markers are back to the M02-T08 24px hit and focus area, now filled by the glyph badge (24px badge, 14px glyph), and the marker unit tests are updated.
+    - **What remains:** at 320 px, two fixture markers are still closer than 24px apart.
+  - **Profile source-page link:** it was 20px tall and alone in its cell, so it now has a 24px minimum target.
+- **Recorded finding pending developer approval — axe `target-size` on map markers at narrow statewide zooms:**
+  - With 1,692 landmarks, markers inevitably crowd at low zoom.
+  - The Discover 320 px scan accepts `target-size` only when every flagged node is a map marker and each one's landmark has a ≥ 24px link in "Landmarks on the map" (SC 2.5.8's equivalent-control exception). Any other node or rule still fails.
+  - This scoped handling is an exception to the M02-T08 "no exclusions without approval" policy, so it needs the developer's approval. If it is not approved, the scan reverts to failing, and an alternative (for example, marker clustering) would need its own decision.
+- **Favorites map previews — new `e2e/favorites-previews.spec.ts`** (real browser, guarded `landmarks_test` fixtures: five public favorites, one redacted, one unavailable; tiles intercepted and counted):
+  - lazy: offscreen previews stay fallbacks and fetch nothing until near the viewport;
+  - bounded: ≤ 6 fixed-zoom (z12) tile requests per mounted preview, with no query strings;
+  - redacted and unavailable entries never mount a map;
+  - no coordinate text;
+  - every preview is `aria-hidden` with nothing focusable, and keyboard focus never enters one;
+  - linked attribution;
+  - axe clean at 375 and 1280 px.
+- **Existing evidence re-run green:** axe scans across Favorites, trips, sharing, reviews, offline, sign-in, registration and password reset, plus keyboard workflows (marker focus, popup navigation, panning, skip links), focus management, and the 320–1280 px overflow checks. Token contrast stays at 34 checked pairs (`tokens.contrast.test.ts`).
+- **axe "incomplete" (needs review, not violations):**
+  - `color-contrast`: text over the header's background image and the map;
+  - `label-content-name-mismatch`: Leaflet's zoom buttons (+/− labelled "Zoom in"/"Zoom out").
+  - Both pre-date M07-T03 and are recorded, not resolved.
+
+**Manual assistive-technology verification — NOT performed (no screen reader was used by Claude):**
+- Outstanding: Specification 6 AC-29 and AC-41, M06-T02 obligation A2, and the M06-T02 3a connectivity-banner announcement follow-up.
+- Requires the developer or a tester with NVDA + Firefox/Chrome (Windows) and VoiceOver + Safari (macOS/iOS). Suggested checks:
+  1. Discover: skip links, the map's keyboard help, marker popup open/close, both result lists announced as lists;
+  2. profile notices read in order;
+  3. Favorites: previews silent, each Remove named;
+  4. trip detail: the single online-only notice read as each Move/Remove button's description while the server is unreachable;
+  5. the connectivity banner's loss and "Connected to the server." recovery announcements;
+  6. update notice;
+  7. offline library lists.
+- These remain open release-checklist items.
+
+**Earlier recorded items:**
+- the D5 per-stop notice — resolved in Increment 3;
+- the Safari list semantics — addressed above, unverified on Safari;
+- the connectivity-banner screen-reader check — still open (manual).
+
+**Gates (final build):**
+- Prettier, ESLint (frontend, root `e2e`, backend), TypeScript ×2, and both builds clean (precache 13 entries);
+- backend unit 495/495;
+- backend integration 836/836;
+- frontend **3,172/3,172** (install store and affordance tests removed; list guard and no-install tests added);
+- Playwright **255/255** (253 unique; the two intentional `chromium-sw` duplicates).
+- Totals: **4,756 unique tests / 4,758 executions** (baseline 4,782 / 4,784: −31 frontend tests removed with the install code, net; +5 Playwright tests).
+
+**Environment incident:**
+- **What happened:** one targeted Playwright run reused a developer-started `tsx` dev server on port 3000 (`.env`, `landmarks_dev`).
+- **No writes reached `landmarks_dev`:**
+  - the guarded fixture detected the database mismatch and refused before any account or favorite was created;
+  - the other specs only intercepted APIs or viewed public pages.
+- **Resolution:** with the developer's approval the dev server was stopped, and every result above comes from Playwright's own `landmarks_test` server.
+
+**Unchanged:** `LandmarkSearch.tsx` (hash `c4511e4666e3dc4d`), dependencies, and `landmarks_dev` (no writes). Nothing staged, committed or pushed.
+
+#### M07-T03 — original task scope
+
+**Status:** **Complete (2026-11-28)** *(scope expanded by developer direction 2026-11-27; previously "Perform Accessibility and Usability Review")*
 
 **Scope:**
 - Evaluate keyboard navigation.
@@ -9489,14 +10503,301 @@ Under the current CI configuration (`continue-on-error: true`) the audit is info
 - Test responsive layouts.
 - Verify non-map alternatives for essential workflows.
 - Review against the approved accessibility criteria.
+- **Visual design and aesthetic refinement (added 2026-11-27):** a polished, cohesive, visually appealing application suitable for academic submission and a professional portfolio. The task may include reviewing the current appearance; exploring visual design directions; establishing a cohesive visual identity; refining colors, typography, spacing, layouts, navigation, map presentation, and component styling; and iterative developer feedback and aesthetic adjustments — while preserving functionality, accessibility (including contrast and focus visibility), and responsive behavior.
+- **Creative control:** the developer chooses the visual direction before any implementation. Claude proposes options; it does not independently finalize the redesign.
 
-**Recorded potential usability refinement (from M06-T02 Increment 3b-ii, developer decision D3, 2026-11-25; not a confirmed accessibility violation):** while the server is unreachable, the trip stop list shows the online-only reason once per stop row (each with its own id). A single list-level explanation might read better; it would need `TripStopList.tsx` and was deliberately not changed.
+**Recorded potential usability refinement (from M06-T02 Increment 3b-ii, developer decision D3, 2026-11-25; not a confirmed accessibility violation):** while the server is unreachable, the trip stop list shows the online-only reason once per stop row (each with its own id). A single list-level explanation might read better; it would need `TripStopList.tsx` and was deliberately not changed. *(Resolved in M07-T03 Increment 3 — decision D5: one list-level notice referenced by every Move/Remove control.)*
 
-**Recorded follow-up (from M06-T02 Increment 3a acceptance, 2026-11-25; not yet planned or authorized):** verify with real screen readers that the connectivity banner's **initial** announcement and its **recovery** announcement ("Connected to the server.") are spoken. The automated evidence is DOM mutation order (an empty live region filled on the next commit) and axe; neither demonstrates actual screen-reader behavior.
+**Recorded follow-up (from M06-T02 Increment 3a acceptance, 2026-11-25; not yet planned or authorized):** verify with real screen readers that the connectivity banner's **initial** announcement and its **recovery** announcement ("Connected to the server.") are spoken. The automated evidence is DOM mutation order (an empty live region filled on the next commit) and axe; neither demonstrates actual screen-reader behavior. *(Still open after M07-T03 Increment 4: manual assistive-technology verification was not performed; see the Increment 4 record and `docs/RELEASE_CHECKLIST.md`.)*
 
 ### M07-T04: Perform Performance Review
 
-**Status:** Proposed
+**Status:** **Complete (2026-11-28)** — plan and decisions P-D1 to P-D4 approved 2026-11-28 with conditions (below); P1–P3 completed and accepted; P4 skipped by developer decision; P5 final verification recorded in the closure record.
+
+**Approved conditions (2026-11-28):**
+- **P-D1 — data:**
+  - import the real 1,692-landmark dataset into the guarded `landmarks_test` with the existing importer and the approved trusted-source policy;
+  - verify database identity before importing;
+  - isolate the performance data from ordinary fixtures and clean it up before later regression testing;
+  - do not access or modify `landmarks_dev`.
+- **P-D2:**
+  - disable Playwright server reuse entirely;
+  - an occupied port must fail the run without accessing the existing application;
+  - all database safeguards are preserved.
+- **P-D3 — budgets:**
+  - discovery query latency p95 < 200 ms;
+  - markers rendered within 500 ms of the API response;
+  - longest blocking task < 200 ms;
+  - initial Discover JavaScript ≤ 300 kB gzipped;
+  - no avoidable duplicate tile requests.
+  - Measure database execution and API response time separately, and document the conditions: sample sizes, hardware, browser, network, and CPU throttling.
+  - Distinguish legitimate tile reloads from unnecessary requests.
+  - An exceeded budget is a finding to investigate, not authorization for architectural change.
+- **P-D4:**
+  - proceed through P1–P3 without intermediate approval;
+  - investigate the intermittent tests with bounded, CI-like repeated runs, fixing only diagnosed causes and preserving coverage;
+  - do not over-pursue failures that cannot be reproduced;
+  - present all proposed P4 optimizations together. Each must show its measured result against the budget, root cause, implementation, expected benefit, and complexity and regression risk.
+  - If every budget is met, recommend skipping P4.
+
+**Scope addition recorded (developer, 2026-11-28):** the iOS installation deliverables recorded under M07-T05, M07-T06, and M07-T07 were approved in the developer's separate planning conversation of 2026-11-28 and are a **developer-approved scope addition**. This resolves the M07-T03 closure discrepancy.
+
+#### M07-T04 implementation plan (proposed 2026-11-28)
+
+**Approach:** measure first, change only what measurement shows to exceed an approved budget, and keep every existing functional, security, privacy, accessibility, and offline protection. No speculative optimisation, no architectural change, no new dependency without approval.
+
+**Known facts (no measurement yet):**
+- Production bundle: one JavaScript chunk of 854 kB (255 kB gzipped), with Vite's "larger than 500 kB" warning; CSS is 83 kB (20 kB gzipped).
+- Landmark queries: a GiST index on `location`; bbox uses `ST_Intersects(… ST_MakeEnvelope …)`; radius uses `ST_DWithin`; name search is an `ILIKE` substring match; results are capped at 200.
+- Maps: the Discover, profile, trip and nearby maps use Leaflet's default tile options; the Favorites previews are already bounded and lazy (verified in M07-T03).
+
+**Increments:**
+1. **P1 — test-infrastructure reliability (first: every later measurement depends on it).**
+   - Stop Playwright from silently reusing a server it did not start (the M07-T03 incident), per decision P-D2.
+   - Keep every safeguard unchanged: `getVerifiedTestDatabaseUrl()`, the explicit spawned-server environment, the fixture guards, and `expectServerView`.
+   - **Verify:** a negative control. With a non-E2E server on port 3000, the run must stop before any test executes.
+2. **P2 — intermittent tests (recorded items above).**
+   - Items:
+     - the `reviews.spec` stale rating;
+     - the `keyboard-workflow.spec:139` 2-worker ArrowLeft;
+     - the unexplained Discover navigation reversion (Order A);
+     - `DiscoveryPage.realHooks`, `TripDetailPage.map`, and `ForgotPasswordPage` unit flakes;
+     - the latent `TripStopsMap` fit race.
+   - **Method:** bounded repeated runs under CI-like conditions (2 workers, full suites, `--repeat-each`), capturing the full failure detail (trace, screenshot, network log) on the first reproduction.
+   - **Fix:** only a diagnosed root cause, with a regression test.
+   - **Otherwise:** record the reproduction attempt counts, and do not claim resolution from passing runs.
+3. **P3 — measured baselines (no code change).** Scripted, repeatable measurements recorded in the plan with commands, environment, and counts:
+   - **API:** `EXPLAIN (ANALYZE, BUFFERS)` and latency (median and p95 over repeated requests):
+     - statewide bbox (the 200 cap);
+     - a city-sized bbox;
+     - 10/25/50-mile `near`;
+     - name search (common and rare terms);
+     - category filters;
+     - profile;
+     - `GET /api/v1/favorites`;
+     - trip detail with 25 stops (distance window).
+   - **Discover in real Chromium** at 1280 and 375 px, CPU throttled ×4 as one profile:
+     - initial load: navigation timing, first map tiles, first markers, LCP;
+     - "Search this area" to markers rendered with 200 markers;
+     - long tasks (> 50 ms) during render, pan and zoom;
+     - JS heap after 10 pans and zooms.
+   - **Tile efficiency:** tile requests for the initial Discover view, one pan, and one zoom at both widths, plus the profile and trip maps. Check for duplicate requests, requests for off-screen tiles beyond Leaflet's buffer, and tiles fetched after leaving a page. The Favorites preview bound is re-checked.
+   - **Bundle:** sizes by module (bundle analysis using the build's own output; no new dependency unless approved).
+4. **P4 — targeted corrections (only for a measured budget exceedance, each needing approval with its numbers).** Likely candidates, not commitments:
+   - route-level code splitting (`React.lazy`) for signed-in, offline, and auth routes, if the bundle measurably delays Discover's first render;
+   - avoiding unnecessary marker re-creation on unchanged results;
+   - tile-layer options (`keepBuffer`, `updateWhenIdle`) if measurements show waste;
+   - a query or index change only with `EXPLAIN` evidence (through a migration and the postgres-prisma skill).
+   - The precache inventory, CSP, and offline shell tests must still pass after any split.
+5. **P5 — verification and record:**
+   - full gates (both Playwright projects, axe unchanged);
+   - before and after numbers for every change;
+   - the remaining limitations: local hardware only, no production hosting, the temporary OSM tile source, and Chromium only.
+
+**Decisions requested:**
+- **P-D1 — dataset for measurement.**
+  - **Recommended:** load the real 1,692-landmark GPX data into `landmarks_test` with the existing importer, behind the existing test-database guard. This is test-database writes only, and the data is torn down or reset afterwards.
+  - **Alternative:** read-only measurement against `landmarks_dev`, which needs a new explicit authorization like D4.
+  - **Not recommended:** synthetic fixtures alone, which are unrepresentative of real marker density.
+- **P-D2 — server reuse.**
+  - **Recommended:** `reuseExistingServer: false`. A busy port 3000 then fails the run immediately; local runs always start their own server; no application change.
+  - **Alternative:** keep reuse, but add a global check that the reused server is the E2E `landmarks_test` server. This needs a test-only identity signal, which means application change.
+- **P-D3 — budgets** (proposed; local hardware, so indicative only):
+  - API p95 < 200 ms for any discovery query at 1,692 rows, with the GiST index used for bbox and `near`;
+  - Discover markers rendered < 500 ms after the response (200 markers, unthrottled), with no single long task > 200 ms;
+  - initial Discover tile requests ≤ the visible tiles plus Leaflet's default buffer, with no duplicates;
+  - Discover's first render not blocked by more than 300 kB gzipped JavaScript.
+- **P-D4 — scope of P4.** Approve P4 changes individually after P3's numbers (recommended), or pre-authorise route-level code splitting if the bundle budget is exceeded.
+
+**Out of scope:**
+- production hosting and CDN performance (M07-T05);
+- a different tile provider or tile caching (ADR-004, FR-14 deferred);
+- marker clustering (a design change, which would need its own decision);
+- the backend runtime or framework;
+- load or stress testing beyond the repeated single-client measurements above.
+
+**Skills applied:** testing-and-verification (honest, reproducible measurement and reporting); postgres-prisma (any query or index change); fullstack-typescript (any frontend change).
+
+#### M07-T04 — COMPLETE (2026-11-28)
+
+**Accepted by the developer 2026-11-28:**
+- the P1–P3 findings, and **P4 skipped**: the measured performance does not justify application-level optimization at this stage;
+- **no** marker clustering, canvas rendering, bundle splitting, or speculative optimization.
+
+**Closure record:**
+- **Server-reuse prevention accepted** (`playwright.config.ts`: `port: 3000`, `reuseExistingServer: false`).
+  - **Documented trade-off:** readiness is "port accepting connections", not `/health` returning 200, so a database outage at start-up appears as test failures rather than a start-up timeout.
+  - A busy port fails the run before any test, without an HTTP request to the occupying process.
+  - The database safeguards are unchanged.
+- **Representative dataset:** the real 1,692 landmarks were imported into the identity-verified `landmarks_test` with the existing importer and the approved trusted-source policy (all PUBLIC), measured, then removed with the guarded reset (0 landmarks) before any regression run. `landmarks_dev` was not accessed.
+- **Performance results:**
+  - **Accepted unthrottled:** every P-D3 budget is met.
+  - **Exceeded under 4× CPU throttling (documented, not optimized):**
+    - initial 200-marker render, about 590 ms (budget 500 ms; re-renders ≤ 489 ms);
+    - longest task, 315–402 ms (budget 200 ms): bundle evaluation of about 250 ms, and app start-up including the page's first forced layout inside react-leaflet's initial `fitBounds`.
+- **Bundle size vs transfer:**
+  - **compressed size** 254 kB with gzip level 9, within the 300 kB budget;
+  - **actual HTTP transfer** from the current Express server is **854 kB**, because responses (assets and API JSON) are not compressed;
+  - hashed assets are sent with `Cache-Control: public, max-age=0`.
+  - Both are carried into M07-T05.
+- **Intermittent tests:** **not reproduced** in the bounded CI-like runs (10 targeted unit runs, 3 full frontend runs, 2 full Playwright runs with 2 workers, 245 targeted repeats). They are **not resolved** and stay open as recorded.
+- **Carried into M07-T05:**
+  - **Response compression and hashed-asset caching**, preferring hosting configuration over new application dependencies where practical.
+  - **Deployed-environment verification** of actual compression, transfer sizes, and caching headers.
+  - **Restrictions to preserve:**
+    - the API's `private, no-store` caching;
+    - the authentication and shared-trip headers;
+    - privacy (no caching of account data);
+    - the service worker's shell-only precache and exclusions.
+  - **Physical iPhone** performance and compatibility verification, alongside the iOS installation items already recorded.
+
+**Final verification (P5) — newly executed 2026-11-28, distinguished from previously accepted results:**
+
+| Check | Status |
+|---|---|
+| Prettier (repository), ESLint (`playwright.config.ts`, `e2e`), TypeScript check of `playwright.config.ts` | **Newly executed: clean** |
+| `e2e/smoke.spec.ts` + `e2e/pwa-manifest.spec.ts` with the new configuration (starts its own server) | **Newly executed: 8/8** |
+| Full Playwright (both projects, 2 workers), twice | **Executed earlier the same day in P2: 255/255 each**, on the final `playwright.config.ts` |
+| Full frontend unit suite ×3 | **Executed earlier the same day in P2: 3,172/3,172 each** (no frontend change since) |
+| Backend unit and integration | **Not re-run.** There is no backend change in M07-T04; the previously accepted 495/495 and 836/836 stand. |
+| Test baseline | **Unchanged: 4,756 unique tests / 4,758 executions** |
+
+**M07-T04 — Perform Performance Review is recorded as Complete (2026-11-28).**
+- Progress: **43 of 47 tasks complete (91.5%)**, 1 deferred (M06-T04), 3 active tasks remaining (M07-T05 to M07-T07).
+
+#### M07-T04 P1–P3 results (2026-11-28) — accepted 2026-11-28; P4 skipped
+
+**Measurement conditions:**
+- **Hardware:** Intel Core Ultra 7 165H, 22 logical CPUs, 31.5 GB RAM, Windows 11 (10.0.26300).
+- **Software:**
+  - Node v22.13.1;
+  - PostgreSQL 17.5 (Docker, PostGIS) on the same machine;
+  - production builds of the backend and frontend (`node backend/dist/server.js`, `NODE_ENV=production`);
+  - Playwright Chromium.
+- **Network:** loopback, no network throttling, so real network latency and transfer time are **not** represented.
+- **CPU:** unthrottled, and Chrome DevTools Protocol CPU throttling ×4 as a slower-device approximation.
+- **Map tiles:** answered locally with a 1×1 PNG, so tile request counts are real but tile network time is not, and there is no load on the public OSM servers.
+- **Data:** the real 1,692 landmarks, all PUBLIC (see P-D1 below).
+- **Limits:** single client and sequential requests; no load testing; no production hosting.
+
+**P-D1 — data:**
+- **Identity:** verified before import with the project's guard (`getVerifiedTestDatabaseUrl()` plus `current_database()`): `landmarks_test` on localhost, with 0 landmarks.
+- **Import:** the existing importer CLI (preflight, then apply with `--approve-insertions`) inserted 1,692 landmarks. The approved trusted-source policy classified all 1,692 as PUBLIC, and no `ZZ` E2E fixtures were mixed in.
+- **Cleanup:** after measurement, the guarded `resetTestDatabase()` brought landmarks back to 0, before any regression run.
+- **`landmarks_dev`:** never accessed.
+- **Scripts:** kept in the session scratchpad, not the repository.
+
+**P1 — server reuse disabled (P-D2):**
+- **Change:** `playwright.config.ts` now uses `port: 3000` (instead of `url: /health`) with `reuseExistingServer: false`. With `port`, Playwright detects a busy port by a TCP connection attempt only.
+- **Negative control:**
+  - A decoy HTTP server on port 3000 counted connections and requests.
+  - The run failed in about 1 s with "http://localhost:3000 is already used" before any test executed.
+  - The decoy received **0 HTTP requests**; its only contact was 2 TCP connection probes (IPv4/IPv6) with no data.
+- **Positive control:** two full suites started their own server: 255/255 each, with 2 workers.
+- **Safeguards unchanged:** the database guard, the explicit spawned-server environment, the fixture guards, and `expectServerView`.
+- **Trade-off:** readiness is now "port accepting connections" rather than `/health` returning 200. The server opens the port only after the app is constructed, and the database connects lazily, so a database outage now surfaces as test failures rather than a start-up timeout.
+
+**P3 — measurements against the P-D3 budgets:**
+
+*Database execution time* (`EXPLAIN (ANALYZE, BUFFERS)` of the exact page query plus the bounded count query the repository runs; 5 warm-ups, 50 samples per scenario):
+
+| Scenario | Rows | Median (ms) | p95 (ms) | Plan |
+|---|---|---|---|---|
+| Statewide bbox (200 cap) | 200 | 4.42 | 4.84 | Seq Scan (most rows match; correct choice) |
+| Initial Discover view at 1280 px (wider than Tennessee) | 200 | 4.57 | 5.02 | Seq Scan |
+| City bbox (Knoxville) | 6 | 0.12 | 0.15 | Bitmap Index Scan, GiST |
+| Statewide bbox + falls | 200 | 2.87 | 3.15 | Seq Scan |
+| near 10 / 25 / 50 / 100 mi | 5 / 67 / 200 / 200 | 0.11 / 0.44 / 1.24 / 2.29 | 0.11 / 0.63 / 1.46 / 2.54 | GiST (bitmap or index scan) |
+| Name search "falls" / "arch" / no match | 20 / 20 / 0 | 1.09 / 0.81 / 1.09 | 1.25 / 1.04 / 1.19 | Seq Scan (`ILIKE` substring; 1,692 rows) |
+| Category arch (plain list) | 20 | 0.36 | 0.42 | Index Only Scan (category) |
+
+*API response time* (Node `fetch`, sequential, loopback; 10 warm-ups, 100 samples per scenario; full body read):
+
+| Scenario | Bytes | Median (ms) | p95 (ms) | Max (ms) |
+|---|---|---|---|---|
+| Statewide bbox (200) | 28,433 | 8.6 | 9.8 | 14.0 |
+| Initial view bbox (200) | 28,433 | 8.3 | 9.2 | 13.9 |
+| City bbox | 911 | 3.3 | 4.3 | 5.6 |
+| Statewide bbox + falls | 28,931 | 7.2 | 9.0 | 11.7 |
+| near 10 / 25 / 50 / 100 mi | 941 / 11,926 / 35,658 / 35,658 | 3.5 / 3.7 / 5.2 / 6.2 | 4.8 / 4.6 / 6.7 / 7.7 | ≤ 10.0 |
+| Name search (common or none) | ≤ 2,910 | 3.1–3.4 | ≤ 4.0 | ≤ 6.2 |
+| Category plain list | 2,897 | 2.5 | 2.9 | 3.8 |
+| Profile | 215 | 1.3 | 1.7 | 2.3 |
+
+**Discovery query latency p95 < 200 ms: met by a wide margin.** The database p95 is ≤ 5.1 ms and the API p95 is ≤ 9.8 ms. Not measured: favorites and trip-detail queries (outside the discovery budget) and real network latency.
+
+*Discover in Chromium* (5 fresh-context runs per configuration; medians, with maxima in parentheses; marker render is the last marker DOM mutation after the landmarks API response ends):
+
+| | 1280 px | 375 px | 1280 px CPU×4 | 375 px CPU×4 |
+|---|---|---|---|---|
+| DOMContentLoaded | 73 ms | 73 ms | 295 ms | 296 ms |
+| Initial API response end | 154 ms | 150 ms | 632 ms | 637 ms |
+| Initial 200-marker render after response | 84 (89) ms | 78 (82) ms | **587 (607) ms** | **588 (616) ms** |
+| Re-render on a filter change (same request and render path as "Search this area") | 54–65 ms | 46–63 ms | 381–467 (489) ms | 381–452 (486) ms |
+| Longest task | 59 (60) ms | 61 (65) ms | **322 (345) ms** | **327 (402) ms** |
+| Tasks > 200 ms per load | 0 | 0 | 2 | 2 |
+| Tiles: initial / zoom in / zoom out | 15 / 16 / 0 | 9 / 6 / 0 | 15 / 16 / 0 | 9 / 6 / 0 |
+
+- **Marker rendering within 500 ms of the API response:**
+  - met unthrottled (≤ 89 ms);
+  - **exceeded under CPU ×4 for the initial render only** (about 590 ms);
+  - re-renders under ×4 stay within it (≤ 489 ms).
+- **Longest task < 200 ms:**
+  - met unthrottled (≤ 65 ms);
+  - **exceeded under CPU ×4** by two start-up tasks per load, both attributed by a CPU profile (3 runs):
+    1. Bundle load and evaluation, before DOMContentLoaded: 243–261 ms.
+    2. App start-up: 315–402 ms. About 190 ms of its self time is **one forced synchronous layout**. Leaflet's `getSize` reads `container.clientWidth` from react-leaflet's initial `fitBounds` in a React commit (`fitBounds → _getBoundsCenterZoom → getBoundsZoom → getSize`, identical in all 3 profiles). This is the page's first full style and layout, run inside the JavaScript task. It happens once per load and would otherwise happen in the following rendering step, so it is attributed cost, not extra work.
+  - No long task over 200 ms comes from marker rendering. The initial render cost is spread across React reconciliation for 200 markers, Leaflet `createIcon` and DOM creation, and browser layout and paint, with no single hotspot.
+- **Initial Discover JavaScript ≤ 300 kB gzipped:**
+  - **met by size:** one script, 854,302 bytes raw, **254,162 bytes gzip level 9** (+ `workbox-window` 5.7 kB raw);
+  - **however, this server sends it uncompressed** (no `Content-Encoding`). Neither static assets nor API JSON are compressed, so the bytes actually transferred are 854 kB.
+  - Hashed assets are served with `Cache-Control: public, max-age=0` and revalidated on each visit; the service worker precaches the shell where supported.
+- **No avoidable duplicate tile requests: met.**
+  - Leaflet requests only the tiles covering the view: 15 for the 832 × 528 px desktop map, 9 on mobile, and 6 for the profile map.
+  - A zoom in and back out re-requested nothing.
+  - In the first measurement pass (keyboard pans between zooms), 12–15 tile URLs were requested twice on desktop and 2 on mobile, all after **returning to a zoom level whose tiles Leaflet had pruned**. These are legitimate reloads; whether they reach the network depends on the tile server's cache headers and the browser cache, which the local tile stub did not reproduce.
+  - The Favorites preview bound (≤ 6 per preview) was already verified in M07-T03.
+- **JS heap** after the interaction sequence: 27–49 MB (median), one run 112 MB. This is garbage-collection dependent; there is no budget, and no growth trend was investigated.
+
+**P2 — intermittent tests:**
+
+| Run | Result |
+|---|---|
+| 10 targeted runs of `ForgotPasswordPage`, `TripDetailPage.map`, `DiscoveryPage.realHooks` | 10/10 passed (26 tests each) |
+| 3 full frontend suites | 3,172/3,172 each |
+| 2 full Playwright suites with 2 workers (CI's setting; both projects) | 255/255 each (7.9 and 6.6 min) |
+| Targeted `--repeat-each=5`, 2 workers: reviews (lifecycle), keyboard-workflow (including `:139`), keyboard-panning, favorites (including `:236`), my-trips (including `:677`) | 245/245 |
+
+- **No recorded intermittent failure reproduced**, so no cause could be diagnosed and nothing was changed.
+- Passing runs are **not** evidence of resolution. The items stay open as recorded, with this attempt count:
+  - the reviews stale-rating case;
+  - keyboard-workflow `:139`;
+  - Order A navigation reversion;
+  - the three unit-test flakes;
+  - the latent `TripStopsMap` fit race (not exercisable without a targeted harness).
+- No further time was spent on them, per P-D4.
+
+**Gates:**
+- Prettier (repository) and ESLint (`playwright.config.ts`, `e2e`) clean.
+- Frontend 3,172/3,172 (×3).
+- Playwright 255/255 (×2, with the new configuration).
+- Backend unit and integration were not re-run: there is no backend change in M07-T04.
+- Baseline unchanged: **4,756 unique tests / 4,758 executions** (no tests added or removed).
+- `LandmarkSearch.tsx` unchanged (`c4511e4666e3dc4d`). Nothing staged, committed, or pushed.
+
+**P4 recommendation (for the developer's decision; nothing implemented):**
+
+| # | Finding vs budget | Root cause | Proposal | Expected benefit | Complexity and risk | Recommendation |
+|---|---|---|---|---|---|---|
+| O1 | JS ≤ 300 kB gzipped: **met by size** (254 kB). Actually transferred **854 kB**: no HTTP compression; API JSON also uncompressed (28–36 kB per 200 markers) | The Express app has no compression, and `express.static` serves files as stored | **Defer to M07-T05:** confirm whether the chosen host compresses responses. Only if it does not, add response compression (the `compression` middleware is a new dependency and needs approval) or precompressed assets. | About 70% fewer JS bytes on real networks (854 → 254 kB) | Low code complexity. A new dependency or hosting configuration is involved, and the service worker and precache must keep working. Not measurable on loopback. | **Defer**: a deployment question, not a code defect |
+| O2 | Marker render ≤ 500 ms: **exceeded only for the initial render under CPU ×4** (about 590 ms); met unthrottled (≤ 89 ms) and for ×4 re-renders (≤ 489 ms) | Spread across React reconciliation, Leaflet DOM creation for 200 markers, and browser layout and paint; no single hotspot | No targeted change identified. The only material reductions would be architectural: marker clustering or canvas rendering (a design change) or fewer markers. | — | High: design and architecture | **Record as a limitation**; no P4 change |
+| O3 | Longest task < 200 ms: **exceeded only under CPU ×4** (bundle evaluation about 250 ms; start-up about 320–400 ms); met unthrottled (≤ 65 ms) | (1) Evaluating one 854 kB bundle containing every route. (2) The page's first forced layout inside react-leaflet's initial `fitBounds`. | (1) Route-level code splitting (`React.lazy`) would shorten bundle evaluation on Discover, but the precache inventory and offline shell tests depend on the bundle layout. (2) No safe change: the layout cost would move, not disappear. | (1) Possibly tens of ms unthrottled on slow devices; unquantified. (2) None. | (1) Medium: offline and precache coupling, and many E2E tests. (2) — | **Skip** for this academic release; record as a limitation |
+| O4 (optional) | Repeat visits revalidate hashed assets (`max-age=0`) | Default `express.static` caching | Long-lived `immutable` caching for `/assets/*` (hashed names) only | Fewer revalidation requests on repeat visits by browsers without the service worker | Low, small code change, but it affects the update and service-worker flow, which needs re-verification | **Optional; recommend deferring to M07-T05** with O1 |
+
+**Overall recommendation:**
+- **Skip P4.** Every budget is met under the stated unthrottled local conditions. The over-budget results occur only under 4× CPU throttling and have no safe, non-architectural fix.
+- **Carry O1 and O4 to M07-T05** as hosting questions (compression and asset caching).
+- **Record O2 and O3** as documented limitations for slower devices.
 
 **Scope:**
 - Evaluate landmark retrieval performance.
@@ -9518,9 +10819,533 @@ Under the current CI configuration (`continue-on-error: true`) the audit is info
 - (1) **Latent `TripStopsMap` animation race:** `FitToStops` (`frontend/src/trips/TripStopsMap.tsx`) uses the same fit pattern as the corrected `NearbyMap`. A fit triggered by adding or removing a stop during a zoom animation could be dropped by Leaflet, leaving stops outside the view. Not observed; deliberately not corrected in that operation.
 - (2) **`e2e/keyboard-workflow.spec.ts:139` failed once in a supplementary full run with 2 workers** (CI's default): one ArrowLeft press did not pan the discovery map. It passed in both CI run #30 jobs and in the full local runs. Investigate whether Leaflet's keyboard handler ignoring pans during an in-progress pan animation (a hypothesis) makes the test, or real keyboard use, timing-dependent; do not assume either.
 
+**Recorded test-infrastructure reliability issue (from M07-T03 Increment 4, 2026-11-28):**
+- **What happened:** `playwright.config.ts` sets `reuseExistingServer: !process.env.CI`, so locally Playwright silently reuses **any** server already listening on port 3000. One targeted run reused a developer-started `tsx` development server (`.env`, `landmarks_dev`).
+- **What the safeguards did:** the guarded fixtures' server-identity check (`expectServerView`) refused before any account or favorite was created, so nothing was written. Specs without fixtures ran against the wrong build, producing misleading failures.
+- **Investigate under M07-T04:** a fail-fast check that the reused server is the `landmarks_test` E2E server, without weakening or bypassing the existing safeguards:
+  - `getVerifiedTestDatabaseUrl()`;
+  - the explicit spawned-server environment;
+  - the fixture guards and server-identity checks;
+  - "stop any dev-database server before Playwright".
+
 ### M07-T05: Prepare Deployment
 
-**Status:** Proposed
+**Status:** In Progress. The $0 plan was **approved 2026-11-28** (Z1–Z10 with conditions; amendments approved). **Increments 1 and 1b were accepted 2026-11-28.** The baseline is 4,819 unique tests and 4,821 executions, including Playwright 257 of 257. An intermediate M07 Git checkpoint was authorized as an exception to the milestone cadence (see "M07-T05 deployment checkpoint"). Hosted verification (Increment 2) and the production import (Increment 3) have not begun. Nothing is provisioned, no account is created, and no cost is incurred by Claude.
+
+#### M07-T05 approval record and increment structure (2026-11-28)
+
+**Developer decisions (approved 2026-11-28, with conditions):**
+- **Z1:** Render Free plus Neon Free PostgreSQL 17 with PostGIS, in US East.
+  - No payment methods, subscriptions, or automatic upgrades.
+  - Cold starts and the free limits are accepted.
+  - Locally demonstrated compatibility is kept separate from verified hosted compatibility.
+- **Z2:** `render.yaml` plus `DEPLOYMENT.md`.
+  - Secrets stay outside the repository.
+  - Auto-deploy is off; the health check is a TCP connection check; `/health` is preserved.
+- **Z3:** the free `onrender.com` HTTPS domain. The PWA and offline-storage consequences of a domain change are documented.
+- **Z4:** production data comes from the guarded GPX importer only.
+  - Verify the database identity and migration state; take a backup before and after the import.
+  - Verify 1,692 landmarks, the classification, geographic queries, and attribution.
+  - No development accounts, favorites, reviews, trips, or fixtures are transferred.
+  - **Actual production access and the import need a separate execution authorization.**
+- **Z5:** password reset by Brevo's free HTTPS API, subject to verified eligibility.
+  - No payment method or domain purchase; credentials go only in hosting environment variables; all reset protections are preserved.
+  - Actual delivery and the full workflow are verified; alternatives are investigated if Brevo is unsuitable.
+  - Disabling password recovery needs separate approval.
+- **Z6:** verify the provider's headers first; add production-only HSTS only if needed. No duplicate or conflicting headers, no preload, and local HTTP is unaffected.
+- **Z7:** encrypted, off-provider backups.
+  - At least monthly and before significant changes; at least three retained.
+  - A reusable PowerShell-compatible script with instructions.
+  - Credentials and personal data protected; backups never committed.
+  - A verified restoration rehearsal to a separate database before release; limitations, retention, and provider migration documented.
+- **Z8:** long-term caching only for verified content-hashed assets.
+  - The API, auth, personal-data, and service-worker restrictions are preserved.
+  - Update behaviour and the deployed caching and compression are verified; no compression dependency.
+- **Z9:** OSM under its policy, with Stadia as the documented fallback (eligibility verified before any switch).
+  - Narrow build-time configuration; attribution and headers preserved.
+  - No bulk downloads, prefetching, offline map downloads, or automatic fallback; no payment.
+- **Z10:** the proxy configuration is set from hosting evidence.
+  - Independent per-IP limits are verified, and spoofed forwarding headers must not bypass them; proxies are never blindly trusted.
+  - Completed before registration opens.
+
+**Standing conditions:**
+- Trip sharing stays disabled until the access-log review and a separate approval.
+- Personal and offline trips are preserved.
+- All outstanding security and release gates stay open, including the dependency-audit dispositions, the iPhone install, compatibility, offline, and performance verification, and the screen-reader and cross-browser obligations.
+- Accounts are personal, not university.
+
+**Amendments approved and applied 2026-11-28:**
+- Specification 7: §2, §7, and §10.4.1 made provider-independent, with persistence, no-charge, backup, rehearsal, and portability requirements. Temporary compute suspension is distinguished from data expiry or deletion; no data-protection requirement is weakened.
+- Specification 3: §10.2 decision 3 (an HTTPS API or SMTP provider).
+- ADR-008 and ADR-004 amendments in `docs/DECISIONS.md`.
+- The paid plan is kept below, marked superseded, as engineering history.
+
+**Increments:**
+1. **Local preparation** (authorized 2026-11-28; implemented; awaiting acceptance): the amendments, `render.yaml`, `DEPLOYMENT.md`, the backup and restore scripts with a local rehearsal, hashed-asset caching, the Brevo transport, and build-time tile configuration. Each change has tests.
+2. **Hosted evidence** (not begun; needs the developer's account creation and provisioning, and authorization for production database access):
+   - first deploy with `MAIL_TRANSPORT=disabled`;
+   - header evidence (HSTS, compression, caching), with HSTS added only if absent;
+   - the proxy-hop verification;
+   - Brevo eligibility and delivery;
+   - cold-start measurement;
+   - deployed smoke tests;
+   - iPhone verification.
+3. **Production data and release records** (not begun; separate authorization): the guarded import with backups before and after, a restore rehearsal with real production data, and the release checklist records.
+
+#### M07-T05 deployment checkpoint (2026-11-28)
+
+**Increment 1b was accepted 2026-11-28.**
+- **New baseline:** 4,819 unique tests and 4,821 executions, including Playwright 257 of 257.
+- **Registration message:** the developer accepts the limitation that the closed message appears after the first submission. **A public registration-status endpoint is not authorized.**
+
+**Intermediate M07 Git checkpoint (an explicit developer exception to the milestone-level commit cadence):**
+- **Scope:** one commit on `main` with M07-T01 through M07-T05 Increment 1b, including this acceptance record. It excludes the unrelated `frontend/src/routes/LandmarkSearch.tsx` difference, which stays uncommitted.
+- **Justification:** Render builds from the remote repository, so `render.yaml` and the code it builds must be on `origin/main` before the developer can create the Render Blueprint (Increment 2). Pushing does not deploy, because `autoDeployTrigger` is `"off"`.
+- **Gate:** the staged content is reviewed before the commit (secrets, personal data, backups, debugging artifacts, focused or skipped tests, screenshots, unrelated changes, whitespace). After the push, remote CI is checked.
+- **This checkpoint does not complete M07-T05 or M07.** Every hosted-environment verification and release gate stays open:
+  - Increment 2: provisioning by the developer; HSTS, compression, and caching evidence; trusted proxy hops; Brevo eligibility and delivery; the deployed update check; cold start; iPhone.
+  - Increment 3: the production import, backups, and a restore rehearsal from a Neon backup.
+  - Registration stays closed until it is explicitly authorized; trip sharing stays off.
+  - The screen-reader, cross-browser, and dependency-audit obligations remain.
+- **Outcome:** the commit hash and CI results are recorded in the checkpoint report. After this checkpoint the working tree holds only the `LandmarkSearch.tsx` difference.
+
+#### M07-T05 Increment 1b record — registration gate and update-caching verification (2026-11-28; **accepted 2026-11-28**)
+
+**Authorization (developer, 2026-11-28):** Increment 1 was accepted, with a baseline of 4,798 unique tests and 4,800 executions. Two pre-deployment improvements were approved and implemented together. No dependency, provisioning, production access, commit, or push was involved.
+
+**1. Configurable public registration:**
+- **Built-in mechanism investigated first and adopted:**
+  - Better Auth 1.7.18's `emailAndPassword.disableSignUp`. In `api/routes/sign-up.mjs` it answers `400 EMAIL_PASSWORD_SIGN_UP_DISABLED` before the handler's validation, duplicate check, or any write.
+  - No other configured flow creates users: social sign-in is disabled, and there is no admin plugin.
+  - No custom middleware was added.
+- **Configuration:**
+  - `backend/src/config/registration.ts` (`REGISTRATION_ENABLED`): off by default in production, on in development and test. Explicit `true`/`1` or `false`/`0` is respected; any other value fails at startup.
+  - Its parsing is shared with `TRIP_SHARING_ENABLED` through the new `config/production-off-flag.ts`. Trip-sharing behavior is unchanged and its existing tests pass.
+  - `env.auth.registrationEnabled` maps to `disableSignUp`. `AuthConfig.registrationEnabled` is **required**, so no instance can open registration by omission; the six test instances now state `true`.
+- **`render.yaml`:** `REGISTRATION_ENABLED: "false"` explicitly.
+- **Playwright's server:** sets `REGISTRATION_ENABLED: "true"` (test-only, like `TRIP_SHARING_ENABLED`), so the journeys that register keep working. **Without it every registering journey would have failed**, because that server runs with `NODE_ENV=production`.
+- **Frontend** (`RegisterPage.tsx`):
+  - When the server answers `EMAIL_PASSWORD_SIGN_UP_DISABLED`, the page shows a `role="alert"` notice: "Registration is closed right now, so new accounts can't be created. If you already have an account, you can still sign in. You can keep browsing landmarks without one."
+  - The server's text is never shown, typed input is kept, and no field is marked invalid.
+  - The submit button stays focusable, but is marked `aria-disabled`, described by the notice, and refuses further submits. The page's Sign in link keeps the safe `returnTo`.
+  - The server is the only authority; there is no client-side flag.
+- **Interface limitation (accepted design):** the closed state appears after the first submission, not on page load. Showing it earlier would need a new public status endpoint, which is not in scope and needs approval if wanted.
+- **Existing accounts:** sign-in, sign-out, password reset (an integration test runs the full reset with registration closed), public discovery, trips, and offline use are unchanged. No offline or service-worker code was touched.
+- **Documentation:**
+  - Specification 3 §4.1 amendment and §10.2 decision 7, with a version note;
+  - `.env.example`, the README variable table;
+  - `DEPLOYMENT.md` §9a (enable or disable in Render, verification command, values), plus the §1 guardrail and §11 cross-reference.
+- **Consequence recorded for the developer:** while registration is closed, nobody can create an account through the site, including the developer. Test accounts for the Brevo reset check and the smoke tests need a **short, explicitly authorized open window** (`DEPLOYMENT.md` §9a).
+- **Tests:**
+  - `backend/tests/registration-config.test.ts` (12): defaults, explicit values, invalid values, and the option mapping.
+  - `backend/tests/registration-gate.integration.test.ts` (4), real HTTP against `landmarks_test`:
+    - enabled creates the account;
+    - disabled refuses a direct API request and writes no user, account, or session;
+    - an existing and a new address get an identical refusal, as does a too-short password;
+    - existing accounts sign in, sign out, and complete a password reset while it is closed.
+  - `RegisterPage.test.tsx` (+3): enabled; disabled (notice, input kept, retries refused, `returnTo` kept); identical answers for every address.
+  - `e2e/registration-closed.spec.ts` (1), with an intercepted response: notice, keyboard retry refused, zero axe violations, and sign-in reachable.
+
+**2. Update-caching verification:**
+- **One policy, no duplication:** `backend/src/static-cache-policy.ts` (`staticCacheControl`) is used by `app.ts` (`express.static`) and by `e2e/support/update-server.ts`.
+  - Hashed assets get `immutable`; everything else gets `public, max-age=0` (serve-static's default, now stated explicitly, so production headers are unchanged).
+  - `app.ts` re-exports the constants for existing importers.
+- **Update server:** now sends the production headers instead of `no-cache` / `max-age=0`, and records every static file it serves (`log.static`). The one existing assertion that pinned `no-cache` on `sw.js` was updated to the production value.
+- **New test** (`e2e/sw/update-lifecycle.spec.ts`, "production caching"):
+  1. For every precache entry plus `/sw.js`, `/`, and `/sign-in`, the harness's `Cache-Control` equals the real e2e application server's, and the unrevisioned entries are exactly the immutable ones.
+  2. Version A is installed, then B is deployed and accepted with **Update now**.
+  3. The new bundle, the shell, and `sw.js` are downloaded. **None of the unchanged hashed assets** (CSS, fonts, workbox-window) are downloaded again, and the unchanged stylesheet is applied to the updated page.
+  4. The precache holds only version B.
+  5. **Offline after the update:** a reload shows version B's shell and executed bundle, and the sign-in form, with nothing from the network.
+- **Unchanged:** update notifications, unsaved-input protection, pending-work refusal, and the service-worker and update architecture. The five existing update-lifecycle tests pass under the production headers.
+- **Remaining:** the deployed-environment update check stays an Increment 2 requirement (`DEPLOYMENT.md` §10).
+
+**Failures during the increment (diagnosed and corrected; none was a product defect):**
+1. **Integration test expectation.** Bodies that fail Better Auth's request schema (missing fields, or an email failing `z.email()`) are rejected with `VALIDATION_ERROR` before the endpoint handler, so before the sign-up gate. They are still refused with nothing written and reveal nothing about accounts. The test now asserts that precisely, and the enumeration-relevant cases (existing or new address) get the identical disabled code.
+2. **Frontend test expectation.** `type="email"` inputs strip surrounding whitespace from their value (jsdom, like browsers); the expectation was corrected.
+3. **Browser test.** Playwright does not click elements with `aria-disabled="true"`. The retry is now made from the keyboard (focus, then Enter), which also shows the button stays focusable.
+
+**Verification (2026-11-28; fresh builds):**
+- Prettier, ESLint (root, backend, frontend), and `tsc` (backend, frontend): passed. Both production builds: passed.
+- Backend unit tests: 522 of 522 (+12).
+- Backend integration tests: 854 of 854 (+4).
+- Frontend tests: 3,188 of 3,188 (+3).
+- **Playwright: 257 of 257 passed** (+2) in 1.7 minutes, against the guarded `landmarks_test`.
+- **New baseline: 4,821 executions and 4,819 unique tests** (previously 4,800 and 4,798).
+- `LandmarkSearch.tsx` is unchanged (`c4511e4666e3dc4d`), and nothing touched `landmarks_dev` or any production database.
+
+**Proposed deployment checkpoint (prepared, NOT executed; needs explicit developer authorization):** see the commit proposal in the Increment 1b completion report. One commit on `main` stages the whole working tree **except** `frontend/src/routes/LandmarkSearch.tsx`. It is then pushed and remote CI is checked before the Render Blueprint is created.
+
+#### M07-T05 Increment 1 record — local deployment preparation (2026-11-28; **accepted 2026-11-28**)
+
+**Changes:**
+- **Specifications and decisions:** the approved amendments listed above.
+- **`render.yaml`:**
+  - Free plan, `ohio`, Node 22, manual deploys only (`autoDeployTrigger: "off"`), and no `healthCheckPath` (a TCP check).
+  - Build: `npm ci --include=dev`, then `prisma generate`, then both builds. Start: `node backend/dist/server.js`.
+  - `NODE_ENV=production`, `AUTH_TRUSTED_PROXY_HOPS=0`, and `TRIP_SHARING_ENABLED=false`.
+  - `BETTER_AUTH_SECRET` is generated by Render. The database URL, origin, and mail values are entered in the dashboard (`sync: false`).
+- **`DEPLOYMENT.md`:**
+  - guardrails, account creation, Neon and Render setup;
+  - the manual backup → migrate → deploy procedure and the import plan;
+  - backups and restore;
+  - the proxy-hop, header, and Brevo verification steps;
+  - tiles, the domain and the PWA, limits, provider migration, and open gates.
+- **Hashed-asset caching** (`backend/src/app.ts`): only `assets/<name>-<8-char hash>.<ext>` gets `public, max-age=31536000, immutable`; every other path keeps its existing policy. Tests: `backend/tests/asset-caching.integration.test.ts`. The shared-trip-page test expectation for hashed assets was updated.
+- **Brevo HTTPS transport** (`backend/src/mail/brevo-transport.ts`; `MAIL_TRANSPORT=brevo`, `BREVO_API_KEY`, `MAIL_FROM`):
+  - the same safeguards as SMTP: plain text, a concurrency cap of 10, a send deadline, a readiness check with backoff, and code-only logs;
+  - no new dependency (it uses the platform `fetch`).
+  - Tests: `backend/tests/brevo-transport.test.ts`. `.env.example` is updated.
+- **Tile configuration** (`frontend/src/map/tile-config.ts`):
+  - OSM is the default.
+  - Optional `VITE_TILE_URL` and `VITE_TILE_ATTRIBUTION` are validated: HTTPS only, known placeholders only, OSM credit required, and safe markup only. A rejected value falls back to OSM with a warning.
+  - Tests: `frontend/src/map/tile-config.test.ts`. Six map components use the renamed constants.
+- **Backup tooling:**
+  - `scripts/backup-database.ps1` and `scripts/restore-database.ps1`, compatible with PowerShell 5.1 and Constrained Language Mode;
+  - `.gitignore` now excludes `*.dump`, `*.dump.enc`, `*.dump.enc.sha256`, and `HiddenTennesseeBackups/`.
+
+**Local backup and restore rehearsal (2026-11-28, on `landmarks_test` only, loaded through the guard with the real 1,692 landmarks and then reset to empty):**
+- **Backup:** encrypted, decrypted in full, and listed (12 table-data entries); 119,600 bytes; SHA-256 file written.
+- **Refusals:** a passphrase under 16 characters, a non-TLS URL without `-AllowNonTls`, and a `-pooler` URL were each refused.
+- **Restore rehearsal:**
+  - the checksum was verified;
+  - 5 of 5 migrations applied, latest `20261123000000_trips`;
+  - landmarks total, public-active, and with-location were all 1,692;
+  - users, favorites, reviews, and trips were all 0;
+  - PostGIS 3.5.
+  - A wrong passphrase failed with `DECRYPT_FAILED` (exit 3).
+- **App smoke test against the restored copy** (production build, port 3100):
+  - `/health` 200;
+  - the list, search, `near`, `bbox`, and detail endpoints returned 200 with correct data, including attribution fields;
+  - a hashed asset was served `immutable`, and `/` was not.
+- **Defect found and fixed during the rehearsal:** scripts piped on standard input gained a byte-order mark, so bash silently skipped `set -euo pipefail`. Both scripts now pass the script as an ASCII file in a read-only mount (or `docker cp`), and the backup check decrypts the whole file before listing it.
+- **Clean-up:** the rehearsal container was removed, the scratch backups were deleted, and `landmarks_test` was reset to 0 rows.
+- **Not exercised:** Target mode against a real empty or non-empty remote database. It is first used, if ever, in Increment 3 or a provider move.
+
+**Verification (2026-11-28):**
+- Prettier check: passed.
+- ESLint (root, backend, frontend): passed.
+- `tsc` (backend, frontend): passed.
+- Backend and frontend production builds: passed.
+- Backend unit tests: 510 of 510 passed.
+- Backend integration tests: 850 of 850 passed.
+- Frontend tests: 3,185 of 3,185 passed.
+- **Playwright, first attempt: not run.** Port 3000 was occupied by a `tsx watch` development server reading `landmarks_dev`, which Claude did not start. Under M07-T04 P1, Playwright correctly refused to reuse it.
+  - The developer authorized stopping it. Only that watcher and its child server were stopped; Docker and PostgreSQL were left running.
+- **Playwright, rerun after fresh builds:** **255 of 255 passed** in 1.7 minutes, with none flaky or retried. Both projects (`chromium`, `chromium-sw`) ran against the guarded `landmarks_test`, with the database guard unchanged.
+- **Totals:** **4,800 executions and 4,798 unique tests, all passing** (previously 4,758 and 4,756; +42 from the three new test files).
+- **Service-worker regression check for the caching change:**
+  - **Install, precache, offline shell, offline library, cache exclusions, and shared-trip navigation** passed against the real production server, which sends the new `immutable` headers: `e2e/sw/precache-inventory`, `shell-offline`, `offline-library`, `offline-final`, `cache-exclusions`, `shared-trip-navigation`, `native-install`, and `connectivity`.
+  - **Precache list checked against the caching rule** (built `sw.js`): all 13 precache entries are consistent.
+    - The 6 entries Workbox stores without a revision are exactly the 6 files served `immutable` (content-hashed JS, CSS, and fonts). Workbox may take these from the HTTP cache, which is safe because a changed file gets a new URL.
+    - The 7 revisioned entries (`index.html`, the manifest, and the 5 icons) keep short caching. Workbox fetches them with `cache: 'reload'` anyway (`workbox-precaching/PrecacheController.js`).
+    - `sw.js` is never `immutable` (`asset-caching.integration.test.ts`).
+  - **Coverage gap: application updates.** The five `e2e/sw/update-lifecycle` tests passed, but they run on a dedicated test server (`e2e/support/update-server.ts`) that serves static files with `public, max-age=0`, not the production `immutable` header.
+    - The update path under the new headers is supported by the precache analysis above, not by an automated update test.
+    - The deployed update check in `DEPLOYMENT.md` §10 (deploy a change, reload, confirm the new worker takes over) remains an Increment 2 verification.
+    - A possible follow-up, needing approval: make the update server send the same `Cache-Control` as production.
+
+**Adjustments to the approved plan (for developer review):**
+- **No pre-deploy step on Render Free.** Render documents `preDeployCommand` as "available for paid web services". The earlier feature table in this plan was wrong on that point. Migrations are therefore applied manually from the workstation (backup → `prisma migrate deploy` over the direct URL → manual deploy; `DEPLOYMENT.md` §6).
+- **Explicit `TRIP_SHARING_ENABLED=false`** in `render.yaml`. The production default is already off; this makes the setting visible.
+- **The application uses Neon's direct URL**, as recommended in the plan.
+- **HSTS and the proxy-hop count** are left for Increment 2, because both need hosted evidence (Z6, Z10).
+- **Developer disposition (2026-11-28):** the manual migration approach and the deferral of HSTS and trusted-proxy configuration to hosted evidence are **accepted**.
+
+**Clarifications before Increment 2 (2026-11-28; decisions are the developer's):**
+- **Commit and push checkpoint.** Render builds from the GitHub repository, so `render.yaml` and the code it builds must be on the remote `main` before the Blueprint can be created.
+  - The checkpoint is one M07 commit on `main`, covering M07-T01 through M07-T05 Increment 1. It **excludes the unrelated `LandmarkSearch.tsx` difference**, so the deployed build will not contain it.
+  - Push, then wait for remote CI to pass.
+  - Pushing does not deploy (`autoDeployTrigger: "off"`). Render's GitHub access should be limited to this one repository, read-only.
+  - The commit and push need explicit developer authorization.
+- **Restricting registration.** No registration switch exists today. Once deployed, `/sign-up/email` is public, limited only by its rate rule (5 per 10 minutes).
+  - With `AUTH_TRUSTED_PROXY_HOPS=0` behind Render's proxy, all clients probably share one bucket. That fails safe against bulk sign-ups (it cannot be bypassed with spoofed headers), but one client can block sign-ups for everyone.
+  - Not publishing the URL is not access control, because `onrender.com` names are guessable.
+  - **Option A (recommended):** add a server-side `REGISTRATION_ENABLED` setting, off by default in production like trip sharing. It would refuse sign-up on the server and show a "registration closed" state in the interface, with tests. It would land before the first deploy, and needs a specification amendment and approval. Better Auth's sign-up-disable option is to be confirmed against the installed 1.7.18.
+  - **Option B:** deploy with registration open but unannounced, relying on the shared rate-limit bucket until §9's proxy evidence. This adds no code, but sign-up is not actually restricted.
+  - Either way, the developer's own test accounts are deleted before release.
+- **Restore verification: local versus hosted.**
+  - **Shown on 2026-11-28:**
+    - the scripts and the encrypted backup format;
+    - checksum and decryption checks and the refusal paths;
+    - a full restore of the schema, the 5 migrations, and 1,692 landmarks into a separate PostGIS 17 database;
+    - an application smoke test against the restored copy.
+    - All of this used test data from a local, non-TLS Docker source.
+  - **Not yet shown:**
+    - `pg_dump` over TLS from Neon's direct endpoint;
+    - restoring a Neon-sourced dump, which may contain Neon-specific roles or extensions despite `--no-owner --no-privileges`;
+    - production row counts and real user data;
+    - Target mode against any remote database.
+  - **Remaining gate (Increment 3, Specification 7 §10.4.1):** take the post-import backup from Neon, run the Rehearsal restore of that backup into a separate local database, and record the validation values and the smoke test. Restoring into a second Neon branch or project with Target mode is optional, and is needed only before a provider move.
+
+**Carried forward from M07-T04 (2026-11-28):**
+- **Response compression and hashed-asset caching:** prefer hosting configuration over new application dependencies where practical.
+- **Deployed-environment verification** of actual compression, transfer sizes, and caching headers.
+- **Restrictions to preserve:**
+  - the API's `private, no-store`;
+  - the authentication and shared-trip headers;
+  - privacy;
+  - the service worker's shell-only precache and exclusions.
+- **Physical iPhone** performance and compatibility verification.
+
+#### M07-T05 revised deployment plan — $0 recurring cost (proposed 2026-11-28; **approved 2026-11-28** with the conditions recorded above)
+
+**New objective (developer, 2026-11-28):**
+- Hidden Tennessee stays available for personal hiking trips after graduation at **$0 in recurring operating costs**.
+- Occasional cold starts are acceptable.
+- Expiring databases, mandatory subscriptions, and artificial keep-alive requests are not.
+- The developer owns every hosting account with **personal** (not university) credentials.
+- The paid plan below (D-H1–D-H9) is **superseded** and is not pursued.
+
+**Candidate: Render Free (web service) + Neon Free (PostgreSQL/PostGIS).** Verified 2026-11-28 from official provider documentation (URLs in the report), plus local measurements.
+
+| Topic | Verified facts | Fit |
+|---|---|---|
+| Render Free compute | 0.1 CPU, 512 MB RAM. Spins down after 15 min without inbound traffic; about **1 min** cold start; "might restart … at any time"; ephemeral filesystem. | OK: measured server peak **157 MB** RSS (102 MB after 1,300 API requests); no filesystem state |
+| Render instance hours | 750 free hours per workspace per month. When exhausted, free services are **suspended**, not billed. | OK: 744 h is the maximum in a month for one always-on service |
+| Render bandwidth | Hobby includes **5 GB/month** outbound. Without a payment method, overage leads to **suspension until next month** (with a card: $0.15/GB). "Uncommonly high" public-internet traffic, including to an external database, may be suspended; no fixed cap. | OK for personal use. A first visit is about 0.45 MB (JS 254 kB compressed plus CSS and Latin fonts), roughly 10,000 first-device visits a month; repeat visits are mostly served from the service-worker precache. |
+| Render builds | Hobby: **500 pipeline minutes/month** on a 2-CPU, 8 GB build machine. Out of minutes without a card, builds stop until next month. | OK (a few minutes per manual deploy) |
+| Render features on free | Managed TLS with an HTTP→HTTPS redirect; custom domains (2 included); environment variables, secret files, pre-deploy command, health-check path. Load-balancer **Brotli** compression is listed for web services (gzip on the native-runtimes page). HSTS is **not stated**. | Compression: verify when deployed (no dependency). HSTS: add in the app (Z6). |
+| Render SMTP | Free web services **cannot** use outbound ports 25, 465, or 587. | **Blocks the current nodemailer SMTP transport**, so email needs an HTTPS API (Z5) |
+| Render health checks | Sent "every few seconds" to running services. Whether they count as inbound traffic for spin-down is **not stated**. Default is a TCP probe; an HTTP path is optional. | Leave the health-check **path unset (TCP)**, so probes never touch the database (protects Neon CU-hours) |
+| Neon Free storage and compute | **1 GB/project**; 100 CU-hours/project/month; scale to zero after **5 min with no active queries** (fixed on Free); wake "within a few hundred milliseconds"; 5 GB egress per month. At a limit the compute is suspended or writes are blocked, and **"None of these limits delete your data."** | OK: measured database **19.4 MB** with the real 1,692 landmarks (PostGIS `spatial_ref_sys` 7.1 MB, landmarks 0.69 MB), under 2% of quota. CU-hours: about 0.04 per short visit session at 0.25 CU, roughly 2,400 sessions/month. |
+| Neon inactivity and retention | "Neon **doesn't pause Free projects for inactivity**." Branches older than 14 days and idle 24 h are archived to S3 and restored automatically on access. Project deletion for inactivity: **not stated**. | Acceptable; verify account-deletion terms at sign-up |
+| Neon charges | "The Free plan is permanent (not a trial); **no credit card required**." The only paid exception found is the optional AI Gateway credits. | $0 if no card is added |
+| Neon backups | History and instant restore up to **6 hours** (1 GB of change history); **no scheduled backups on Free**; 1 manual snapshot; restore to branch available. | **Not sufficient alone**, so our own `pg_dump` backups are required (Z7) |
+| Neon PostGIS and versions | `CREATE EXTENSION IF NOT EXISTS postgis;` supported. PostGIS 3.5.7 on Postgres 17; 3.6.4 on 18 (the default). | Choose **Postgres 17** to match local and CI (`postgis/postgis:17-3.5`); our first migration already runs that statement |
+| Neon connections | TLS (`sslmode=require`); PgBouncer **transaction** pooling on the `-pooler` host; the direct endpoint has 112 connections at 0.25 CU. Neon recommends the **direct** URL for migrations, `pg_dump`, and restore. | See compatibility below |
+| Region | US East (Ohio or N. Virginia) available. | Pick the same US region for Render and Neon |
+
+**Compatibility with this codebase (checked in code and locally):**
+- **Prisma and app connection:** Prisma 7 with `@prisma/adapter-pg` (node-postgres over TCP).
+  - App queries use unnamed protocol-level statements (fine with PgBouncer).
+  - Interactive transactions, including repeatable-read, work on either endpoint.
+  - **Recommendation:** use the **direct** (unpooled) Neon URL for the app as well. It has ample connections for one small process, avoids all transaction-pooling caveats, and keeps `prisma.config.ts` unchanged, since `prisma migrate deploy` reads the same `DATABASE_URL`. Idle open connections do not keep Neon awake, because only "active queries" do.
+- **Suspend behaviour (simulated locally on `landmarks_test`):** terminating the app's idle pooled connection, as a Neon suspend does, did **not** crash the server. The next request reconnected and succeeded (200), and `/health` stayed 200. After a real suspend, the first query additionally pays Neon's few-hundred-millisecond wake.
+- **Migrations:** raw-SQL migrations including `CREATE EXTENSION IF NOT EXISTS postgis` and the GiST index (ADR-010) are standard PostgreSQL. To verify on first deployment:
+  - `prisma migrate deploy` against Neon;
+  - `SELECT PostGIS_Version();`;
+  - and, because Neon roles created with SQL are **not** `neon_superuser`, use the default owner role from the dashboard.
+- **Guarded importer:** uses one transaction with `pg_try_advisory_xact_lock` (transaction-scoped, so compatible). Run it from the developer's workstation over the **direct** URL, with the existing preflight and approval flags.
+- **Storage and backup size (measured):**
+  - database 19.4 MB with the real dataset;
+  - a full `pg_dump -Fc` is **330 KB** (landmark data 94 KB; PostGIS's reference table is recreated by the extension, not dumped).
+
+**Email (password reset; Specification 3 §8.3):**
+- Render Free blocks SMTP, so an **HTTPS email API** is required: a small fetch-based transport behind the existing `MailTransport` interface, with no new dependency. The alternative is a recorded deferral (`MAIL_TRANSPORT=disabled`, so reset answers 503).
+- **Options (official pages):**
+
+| Provider | Free tier | Constraints |
+|---|---|---|
+| Brevo | Permanent Free plan, "no credit card needed"; transactional API `POST /v3/smtp/email` with a sender that "must be registered and verified" | The free **daily quota** and whether a **personal address works as sender without owning a domain** were **not stated** in the official pages reached. A "Sent with Brevo" footer applies below paid plans. |
+| Resend | Free-forever plan: 3,000/month, 100/day | Sending requires "a domain you own", which is a domain cost (about $10–15/year) and conflicts with $0 |
+| Postmark | Free 100/month, "never expires", no card | Sender and approval rules not stated |
+
+**Map tiles (ADR-004; ongoing personal and low-volume public use):**
+- **OpenStreetMap standard tiles** (`tile.openstreetmap.org`):
+  - **Allowed:** "Normal interactive viewing by a human" requesting only viewport tiles.
+  - **Requirements:** visible attribution, a Referer (not suppressed), HTTPS, and honouring cache headers; **no offline or prefetch**.
+  - **The application already complies:**
+    - attribution is shown;
+    - `Referrer-Policy: strict-origin` sends the origin;
+    - the service worker excludes tiles (FR-14 deferred).
+  - **Risks:** "best-effort … no SLA", and access "may be blocked without prior notice"; the policy "may change at any time".
+- **Stadia Maps Free:** 200,000 credits/month (about 200,000 raster tiles), "Commercial use not allowed", no card, domain-based authentication with no browser key, "No additional usage" (exact behaviour past the cap not stated), attribution "© Stadia Maps © OpenMapTiles © OpenStreetMap". The map style differs from OSM's.
+- **MapTiler Free:** 100k requests and 5k sessions per month, personal or non-commercial use, "service will pause until the next month" at the cap, logo on the map, no card.
+
+**Free alternatives considered (if Render or Neon becomes unsuitable):**
+- **Render Postgres Free:** rejected; it **expires after 30 days** and has no backups.
+- **Supabase Free:** rejected; it **pauses after 1 week of inactivity**, which breaks occasional personal use.
+- **Koyeb Free:** a viable **fallback app host**: one instance, 512 MB, 0.1 vCPU, Frankfurt or Washington DC, scales to zero after 1 hour idle.
+- **Self-managed free VMs:** rejected by ADR-008.
+- **Paid hosting:** only if free options fail.
+
+**Cost protection and portability:**
+- **No payment method** on Render, Neon, the email provider, or the tile provider: every limit then suspends or blocks instead of billing (stated by Render and Neon). Each provider dashboard is checked monthly by the developer, with no automated keep-alive.
+- **Accounts:** personal credentials with multi-factor authentication.
+- **Portability:**
+  - standard PostgreSQL and PostGIS dumps restore anywhere (local Docker, Neon, Supabase, Render, any host);
+  - the app is a plain Node 22 process (Render, Koyeb, or any Node host);
+  - a provider move is a restore plus a `DATABASE_URL` change.
+  - `DEPLOYMENT.md` will document both.
+
+**Revised steps** (nothing is provisioned, and no account is created, by Claude):
+1. **Repository configuration** (after approval):
+   - a `render.yaml` Blueprint: free plan, Node 22, build (`npm ci`, Prisma generate, builds), pre-deploy `prisma migrate deploy`, start `node backend/dist/server.js`, **no health-check path** (TCP), **auto-deploy off** (Specification 7 §10.1);
+   - `DEPLOYMENT.md`: environment, accounts, deployment, migration, import, backup and restore, rollback, limits, monitoring, portability, costs.
+2. **Small application changes** (each with tests; no new dependencies):
+   - **HTTPS email transport** for the chosen provider (Z5);
+   - **HSTS** in production `SECURITY_HEADERS` (Z6);
+   - **hashed-asset caching** for `/assets/*` (`public, max-age=31536000, immutable`; Z8), leaving `index.html`, `sw.js`, the manifest, the API `private, no-store`, and the auth and shared-trip headers unchanged;
+   - optionally a **build-time tile URL and attribution setting** (Z9), so a provider switch needs no code change.
+3. **Developer provisioning:**
+   - a Neon Free project on **Postgres 17** in US East, with compute fixed at **0.25 CU**;
+   - a Render Free web service in the same region;
+   - secrets entered only in Render: `DATABASE_URL` (Neon direct, `sslmode=require`), `BETTER_AUTH_SECRET` (new, random), `BETTER_AUTH_URL` (https origin), the mail variables;
+   - `NODE_ENV=production`; `TRIP_SHARING_ENABLED` unset (off); `AUTH_TRUSTED_PROXY_HOPS` from evidence (Z10).
+4. **Database initialization (Z4):**
+   - the pre-deploy migration;
+   - `SELECT PostGIS_Version();`;
+   - a `pg_dump` baseline;
+   - the guarded importer CLI from the workstation (preflight, review, then apply), expecting 1,692 landmarks, all PUBLIC (ADR-015), verified read-only;
+   - then a backup.
+5. **Backup and restore (Z7):** `pg_dump -Fc` over the direct URL with a matching Postgres 17 client (Docker `postgis/postgis:17-3.5`).
+   - **When:** before every migration, import, or deployment, and monthly while in use.
+   - **Where:** keep at least the last 3 plus each pre-change dump outside the provider, on the developer's encrypted personal storage, **never in the repository or CI artifacts**. Dumps contain account emails, password hashes, and session rows.
+   - **Restore rehearsal (release gate):** restore into a **separate** local PostGIS database (or a Neon branch), then validate migration state, row counts, `PostGIS_Version()`, and an app smoke test against the restored copy. Repeat after provider or major-version changes.
+6. **Deployed verification** (Specification 7 §6 and the carried-forward items):
+   - HTTPS and deep links; content types;
+   - `/health` returning 200 (and 503 semantics as already tested);
+   - discovery, auth, reset email (if enabled), favorites, reviews, trips; PWA and offline; no console errors or token leaks in logs;
+   - **compression:** `Content-Encoding` and actual transfer sizes versus 854 kB raw;
+   - **caching headers** per path;
+   - **HSTS**;
+   - **proxy chain:** check `X-Forwarded-For` and set `AUTH_TRUSTED_PROXY_HOPS`, because with 0 every client shares one rate-limit key;
+   - **cold start:** measured time to first byte after a Render spin-down plus a Neon wake;
+   - **native install:** Chrome or Edge on desktop and Android;
+   - **physical iPhone, Safari** (developer): Add to Home Screen, standalone launch, discovery and map responsiveness, the offline library, recording iOS and Safari versions;
+   - optional physical screen-reader checks.
+7. **Records:** the deployed commit, migration state, import summary, backup and restore evidence, quotas observed, and costs ($0) in `DEPLOYMENT.md`, the release checklist, and this plan.
+
+**Decisions requested:**
+
+| ID | Decision | Recommendation |
+|---|---|---|
+| Z1 | Hosting | **Render Free web + Neon Free Postgres 17** (US East), no payment methods |
+| Z2 | Deployment configuration | `render.yaml` Blueprint (free plan, TCP health check, auto-deploy off) + `DEPLOYMENT.md` |
+| Z3 | Domain | Free `*.onrender.com` (a custom domain is a recurring cost) |
+| Z4 | Production data initialization | Guarded importer CLI from the developer's workstation over Neon's direct URL, after a baseline dump; the developer runs it or authorizes that single operation |
+| Z5 | Password-reset email | **Brevo HTTPS API** with a verified personal sender, *if* sign-up confirms the free quota and personal-sender acceptance. Otherwise **`MAIL_TRANSPORT=disabled`** with a recorded deferral. Either way a small HTTPS transport is added (Z5a) only if a provider is chosen. |
+| Z6 | HSTS | Add `Strict-Transport-Security` in production (Render does not document sending it) |
+| Z7 | Backups | Developer-run `pg_dump` (before changes and monthly) with off-provider encrypted storage, plus the restore rehearsal as a release gate |
+| Z8 | Hashed-asset caching | Add the `/assets/*` immutable header (small change, tests) |
+| Z9 | Map tiles | **OSM standard tiles** (appearance unchanged, policy-compliant for low-volume use), with **Stadia Maps Free** as the documented fallback; optionally make the tile URL and attribution build-configurable |
+| Z10 | Proxy hops | Set from deployed evidence (likely 1), with the existing diagnostic |
+
+**Proposed amendments (text for approval; not applied):**
+- **Specification 7 §10.4.1** (replace the title and first bullet; keep the rest and strengthen it). "Production PostgreSQL, PostGIS, and Recovery (provider-independent)":
+  - (a) Production uses managed PostgreSQL with PostGIS at the version used in CI. It must be on a plan that **does not expire, delete, or pause data for inactivity**, requires TLS, and **cannot bill without explicit developer approval** (no payment method, or a $0 spend cap). Provider limits and the behaviour at each limit are documented.
+  - (b) Provider-independent logical backups (`pg_dump` custom format), taken before every migration, import, or deployment and at least monthly while in use. At least the three most recent plus each pre-change backup are retained outside the hosting provider, protected as personal data, and never committed or stored in CI artifacts.
+  - (c) Provider point-in-time recovery or history may be used but is **not relied on**; its actual window is recorded.
+  - (d) A documented restore to a separate nonproduction database, validated by migration state, row counts, `PostGIS_Version()`, and an application smoke test, is a **release gate** and is repeated after provider or major-version changes.
+  - (e) The existing `CREATE EXTENSION`, `PostGIS_Version()`, and "never rehearse on the live database" bullets remain.
+  - The "paid Render PostgreSQL compute plan" sentence is removed.
+- **Specification 7 §2 and §7:** "Verify Render's chosen database tier supports PostGIS…" and "confirm Render/PostGIS support" become "the chosen database provider".
+- **ADR-008 amendment:** Render web service (the Free plan acceptable; cold starts accepted) with an **external** managed PostgreSQL/PostGIS (Neon Free), TLS-required, replacing Render-managed Postgres; the $0 objective and the portability statement added. Single-origin routing is unchanged.
+- **ADR-004 amendment:** the production online map uses the OSM standard tile service under its usage policy for low-volume personal and non-commercial use, with Stadia Maps Free as the documented fallback. FR-14 stays deferred, with no tile caching or prefetch.
+- **Specification 3 §8.3 (password reset):** "Resend or Nodemailer SMTP" becomes "a transactional email provider via HTTPS API or SMTP", noting Render Free's SMTP block.
+
+**Limitations to accept:**
+- About 1-minute cold starts after 15 idle minutes, plus a few hundred milliseconds of Neon wake.
+- 0.1 CPU: password hashing and first loads are slower than local.
+- Providers may change free terms (portability documented).
+- OSM tiles are best-effort and may be blocked.
+- Neon history is only 6 hours, so our own backups are essential.
+- No SLA.
+- The email quota and sender terms are verified only at sign-up.
+
+#### M07-T05 deployment preparation plan — paid Render (proposed 2026-11-28) — **superseded 2026-11-28** by the $0 plan above (developer direction); retained for the record
+
+**Governing documents:**
+- **ADR-008:** single origin on Render, with Render-managed PostgreSQL and PostGIS; Supabase is the named database-only fallback.
+- **Specification 7:**
+  - §2: reproducible build, start, and migration steps; no committed secrets; fail fast on missing configuration;
+  - §3: migrations through a noninteractive procedure; the GPX import as a separately authorized CLI operation;
+  - §6: post-deployment smoke tests;
+  - §7: release blockers;
+  - §8: operational readiness;
+  - §10.1: **manual deployment gated on CI**;
+  - §10.4.1: **a paid Render PostgreSQL plan** with PostGIS and backup and recovery, and **a nonproduction restore rehearsal as a release gate**.
+- **ADR-004:** no production tile provider is selected yet.
+- **ADR-015:** the trusted-source classification policy.
+- **ADR-006 and the M03-T02 records:** proxy hops, mail, and cookie obligations.
+
+**Platform facts checked 2026-11-28** (vendor documentation and recent third-party pricing summaries; to be re-confirmed in the Render dashboard before purchase):
+- Render web service "Starter" (renamed `0.5c-512mb`, 0.5 CPU, 512 MB) costs about **$7/month** and is always on.
+- Render Postgres "Basic-256mb" costs about **$6/month**, plus storage at about $0.30/GB.
+  - Point-in-time recovery depends on the workspace plan; third-party sources report **3 days on the free Hobby workspace** and 7 on Pro.
+  - The expected bill is about **$13–15/month** at this scale.
+- **PostGIS is supported** on Render Postgres 13+ via `CREATE EXTENSION postgis` (Render docs).
+- **Render's load balancers compress responses automatically** with Brotli and gzip according to the client's `Accept-Encoding` (Render docs). M07-T04's compression finding (O1) therefore needs **deployed verification only, with no application dependency**.
+- **The free tier is unsuitable for production:**
+  - free web services spin down after 15 minutes idle, with about a 1-minute cold start;
+  - free Postgres **expires after 30 days and has no backups**;
+  - both conflict with Specification 7 §10.4.1.
+
+**Steps (each needs its decision; nothing is provisioned until approved):**
+1. **Deployment configuration in the repository (no service yet):** a `render.yaml` Blueprint or a documented manual setup (D-H2), covering:
+   - Node 22 pinned;
+   - build: `npm ci`, Prisma generate, backend and frontend builds;
+   - pre-deploy: `prisma migrate deploy`;
+   - start: `node backend/dist/server.js`;
+   - health check: `/health`;
+   - **auto-deploy off** (§10.1, deploying only a CI-green commit).
+   - Plus **`DEPLOYMENT.md`** (§10.4.1): environment variables, secrets handling, deployment, migration, import, backup and restore, rollback, incident handling, and costs.
+2. **Small application changes (only if approved, with tests):**
+   - **Hashed-asset caching (D-H7):** `Cache-Control: public, max-age=31536000, immutable` for `/assets/*` only. `index.html`, `sw.js`, the manifest, the API (`private, no-store`), and shared-trip and auth headers stay unchanged; service-worker update tests must still pass.
+   - **HSTS (D-H8):** add `Strict-Transport-Security` to `SECURITY_HEADERS` in production if the deployed origin does not already send it.
+   - No compression middleware (Render compresses) and no new dependencies.
+3. **Provisioning (by the developer, who owns the account and billing):**
+   - a Render workspace, a web service, and Postgres with PostGIS enabled (`CREATE EXTENSION IF NOT EXISTS postgis;` through the approved migration path; verified with `SELECT PostGIS_Version();`);
+   - secrets entered only in Render's environment configuration.
+   - Claude does not create accounts, enter credentials, or incur costs.
+4. **Environment** (from `backend/src/config/env.ts`):
+   - `NODE_ENV=production`;
+   - `DATABASE_URL` (Render internal URL);
+   - `BETTER_AUTH_SECRET` (a new random value of 32 bytes or more, generated by the developer);
+   - `BETTER_AUTH_URL` (the https origin);
+   - `MAIL_TRANSPORT`, plus `SMTP_URL` and `MAIL_FROM` if `smtp` (D-H5);
+   - `AUTH_TRUSTED_PROXY_HOPS` (D-H9);
+   - `TRIP_SHARING_ENABLED` (D-H6; the production default is off);
+   - `AUTH_RATE_LIMIT_ENABLED` unset (the production default is on).
+   - The app already fails at start-up on missing critical variables.
+5. **Database initialization (D-H4):** migrations at pre-deploy. Then **one explicitly authorized, guarded import** with the existing importer CLI (preflight, review, then apply with `--approve-insertions`) using the approved eight GPX files. ADR-015's insert rule classifies the approved source PUBLIC, and the expected result is 1,692 landmarks, all PUBLIC, verified read-only. Before any consequential operation, take a logical backup (`pg_dump`).
+6. **Restore rehearsal (release gate, §10.4.1):** restore a point-in-time copy or a logical export to a **separate, temporary** database, validate the row counts and PostGIS, then delete it. Never rehearse against the live database. The temporary instance costs a few prorated dollars.
+7. **Deployed verification (Specification 7 §6 smoke tests)**, recorded with versions:
+   - HTTPS and deep links;
+   - content types;
+   - `/health` returning 200 and 503 semantics;
+   - discovery, auth (registration, sign-in, and reset through the configured email), favorites, reviews, and trips;
+   - sharing, if enabled;
+   - PWA and offline;
+   - console and log hygiene.
+   - **Compression and caching:** `Content-Encoding` (br or gzip) on JS, CSS, and API JSON, with actual transfer sizes versus M07-T04's 854 kB raw; caching headers per path; the API `private, no-store` and the service worker's exclusions unchanged.
+   - **Proxy chain (D-H9):** confirm `X-Forwarded-For` behaviour and set `AUTH_TRUSTED_PROXY_HOPS` from evidence. With 0, rate limiting would key on Render's proxy address, so every client would share one limit.
+   - **Native installation:** Chrome or Edge on desktop and Android.
+   - **Physical iPhone, Safari** (developer-run): Add to Home Screen, launch standalone, discovery and map responsiveness, the offline library, and iOS storage-eviction caveats, recording the iOS and Safari versions.
+   - Physical screen-reader checks (open since M07-T03) may be run here on the deployed origin.
+8. **Records:** the deployed commit, migration state, import summary, costs, recovery window, and smoke results in `DEPLOYMENT.md`, the release checklist, and this plan. Release itself still needs the developer's explicit authorization (§9).
+
+**Decisions requested:**
+
+| ID | Decision | Options | Recommendation |
+|---|---|---|---|
+| D-H1 | Hosting tier and cost | **(A)** Render Starter web + Basic-256mb Postgres, Hobby workspace: about $13–15/month, always on, point-in-time recovery reported at 3 days (verify); **(B)** Render free tier: $0, but it violates §10.4.1 (expiring database, no backups, spin-down); **(C)** other providers, or Neon or Supabase for the database: an ADR-008 and Specification 7 change | **A** — approve the recurring cost; after grading, the developer may downgrade or suspend (a portfolio decision) |
+| D-H2 | Deployment configuration | `render.yaml` Blueprint in the repository vs manual dashboard setup documented in `DEPLOYMENT.md` | **Blueprint** (reproducible, reviewable; no secrets in it) |
+| D-H3 | Domain | Free `*.onrender.com` subdomain vs a custom domain (about $10–15/year plus DNS setup) | **onrender.com** for submission; a custom domain later if wanted for the portfolio |
+| D-H4 | Production data initialization | Guarded importer CLI run from the developer's workstation against Render's external connection string (IP allow-list), vs a Render one-off job or shell | **Workstation CLI**, with preflight review and a `pg_dump` first; the developer runs it or explicitly authorizes Claude for that single operation |
+| D-H5 | Password-reset email (release blocker) | **Brevo** free tier (300/day, SMTP, single verified sender address); **Postmark** (100/month free); **Resend** (free tier for new accounts uncertain since July 2026; usually needs a domain); or **`MAIL_TRANSPORT=disabled`**, where reset answers 503 and needs a recorded deferral | **Brevo SMTP**, after the developer checks its terms; otherwise an explicit deferral |
+| D-H6 | Trip sharing in production | Keep **off** (default) vs enable after the share-token access-log review and an explicit approval (the Specification 5 §10.6 gate) | **Off** for the academic release; sharing is documented as implemented and demonstrated locally |
+| D-H7 | Hashed-asset caching | Add the `/assets/*` immutable header (a small app change with tests) vs leave `max-age=0` | **Add** (no dependency) |
+| D-H8 | HSTS | Rely on Render if it sends HSTS (verify) vs add the header in production | **Verify first; add if missing** |
+| D-H9 | Map tiles (release prerequisite, ADR-004) and proxy hops | Tiles: **keep OpenStreetMap standard tiles** under the OSM Tile Usage Policy, appropriate only for low-volume, non-commercial use (attribution and Referer are already in place, the appearance is unchanged, and the policy should be re-read); **Stadia Maps** free non-commercial (200k credits/month, domain authentication); or **MapTiler** free non-commercial (limits reported inconsistently). Proxy hops: set from deployed evidence. | Tiles: **keep OSM standard** for the academic, low-traffic deployment with an explicit ADR-004 amendment, revisiting it for any wider use. Proxy hops: **evidence-based value** (likely 1, to be verified). |
+
+**Costs and maintenance (to document):**
+- **Running costs:** about $13–15/month for Render on D-H1 (A), plus a few dollars for the restore rehearsal; email and tiles $0 on free tiers within their limits; a domain is optional.
+- **Maintenance:**
+  - dependency and security updates;
+  - Render plan and price changes (Render repriced in 2026);
+  - checking point-in-time-recovery retention;
+  - free-tier limits of the email and tile providers;
+  - rotating `BETTER_AUTH_SECRET` if exposed;
+  - an explicit post-grading decision to keep, downgrade, or shut down.
+- **Limitations:**
+  - a single small instance (512 MB);
+  - the database at 256 MB RAM, ample for 1,692 rows;
+  - no CDN, and static assets served by the same service (ADR-008 trade-off);
+  - performance under 4× CPU throttling as documented in M07-T04.
+
+**Out of scope:** CDN or edge caching, autoscaling, multiple regions, a separate staging service (the restore rehearsal uses a temporary database), offline map tiles (FR-14 deferred), and enabling trip sharing without its gate.
 
 **Scope:**
 - Configure the approved deployment environment.
@@ -9531,6 +11356,13 @@ Under the current CI configuration (`continue-on-error: true`) the audit is info
 **Tracked follow-up (from M05-T01, accepted 2026-11-23):** propose an amendment to `specs/DEPLOYMENT_TESTING_RELEASE_SPEC.md` (Specification 7) adding the trip-sharing production release gate of Specification 5 v1.1 §10.6 — the review of share-token exposure in hosting and proxy access logs (alongside the existing reset-link access-log review), the sensitive-location classification prerequisite, and verification that `TRIP_SHARING_ENABLED` is off in production unless both blockers are resolved and the developer has approved enabling it. Specification 7 was deliberately not modified in M05-T01; the amendment requires its own approval.
 
 **Tracked follow-up (from M05-T03, 2026-11-23):** the sharing API is implemented, which is not approval to enable it. Before any production enablement, also: (1) verify `TRIP_SHARING_ENABLED` is off in the production environment; (2) review hosting and proxy access logs for `/shared/trips/<token>` and `/api/v1/shared/trips/<token>` paths (application code logs neither, verified by tests); (3) account for the flag semantics — switching sharing off hides links but does not revoke them, so every unrevoked link becomes usable again when it is switched on; decide whether enablement must be preceded by revoking existing links (for example, clearing every `share_token_hash`), which would need its own approval.
+
+**Carried forward from M07-T03 (recorded 2026-11-28 at developer direction; the developer referred to an earlier approval of iOS installation and compatibility deliverables that could not be located in the project records, so this placement is recorded from the 2026-11-28 direction):**
+- **Native installation on the deployed HTTPS origin:** confirm the browser's own installation path works with the application's manifest and service worker, with no application install control (Specification 6 OFF-INST-4):
+  - Chrome or Edge on desktop and Android;
+  - iOS Safari's Share → Add to Home Screen;
+  - record what was actually tested, and record anything not tested as unverified.
+- **Firefox, Safari, and iOS compatibility verification** (assigned to M07 on 2026-11-27; open in `docs/RELEASE_CHECKLIST.md`), including iOS Safari storage eviction for saved offline copies, a documented limitation since ADR-007.
 
 ### M07-T06: Finalize Documentation
 
@@ -9543,11 +11375,33 @@ Under the current CI configuration (`continue-on-error: true`) the audit is info
 - Record known limitations.
 - Document AI-assisted development and verification activities.
 
-### M07-T07: Prepare Final Demonstration
+**Carried forward from M07-T03 (recorded 2026-11-28 at developer direction; see the M07-T05 note on the earlier approval):**
+- **Installation documentation:** installation happens only through the browser (no in-app control). Give generic paths: the browser's install icon or menu, and iOS Safari's Share → Add to Home Screen. Installation never downloads landmarks, trips, maps, or account data, and its availability depends on the browser and device.
+- **Compatibility statement:** a browser and device matrix that marks only what was verified (Chromium automated; anything from M07-T05 manual checks) and lists Firefox, Safari, iOS, and screen readers as unverified unless they were actually tested.
+- **Accessibility statement:**
+  - automated evidence (axe-core in Chromium, keyboard and layout tests);
+  - the approved WCAG 2.2 SC 2.5.8 map-marker exception (Specification 2 §8);
+  - the outstanding physical screen-reader verification;
+  - **no claim of full WCAG conformance.**
 
-**Status:** Proposed
+### M07-T07: Final Submission Preparation
 
-**Scope:**
+**Status:** Proposed *(replaces "Prepare Final Demonstration" by developer direction 2026-11-27: the assignment requires submission of the completed project and supporting materials, not a live demonstration or presentation)*
+
+**Scope (2026-11-27):**
+- Verify complete application functionality (locally hosted or deployed, as M07-T05 establishes).
+- Verify every academic submission requirement (detailed course requirements to be provided during M07-T06).
+- Verify the required README sections and supporting documentation.
+- Verify the AI Engineering Analysis and Engineering Reflection.
+- Verify the required AI-interaction and completed-application screenshots.
+- Verify public repository completeness.
+- Verify the privacy and security of submission materials (no secrets, credentials, personal data, or sensitive coordinates).
+- Verify that the final repository URL is ready.
+- **Removed:** presentation preparation, rehearsal, and live-demonstration obligations.
+- FR-14 offline map-region downloads remain excluded and must not be implied as delivered.
+- **Carried forward from M07-T03 (recorded 2026-11-28 at developer direction; see the M07-T05 note on the earlier approval):** verify that submission materials and screenshots show no in-app install control (OFF-INST-4) and claim no installation, browser, or iOS support beyond what M07-T05 verified. They must not claim full WCAG conformance. Physical screen-reader verification (Specification 6 AC-29, AC-41; A2; connectivity-banner announcements) must be reported either with its recorded results or as unverified.
+
+*Superseded scope (preserved for the record):*
 - Define representative user workflows.
 - Ensure representative workflows cover the full confirmed demonstration scope: landmark discovery, authentication, favorites, ratings/reviews, trip planning, offline landmark/trip data, and offline map-region downloads (subject to the feasibility contingency in Milestone 06). *(Updated 2026-11-25: the contingency resolved as a deferral. Offline map-region downloads (FR-14) are excluded from the demonstration, and the demonstration must not imply they exist; offline landmark and owned-trip data (FR-13) remain in scope.)*
 - Prepare a repeatable demonstration scenario.
@@ -9557,7 +11411,7 @@ Under the current CI configuration (`continue-on-error: true`) the audit is info
 
 ### Milestone 07 Completion Criteria
 
-- [ ] Approved functionality is demonstrated.
+- [ ] Approved functionality is demonstrated. *(Interpreted from 2026-11-27, with M07-T07's change to Final Submission Preparation: demonstrated through verified functionality and the submitted screenshots and documentation, not a live demonstration.)*
 - [ ] Critical workflows pass verification.
 - [ ] High-priority defects are resolved or explicitly documented.
 - [ ] Setup and deployment instructions are reproducible.
@@ -9708,7 +11562,13 @@ If a conflict exists between this plan and another approved project document, fo
 
 ## 11. Current Project Status
 
-**Project Phase (updated 2026-11-27 at M06-T05 completion):** Implementation — **M00 through M05 complete**; **39 of 47 tasks complete (83.0%), 1 deferred (M06-T04), 7 remaining active tasks**; Milestone 06 — Offline Access: M06-T01, M06-T02, M06-T03, and M06-T05 Complete, M06-T04 Deferred; milestone closure pending remote CI (A3). Offline maps and offline changes are not implemented. Not production-ready.
+**Project Phase (updated 2026-11-27 at M07-T02 completion):** Implementation — **M00 through M06 complete (7 of 8 milestones)**; **41 of 47 tasks complete (87.2%), 1 deferred (M06-T04), 5 remaining active tasks** (M07-T03–M07-T07). Milestone 07 in progress: M07-T01 and M07-T02 Complete 2026-11-27; M07-T03 in visual-exploration preparation. Accepted baseline 4,721 unique tests and 4,723 executions. Not production-ready; the release blockers and remaining M07 obligations stay open.
+
+*Previously:* **Project Phase (updated 2026-11-27 at M07-T01 completion):** Implementation — **M00 through M06 complete (7 of 8 milestones)**; **40 of 47 tasks complete (85.1%), 1 deferred (M06-T04), 6 remaining active tasks** (M07-T02–M07-T07). Milestone 07 — Release Readiness in progress: M07-T01 Complete 2026-11-27; M07-T02 planning recorded, awaiting approval. Accepted baseline 4,701 unique tests and 4,703 executions. Not production-ready; the release blockers and M07 obligations remain open.
+
+*Previously:* **Project Phase (updated 2026-11-27 at Milestone 06 closure):** Implementation — **M00 through M06 complete (7 of 8 milestones)**; **39 of 47 tasks complete (83.0%), 1 deferred (M06-T04), 7 remaining active tasks**. Milestone 06 — Offline Access closed 2026-11-27: the installable shell-only PWA and explicitly saved offline landmark and owned-trip copies; offline maps (FR-14) deferred; no offline changes. Next: **Milestone 07 — Release Readiness**, not yet started. Not production-ready; the release blockers and M07 obligations remain open.
+
+*Previously:* **Project Phase (updated 2026-11-27 at M06-T05 completion):** Implementation — **M00 through M05 complete**; **39 of 47 tasks complete (83.0%), 1 deferred (M06-T04), 7 remaining active tasks**; Milestone 06 — Offline Access: M06-T01, M06-T02, M06-T03, and M06-T05 Complete, M06-T04 Deferred; milestone closure pending remote CI (A3). Offline maps and offline changes are not implemented. Not production-ready.
 
 *Previously:* **Project Phase (updated 2026-11-27 at M06-T03 closure):** Implementation — **M00 through M05 complete**; **38 of 47 tasks complete (80.9%), 1 deferred (M06-T04), 8 remaining active tasks**; Milestone 06 — Offline Access in progress: M06-T01 Complete (2026-11-25), M06-T02 Complete (2026-11-26), **M06-T03 Complete (2026-11-27)** — explicit offline landmark and owned-trip copies with account, lifecycle, sign-out, and recovery protections; M06-T04 Deferred; **M06-T05 milestone verification performed 2026-11-27, awaiting acceptance**. Offline maps and offline changes are not implemented. Not production-ready. All M06 work is uncommitted until the milestone-level Git checkpoint.
 
@@ -9718,7 +11578,42 @@ If a conflict exists between this plan and another approved project document, fo
 
 **Current Milestone:** M01 — Landmark Data Foundation is **Complete**. M02 — Landmark Discovery: all eight tasks (M02-T01 through M02-T08) are **Complete**; the milestone's own completion criteria (below M02-T08) have **not yet been formally reviewed and ticked** — in particular "Primary discovery workflows are usable on mobile devices" has only mobile-*width* layout evidence (M02-T01/M02-T02), not touch-device verification, and "Geographic discovery satisfies its specification" and the real-`PUBLIC`-data items depend on the unresolved classification policy. Milestone closure is a developer decision to be taken explicitly. M03 — User Accounts and Favorites is **formally CLOSED (2026-11-20)**: M03-T01 (design), M03-T02 (authentication backend), M03-T03 (authentication interface, Complete 2026-11-18 with all six increments accepted), and M03-T04 (authorization infrastructure, Complete 2026-11-20) Complete; M03-T05 (favorites data model and API, Complete 2026-11-20 with all five increments accepted) Complete; M03-T06 (favorites interface) Complete 2026-11-20 (Increments 1–5 and 6A–6E accepted; committed as `c34d161`, pushed, and verified by GitHub Actions run #24). All six M03 tasks are Complete, and the developer formally closed Milestone 03 on 2026-11-20 after a read-only closure review: all five completion criteria (below M03-T06) are ticked with evidence and no milestone blocker was found. **Milestone closure is not production release readiness** — the release blockers, accepted limitations, and deferred improvements listed with the M03 completion criteria are carried forward. M04 — Ratings and Reviews is **Complete (closure approved by the developer 2026-11-23)**: M04-T01 (design) Complete 2026-11-21; M04-T02 (reviews backend) Complete 2026-11-22; M04-T03 (reviews interface) Complete 2026-11-22; M04-T04 (protection and moderation verification) Complete 2026-11-23. All five M04 completion criteria are ticked with evidence (closure record, accepted limitations, release blockers, and deferred improvements with the M04 completion criteria). M04 is committed and CI-verified: M04-T02 through M04-T04 committed as `6006978` and pushed to `origin/main` 2026-11-23; GitHub Actions run #28 success (quality and regression jobs). M05 — Trip Planning is **Complete (closure approved by the developer 2026-11-24; 6 of 6 tasks)**: M05-T01 (design) Complete 2026-11-23 (Specification 5 v1.1 approved, ADR-014 accepted); M05-T02 (trip data model) Complete 2026-11-23 (`20261123000000_trips` applied to `landmarks_test` and `landmarks_dev`); M05-T03 (trip management API) Complete 2026-11-23; M05-T04 (trip planning interface) Complete 2026-11-24; M05-T05 (nearby landmark discovery) Complete 2026-11-24; M05-T06 (saved trips) Complete 2026-11-24. All five M05 completion criteria are ticked with evidence (with the M05 completion criteria). M05 is **committed, pushed, and CI-verified**: milestone commit `0d2e535` (CI run #30 failed; diagnosed and corrected), corrective commit `89ad0ef`, GitHub Actions run #31 success (2026-11-25; record after the M05 completion criteria). Milestone completion is not production release readiness. M06 — Offline Access: not started.
 
-**Current Task:** **Milestone 06 closure — In Progress, pending remote CI (A3).** **M06-T05 was completed 2026-11-27** (accepted current baseline: 4,694 unique tests and 4,696 executions; progress 39 of 47 tasks complete, M06-T04 Deferred). Staging, committing, and pushing the approved M06 changes was authorized 2026-11-27. Milestone 06 closes formally only after the remote CI run on the milestone commit succeeds and the developer accepts it. M07 is not begun.
+**Current Task:** **M07-T05 — Prepare Deployment: In Progress.**
+- **Increments 1 and 1b were accepted 2026-11-28.** The baseline is 4,819 unique tests and 4,821 executions, including Playwright 257 of 257.
+- **An intermediate M07 deployment checkpoint** (one commit on `main`, excluding `LandmarkSearch.tsx`, pushed, with remote CI checked) was authorized as an exception to the milestone cadence.
+- **Next:** the developer creates the accounts and sets up provisioning; Increment 2 needs its own authorization.
+- **M07-T05 and M07 are not complete**, and every hosted and release gate stays open.
+
+*Previously:* **Increment 1b was implemented and verified 2026-11-28 and awaits acceptance.**
+
+*Previously:* **Increment 1 (local preparation) was implemented and verified 2026-11-28 and awaits acceptance.**
+- All gates passed: 4,800 of 4,800 test executions, including Playwright 255 of 255 after the developer-authorized stop of the port-3000 development server.
+- The application-update path under the new `immutable` headers is supported by analysis; its deployed check is in Increment 2.
+- Before Increment 2, the developer decides on the commit and push checkpoint and on how registration is restricted (see the clarifications under M07-T05). Increment 2 (hosted evidence) needs the developer to create the accounts and to authorize production database access. Increment 3 (production import) needs its own authorization. No service is provisioned, no account is created, and no cost is incurred. All M07 work is uncommitted until the milestone push.
+
+*Previously:* **Current Task:** **M07-T05 — Prepare Deployment: planning.** **M07-T04 was completed 2026-11-28** (P1–P3 accepted, P4 skipped; baseline unchanged at 4,756 unique tests and 4,758 executions). Progress: **43 of 47 tasks complete (91.5%)**, 1 deferred (M06-T04), 3 active tasks remaining (M07-T05 to M07-T07). The M07-T05 plan is recorded under M07-T05: the **revised $0 plan (Render Free + Neon Free)** awaits developer decisions Z1–Z10 and approval of the proposed specification and ADR amendments. The earlier paid plan is superseded. No service is provisioned, no account is created, and no cost is incurred. All M07 work is uncommitted until the milestone push.
+
+*Previously:* **Current Task:** **M07-T04 — Perform Performance Review: planning.** **M07-T03 was completed 2026-11-28**: four increments accepted, the WCAG 2.2 SC 2.5.8 map-marker exception approved, the install affordance removed, and the closure obligations recorded. The accepted baseline is 4,756 unique tests and 4,758 executions. Progress: **42 of 47 tasks complete (89.4%)**, 1 deferred (M06-T04), 4 active tasks remaining (M07-T04 to M07-T07). The M07-T04 plan is recorded below M07-T04 and **awaits developer approval**; nothing of it is implemented. All M07 work is uncommitted until the milestone push.
+
+*Previously:* **Current Task:** **M07-T03 — Accessibility, Usability, and Visual Design Review: preparation.** The **trusted-source classification correction was completed and accepted 2026-11-27**: C1–C6, ADR-015, all 1,692 landmarks `PUBLIC`, and the classification release blocker **Pass**. The accepted baseline is 4,732 unique tests and 4,734 executions, and the one-time development-database authorization has ended. The developer will explore the populated application and set the visual direction; nothing of M07-T03 is implemented. Progress: 41 of 47 tasks complete (87.2%), 5 active tasks remaining.
+
+*Previously:* **Current Task:** **Trusted-source landmark classification — implemented, verified, and applied to `landmarks_dev` 2026-11-27; awaiting developer acceptance** (C1–C6 approved). All 1,692 approved-source landmarks are `PUBLIC`; a rollback export is stored outside the repository. The classification release blocker stays open until acceptance. M07-T03 is not begun. Verified totals: 4,732 unique tests and 4,734 executions.
+
+*Previously:* **Current Task:** **Trusted-source landmark classification — proposal recorded 2026-11-27, awaiting approval (decisions C1–C6); prerequisite to M07-T03.** No database access or change has been made. Below: the M07-T03 preparation status, unchanged.
+
+*Previously:* **Current Task:** **M07-T03 — Accessibility, Usability, and Visual Design Review: preparation (visual exploration).** **M07-T02 was completed 2026-11-27** (accepted baseline 4,721 unique tests and 4,723 executions; progress 41 of 47 tasks complete (87.2%), 7 of 8 milestones, 5 active tasks remaining). The developer will review the running application locally and capture screenshots before any visual direction or plan is chosen. Nothing is implemented; remote CI verification of the M07 changes is pending the milestone push.
+
+*Previously:* **Current Task:** **M07-T02 — Perform Security Review: In Progress.** Plan approved 2026-11-27 (S1–S4 Option A). SEC-1 (session tokens in response bodies) and SEC-2 (security headers) were corrected; the compatible dependency updates were applied (audit 16 → 7 findings, the remaining 7 accepted with rationale); CI actions were moved to Node.js 24 with corrected audit reporting (remote verification pending the milestone push). One M07-T01 test-helper defect was corrected. The task **awaits developer acceptance**. Verified totals: 4,721 unique tests and 4,723 executions (accepted baseline until then: 4,701 and 4,703). Approved scope adjustments for M07-T03 (visual design) and M07-T07 (Final Submission Preparation) are recorded, not begun.
+
+*Previously:* **Current Task:** **M07-T02 — Perform Security Review: planning.** **M07-T01 was completed 2026-11-27** (accepted baseline 4,701 unique tests and 4,703 executions; progress 40 of 47 tasks complete (85.1%), 7 of 8 milestones, 6 active tasks remaining). The M07-T02 security review plan is recorded 2026-11-27 and **awaits developer approval**. Nothing is implemented.
+
+*Previously:* **Current Task:** **M07-T01 — Perform Integration and Regression Testing: In Progress.** The plan was approved 2026-11-27 (D1, R1 Option A). Three cross-module journeys (J1, J2a, J2b) were implemented and verified 2026-11-27, and one Discover defect (D-1, a lost URL write) was corrected with regression coverage. The task **awaits developer acceptance**. Verified totals: 4,701 unique tests and 4,703 executions (accepted baseline until then: 4,694 and 4,696).
+
+*Previously:* **Current Task:** **M07-T01 — Perform Integration and Regression Testing: planning.** The implementation plan was recorded 2026-11-27 and **awaits developer approval** (decisions D1 and R1). Nothing is implemented; the baseline is unchanged (4,694 unique tests, 4,696 executions).
+
+*Previously:* **Current Task:** **None in progress.** **Milestone 06 — Offline Access was closed 2026-11-27** (milestone commit `b08acab` pushed to `origin/main`; CI run #32 successful, with exact remote test counts unverified; accepted local baseline 4,694 unique tests and 4,696 executions). Progress: 7 of 8 milestones; 39 of 47 tasks complete; M06-T04 Deferred; 7 active tasks remain. **Next: Milestone 07 — Release Readiness, not yet started.** Its first task in plan order is **M07-T01 — Perform Integration and Regression Testing**, which awaits authorization and planning under the task execution protocol (§8). The M06 closure record is uncommitted and is carried into the next milestone commit.
+
+*Previously:* **Current Task:** **Milestone 06 closure — In Progress, pending remote CI (A3).** **M06-T05 was completed 2026-11-27** (accepted current baseline: 4,694 unique tests and 4,696 executions; progress 39 of 47 tasks complete, M06-T04 Deferred). Staging, committing, and pushing the approved M06 changes was authorized 2026-11-27. Milestone 06 closes formally only after the remote CI run on the milestone commit succeeds and the developer accepts it. M07 is not begun.
 
 *Previously:* **Current Task:** **M06-T05 — Verify Offline Behavior: In Progress.** **M06-T03 was completed 2026-11-27** (3g accepted; baseline 4,693 unique tests and 4,695 executions; progress 38 of 47 tasks complete, M06-T04 Deferred). **M06-T05** milestone verification was **performed 2026-11-27 and awaits acceptance**. Current regression: backend 491 + 817, frontend 3,142, Playwright 246 of 246 (244 unique); every static and build gate is clean. One real-browser interruption check was added, the README accuracy was corrected, and the FR-14 release-checklist entry was recorded. No defect was found. Totals: 4,694 unique tests and 4,696 executions. Milestone 06 closure is proposed after the milestone commit and CI (A3). M07 is not begun; nothing is staged.
 

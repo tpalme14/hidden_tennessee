@@ -1,10 +1,9 @@
 /*
- * Marker icon (M02-T08 Increment 3): `Marker` + `DivIcon` replacing the
- * earlier `CircleMarker` (M02-T03). The outer `.icon` is the element Leaflet
- * itself makes focusable (tabindex="0", role="button") and is deliberately
- * larger (24px) than the visible 16px dot inside it, enlarging the hit/focus
- * target without changing the visual design. Leaflet sets the icon's
- * width/height/margins inline from the DivIcon's iconSize/iconAnchor.
+ * Marker icon (M02-T08 Increment 3; Modern Expedition badge M07-T03). The
+ * outer `.icon` is the element Leaflet itself makes focusable (tabindex="0",
+ * role="button"), 24px, filled by the visible badge (M07-T03 Increment 4:
+ * a 32px area made neighbouring markers overlap at statewide zooms). Leaflet
+ * sets width/height/margins inline from the DivIcon's iconSize/iconAnchor.
  */
 .icon {
   display: flex;
@@ -15,38 +14,53 @@
   border-radius: 50%;
 }
 
-/* The visible dot: same 16px diameter, #1f2937 1px outline, and 0.85 fill
- * opacity as the CircleMarker it replaces. The category fill color is set
- * inline by the renderer from the fixed category palette. */
+/* The visible badge: category colour (set inline from the fixed palette) with
+ * the category's white glyph — colour AND shape distinguish categories. */
 .dot {
-  display: block;
-  width: 16px;
-  height: 16px;
-  border: 1px solid #1f2937;
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border: 2px solid var(--ht-parchment-50);
   border-radius: 50%;
-  opacity: 0.85;
+  color: var(--ht-white);
+  box-shadow: 0 1px 3px rgb(20 43 34 / 45%);
   box-sizing: border-box;
 }
 
-/* Keyboard focus indicator: the global `:focus-visible` outline (3px #1a5fb4)
- * plus a white halo via box-shadow so the ring stays visible on dark or busy
- * tiles. Leaflet's `preventOutline` suppresses inline outline-style after a
- * mouse click; the box-shadow ring is unaffected by that, and the outline
- * remains for Windows High Contrast mode, which drops box-shadow. */
+.dot svg {
+  width: 14px;
+  height: 14px;
+}
+
+/* Keyboard focus indicator: a burnt-orange ring with a parchment halo so it
+ * stays visible on dark or busy tiles. Leaflet's `preventOutline` suppresses
+ * inline outline-style after a mouse click; the box-shadow ring is unaffected
+ * by that, and the outline remains for Windows High Contrast mode, which drops
+ * box-shadow. */
 .icon:focus-visible {
-  outline: 3px solid #1a5fb4;
+  outline: 3px solid var(--ht-color-focus);
   outline-offset: 2px;
   box-shadow:
-    0 0 0 2px #fff,
-    0 0 0 5px #1a5fb4;
+    0 0 0 2px var(--ht-parchment-50),
+    0 0 0 5px var(--ht-color-focus);
 }
 
 /* The popup content wrapper is focused programmatically when a popup opens
- * (tabindex="-1"). It keeps the global `:focus-visible` ring so a keyboard
- * user can see where focus landed; a small inset keeps the ring inside the
- * popup's rounded box. */
+ * (tabindex="-1"). It keeps a visible ring so a keyboard user can see where
+ * focus landed; a small inset keeps the ring inside the popup's box. */
 .popupContent:focus-visible {
-  outline: 3px solid #1a5fb4;
+  outline: 3px solid var(--ht-color-focus);
   outline-offset: -3px;
   border-radius: 4px;
+}
+
+.popupContent {
+  font-family: var(--ht-font-body);
+}
+
+.popupContent strong {
+  font-family: var(--ht-font-heading);
+  font-size: 1.05rem;
+  color: var(--ht-forest-800);
 }

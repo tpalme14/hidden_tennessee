@@ -55,9 +55,17 @@ export default defineConfig({
     // process listening after the test run ends (confirmed during local
     // verification).
     command: "node backend/dist/server.js",
-    url: "http://localhost:3000/health",
+    // M07-T04 P1 (decision P-D2, 2026-11-28): never reuse a server Playwright
+    // did not start. A locally running development server (for example one
+    // reading landmarks_dev) was once silently reused. With `port` (not `url`)
+    // Playwright detects a busy port by a TCP connection attempt only — it
+    // sends no HTTP request to whatever is listening — and then fails before
+    // any test runs. Readiness of its own server is likewise "port accepting
+    // connections"; the database is still reached only through the explicit
+    // `landmarks_test` environment below.
+    port: 3000,
     timeout: 30_000,
-    reuseExistingServer: !process.env.CI,
+    reuseExistingServer: false,
     // Explicit env for the spawned process — never inherits whatever
     // DATABASE_URL happens to be set in the parent shell (e.g. a
     // development value from a sourced .env). Playwright tears this
@@ -86,6 +94,13 @@ export default defineConfig({
       // is covered by backend integration, frontend unit, and intercepted
       // browser tests; there is no second server.
       TRIP_SHARING_ENABLED: "true",
+      // M07-T05 Increment 1b — TEST-ONLY: registration is OFF by default when
+      // NODE_ENV=production (backend/src/config/registration.ts). The journeys
+      // register synthetic accounts, so this server opts in explicitly. Not an
+      // approval to open production registration. The closed state is covered
+      // by backend integration tests (direct API) and frontend tests, plus an
+      // intercepted browser test (e2e/registration-closed.spec.ts).
+      REGISTRATION_ENABLED: "true",
     },
   },
 });

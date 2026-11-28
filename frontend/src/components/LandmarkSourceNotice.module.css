@@ -1,0 +1,60 @@
+/* Field-guide notices (M07-T03 Increment 2; docs/design/landmark-profile.png). */
+
+.notice {
+  display: grid;
+  gap: var(--ht-space-3);
+}
+
+.callout {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  column-gap: var(--ht-space-3);
+  align-items: start;
+}
+
+.callout p {
+  margin: 0;
+}
+
+.title {
+  font-family: var(--ht-font-heading);
+  font-size: var(--ht-text-lg);
+  font-weight: 650;
+  color: var(--ht-forest-800);
+  margin-bottom: var(--ht-space-1) !important;
+}
+
+:global(.ht-notice-caution) .title {
+  color: var(--ht-orange-700);
+}
+
+.calloutIcon {
+  color: var(--ht-orange-700);
+  margin-top: 2px;
+}
+
+.guidanceIcon {
+  color: var(--ht-forest-700);
+  margin-top: 2px;
+}
+
+.points {
+  margin: 0;
+  padding-left: 1.1rem;
+  display: grid;
+  gap: var(--ht-space-1);
+}
+
+.attribution {
+  display: flex;
+  align-items: center;
+  gap: var(--ht-space-2);
+  margin: 0;
+  color: var(--ht-color-text-muted);
+  font-size: var(--ht-text-sm);
+}
+
+.attributionIcon {
+  flex: none;
+  color: var(--ht-forest-700);
+}

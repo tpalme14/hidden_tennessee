@@ -3,6 +3,7 @@ import { Link, useLocation, useNavigate, useSearchParams } from "react-router";
 import { ApiError, UPDATE_IN_PROGRESS } from "../api/client";
 import { createTrip, type OwnerTrip, type TripListItem } from "../api/trips";
 import { useAuth } from "../auth/session";
+import { Icon } from "../components/Icon";
 import { CreateTripForm } from "../trips/CreateTripForm";
 import { MessageText } from "../trips/MessageText";
 import { name as namePart, type MessagePart } from "../trips/messageParts";
@@ -383,6 +384,7 @@ export function MyTripsPage() {
       <h2 id={HEADING_ID} ref={headingRef} tabIndex={-1} className={styles.heading}>
         My Trips
       </h2>
+      <p className={styles.lede}>Plan and organize your Tennessee adventures.</p>
       <p role="status" className={styles.status}>
         {statusParts.length > 0 ? (
           <span key={statusKey}>
@@ -449,7 +451,7 @@ export function MyTripsPage() {
         <h3 id={LIST_HEADING_ID} className={styles.listHeading}>
           Your trips
         </h3>
-        <ul className={styles.list} aria-labelledby={LIST_HEADING_ID}>
+        <ul role="list" className={styles.list} aria-labelledby={LIST_HEADING_ID}>
           {state.trips.map(renderTrip)}
         </ul>
         {state.page > 1 || state.hasMore ? (
@@ -483,16 +485,26 @@ export function MyTripsPage() {
 
   function renderTrip(trip: TripListItem) {
     return (
+      // M07-T03 Increment 3: a card per trip (docs/design/trip-planning.png),
+      // without a map preview (D3); the same facts and the single link.
       <li key={trip.id} className={styles.trip}>
-        <Link to={tripPath(trip.id)} className={styles.name}>
-          <bdi>{trip.name}</bdi>
-        </Link>
-        <span className={styles.meta}>{stopCountText(trip.stop_count)}</span>
-        <span className={styles.meta}>
-          Updated{" "}
-          <time dateTime={trip.updated_at}>{dateFormat.format(new Date(trip.updated_at))}</time>
+        <span className={styles.tile} aria-hidden="true">
+          <Icon name="trips" size={28} />
         </span>
-        {trip.is_shared ? <span className={styles.shared}>Shared</span> : null}
+        <span className={styles.body}>
+          <Link to={tripPath(trip.id)} className={styles.name}>
+            <bdi>{trip.name}</bdi>
+          </Link>
+          <span className={styles.facts}>
+            <span className={styles.count}>{stopCountText(trip.stop_count)}</span>
+            <span className={styles.meta}>
+              Updated{" "}
+              <time dateTime={trip.updated_at}>{dateFormat.format(new Date(trip.updated_at))}</time>
+            </span>
+            {trip.is_shared ? <span className={styles.shared}>Shared</span> : null}
+          </span>
+        </span>
+        <Icon name="chevronRight" size={22} className={styles.chevron} />
       </li>
     );
   }

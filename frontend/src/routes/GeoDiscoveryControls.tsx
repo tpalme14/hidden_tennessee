@@ -1,4 +1,6 @@
+import { Icon } from "../components/Icon";
 import { ALLOWED_RADII_MILES, milesToKm, type AllowedRadiusMiles } from "../map/geo";
+import styles from "./GeoDiscoveryControls.module.css";
 import type { GeographicDiscoveryControls } from "./useGeographicDiscovery";
 
 export interface GeoDiscoveryControlsProps {
@@ -13,6 +15,10 @@ export interface GeoDiscoveryControlsProps {
  * while in `near` mode, the allowed-radius selector and an exit-proximity
  * action. Rendered outside `<LandmarkMap>`'s Leaflet tree, consistent with
  * how this page already keeps status/control UI out of the map itself.
+ *
+ * M07-T03 Increment 2: on wide screens the controls float over the map
+ * (docs/design/discover.png) — positioned by CSS only; the DOM order and
+ * semantics are unchanged, and on narrow screens they sit below the map.
  */
 export function GeoDiscoveryControls({ controls }: GeoDiscoveryControlsProps) {
   const {
@@ -33,27 +39,40 @@ export function GeoDiscoveryControls({ controls }: GeoDiscoveryControlsProps) {
     // and its name would not be exposed reliably (axe `aria-prohibited-attr`,
     // found by the M02-T08 Increment 5b scans). An explicit group role keeps
     // the same accessible name, now actually conveyed to assistive technology.
-    <div role="group" aria-label="Geographic discovery controls">
+    <div role="group" aria-label="Geographic discovery controls" className={styles.group}>
       {effectiveGeo.mode === "bbox" && hasPendingAreaChange ? (
-        <p role="status">
+        <p role="status" className={styles.areaPrompt}>
           The map has moved.{" "}
-          <button type="button" onClick={onSearchThisArea}>
+          <button type="button" onClick={onSearchThisArea} className={styles.searchArea}>
             Search this area
           </button>
         </p>
       ) : null}
 
-      <button type="button" onClick={onFindNearMapCenter}>
-        Find near map center
-      </button>
-      <button type="button" onClick={onNearMe} disabled={geolocationPending}>
-        {geolocationPending ? "Finding your location…" : "Near me"}
-      </button>
+      <div className={styles.actions}>
+        <button type="button" onClick={onFindNearMapCenter} className={styles.floating}>
+          <Icon name="search" size={18} />
+          Find near map center
+        </button>
+        <button
+          type="button"
+          onClick={onNearMe}
+          disabled={geolocationPending}
+          className={styles.floating}
+        >
+          <Icon name="pin" size={18} />
+          {geolocationPending ? "Finding your location…" : "Near me"}
+        </button>
+      </div>
 
-      {geolocationError ? <p role="alert">{geolocationError}</p> : null}
+      {geolocationError ? (
+        <p role="alert" className={styles.error}>
+          {geolocationError}
+        </p>
+      ) : null}
 
       {effectiveGeo.mode === "near" ? (
-        <div>
+        <div className={styles.nearPanel}>
           <p role="status">
             Showing landmarks within {effectiveGeo.radius} miles (
             {milesToKm(effectiveGeo.radius).toFixed(1)} km) of{" "}

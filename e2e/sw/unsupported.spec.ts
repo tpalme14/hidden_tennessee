@@ -27,9 +27,7 @@ test("without the service-worker API the application skips registration and work
   });
 
   await page.goto("/sign-in");
-  await expect(
-    page.getByRole("heading", { name: "Tennessee Natural Landmarks Explorer" }),
-  ).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Hidden Tennessee", level: 1 })).toBeVisible();
   expect(await page.evaluate(() => "serviceWorker" in navigator)).toBe(false);
 
   await page.getByRole("link", { name: "Create an account" }).click();

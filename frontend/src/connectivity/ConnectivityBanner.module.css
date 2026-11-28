@@ -7,9 +7,9 @@
   align-items: center;
   gap: 0.5rem 1rem;
   padding: 0.75rem 1rem;
-  border-bottom: 1px solid #ddd;
-  background: #f4f4f4;
-  color: #111;
+  border-bottom: 1px solid var(--ht-color-border);
+  background: var(--ht-color-surface-sunken);
+  color: var(--ht-color-text);
 }
 
 .message {

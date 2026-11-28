@@ -21,6 +21,8 @@ const APPROVED_SHELL_ENTRY = [
   /^\/assets\/workbox-window\.prod\.es5-[\w-]+\.js$/,
   /^\/icons\/(?:icon\.svg|icon-192\.png|icon-512\.png|icon-maskable-512\.png|apple-touch-icon\.png)$/,
   /^\/manifest\.webmanifest$/,
+  // M07-T03 (D1): exactly the three Latin subsets of the bundled fonts.
+  /^\/assets\/(?:fraunces-latin-wght-(?:normal|italic)|inter-latin-wght-normal)-[\w-]+\.woff2$/,
 ];
 
 async function installAndControl(page: Page) {

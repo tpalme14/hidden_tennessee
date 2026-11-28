@@ -1,0 +1,195 @@
+/* Field-guide landmark profile (M07-T03 Increment 2; docs/design/landmark-profile.png). */
+
+.page {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ht-space-4);
+}
+
+.back {
+  margin: 0;
+}
+
+.back button {
+  padding-left: var(--ht-space-1);
+  font-weight: 550;
+}
+
+.header {
+  display: flex;
+  align-items: center;
+  gap: var(--ht-space-4);
+}
+
+.headerText {
+  min-width: 0;
+}
+
+.header h2 {
+  margin-bottom: var(--ht-space-1);
+}
+
+/* Category in spaced capitals with an orange rule (decorative ::after). */
+.category {
+  display: flex;
+  align-items: center;
+  gap: var(--ht-space-4);
+  margin: 0;
+  font-size: var(--ht-text-sm);
+  font-weight: 650;
+  letter-spacing: 0.28em;
+  text-transform: uppercase;
+  color: var(--ht-forest-700);
+}
+
+.category::after {
+  content: "";
+  inline-size: 4rem;
+  block-size: 2px;
+  background: var(--ht-orange-600);
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: var(--ht-space-3);
+}
+
+.actions > * {
+  margin: 0 !important;
+}
+
+/* An opened trip picker takes the full row. */
+.actions > :has([role="region"]) {
+  flex-basis: 100%;
+}
+
+.columns {
+  display: grid;
+  gap: var(--ht-space-5);
+}
+
+.guide,
+.location {
+  display: grid;
+  align-content: start;
+  gap: var(--ht-space-4);
+  min-width: 0;
+}
+
+.details {
+  display: grid;
+  gap: var(--ht-space-2);
+  margin: 0;
+  padding: var(--ht-space-3) var(--ht-space-4);
+  background: var(--ht-color-surface);
+  border: 1px solid var(--ht-color-border);
+  border-radius: var(--ht-radius-md);
+}
+
+.details > div {
+  display: grid;
+  grid-template-columns: minmax(8rem, auto) minmax(0, 1fr);
+  gap: var(--ht-space-3);
+}
+
+.details dt {
+  font-weight: 650;
+  color: var(--ht-forest-800);
+  font-size: var(--ht-text-sm);
+}
+
+.details dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+/* The source-page link stands alone in its cell: a ≥ 24px target (SC 2.5.8). */
+.details dd a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 1.5rem;
+}
+
+.mapCard {
+  padding: var(--ht-space-2);
+  background: var(--ht-color-surface);
+  border: 1px solid var(--ht-color-border-strong);
+  border-radius: var(--ht-radius-lg);
+  box-shadow: var(--ht-shadow-md);
+}
+
+.mapCard :global(.leaflet-container) {
+  height: clamp(16rem, 40vh, 26rem);
+  border-radius: var(--ht-radius-md);
+}
+
+.coordinates {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--ht-space-2) var(--ht-space-4);
+  padding: var(--ht-space-3) var(--ht-space-4);
+  background: var(--ht-parchment-200);
+  border: 1px solid var(--ht-color-border);
+  border-radius: var(--ht-radius-md);
+}
+
+.coordinatesIcon {
+  color: var(--ht-forest-700);
+}
+
+.coordinatesLabel {
+  font-family: var(--ht-font-heading);
+  font-size: var(--ht-text-lg);
+  font-weight: 650;
+  color: var(--ht-forest-800);
+}
+
+.coordinatesValue {
+  padding: var(--ht-space-1) var(--ht-space-3);
+  background: var(--ht-white);
+  border: 1px solid var(--ht-color-border-strong);
+  border-radius: var(--ht-radius-sm);
+  font-family: var(--ht-font-mono);
+  font-size: var(--ht-text-sm);
+  overflow-wrap: anywhere;
+}
+
+.divider {
+  display: flex;
+  align-items: center;
+  gap: var(--ht-space-3);
+  color: var(--ht-forest-700);
+}
+
+.divider::before,
+.divider::after {
+  content: "";
+  flex: 1;
+  block-size: 1px;
+  background: var(--ht-color-border-strong);
+}
+
+@media (min-width: 56rem) {
+  .columns {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.05fr);
+    align-items: start;
+  }
+}
+
+@media (max-width: 30rem) {
+  .header {
+    align-items: flex-start;
+  }
+
+  .header > span[data-category] {
+    inline-size: 3.25rem;
+    block-size: 3.25rem;
+  }
+
+  .category {
+    letter-spacing: 0.16em;
+  }
+}

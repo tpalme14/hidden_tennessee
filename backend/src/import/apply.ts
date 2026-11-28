@@ -1,4 +1,5 @@
-import type { PrismaClient } from "@prisma/client";
+import type { LandmarkSourceFile, PrismaClient } from "@prisma/client";
+import { APPROVED_SOURCE_FILES, initialSensitivityFor } from "./approved-sources.js";
 import { ConcurrentImportError, MissingApprovalError, StalePreviewError } from "./errors.js";
 import { parseDataset } from "./parse-dataset.js";
 import { computePreflightDiff, type ApprovalCategory } from "./preflight.js";
@@ -30,6 +31,9 @@ export async function applyImport(
   coordinatesDir: string,
   preview: PreviewArtifact,
   approvals: Set<ApprovalCategory>,
+  // The approved-source configuration (ADR-015). A parameter only so tests can
+  // exercise an unapproved source; production callers use the default.
+  approvedSources: ReadonlySet<LandmarkSourceFile> = APPROVED_SOURCE_FILES,
 ): Promise<ApplyResult> {
   return prisma.$transaction(
     async (tx) => {
@@ -67,7 +71,10 @@ export async function applyImport(
             sourceDescription: candidate.sourceDescription,
             sourceAccessLabel: candidate.sourceAccessLabel,
             sourceUrl: candidate.sourceUrl,
-            // isActive defaults to true, sensitivityStatus defaults to UNREVIEWED — neither is set explicitly here.
+            // isActive defaults to true. Trusted-source policy (ADR-015, decision C4):
+            // a NEW record from an approved source is PUBLIC; any other new record
+            // keeps the conservative UNREVIEWED. Inserts only — see below.
+            sensitivityStatus: initialSensitivityFor(candidate.sourceFile, approvedSources),
           },
         });
       }

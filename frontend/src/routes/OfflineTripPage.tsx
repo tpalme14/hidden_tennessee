@@ -82,7 +82,7 @@ export function OfflineTripPage() {
         {record.stops.length === 0 ? (
           <p>This trip has no stops.</p>
         ) : (
-          <ol className={styles.stops} aria-label="Stops">
+          <ol role="list" className={styles.stops} aria-label="Stops">
             {record.stops.map((stop) =>
               stop.is_available ? (
                 <li key={stop.stop_id}>

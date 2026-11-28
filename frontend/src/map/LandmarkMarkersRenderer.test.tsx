@@ -5,6 +5,7 @@ import { MemoryRouter, Route, Routes, useLocation } from "react-router";
 import type { MarkerProps, PopupProps } from "react-leaflet";
 import type { ReactElement } from "react";
 import { describe, expect, it, vi } from "vitest";
+import { CATEGORY_GLYPHS } from "../components/categoryGlyphs";
 import { categoryColor } from "./categoryMarkerStyle";
 import type { LandmarkMarker } from "./useMapMarkers";
 
@@ -58,12 +59,16 @@ describe("LandmarkMarkersRenderer", () => {
     expect(rendered[1]).toHaveAttribute("data-position", JSON.stringify([35.2, -85.2]));
   });
 
-  it("uses a DivIcon with a 24px focus/hit area, centre anchor, and a category-coloured 16px dot built only from the fixed palette", () => {
+  it("uses a DivIcon with a 24px focus/hit area, centre anchor, and a category-coloured badge with the category's glyph, built only from fixed constants", () => {
     renderWithRouter(<LandmarkMarkersRenderer markers={markers} />);
 
     const [falls, peak] = screen.getAllByTestId("marker");
     expect(falls).toHaveAttribute("data-icon-size", JSON.stringify([24, 24]));
     expect(falls).toHaveAttribute("data-icon-anchor", JSON.stringify([12, 12]));
+    // M07-T03: each category's own glyph (shape), not colour alone.
+    expect(falls!.getAttribute("data-icon-html")).toContain(CATEGORY_GLYPHS.falls![0]);
+    expect(peak!.getAttribute("data-icon-html")).toContain(CATEGORY_GLYPHS.peak![0]);
+    expect(peak!.getAttribute("data-icon-html")).not.toContain(CATEGORY_GLYPHS.falls![0]);
     expect(falls!.getAttribute("data-icon-class")).toBeTruthy();
     expect(falls!.getAttribute("data-icon-html")).toContain(
       `background-color:${categoryColor("falls")}`,

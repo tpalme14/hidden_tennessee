@@ -135,6 +135,67 @@ describe("LandmarkProfilePage", () => {
     expect(map).toHaveAttribute("data-lng", "-84.1");
   });
 
+  // Trusted-source classification (ADR-015, 2026-11-27): attribution and visitor guidance.
+  it("credits Tennessee Landforms and gives the visitor guidance, with the source's private-property notice", () => {
+    vi.mocked(useLandmarkProfile).mockReturnValue([
+      { kind: "full", profile: FULL_PROFILE },
+      vi.fn(),
+    ]);
+
+    renderPage();
+
+    const notice = screen.getByRole("region", { name: "Location source and access" });
+    expect(notice).toHaveTextContent(
+      "Location data: Tennessee Landforms, compiled by Tom Dunigan.",
+    );
+    const source = screen.getByRole("link", { name: "Tennessee Landforms" });
+    expect(source).toHaveAttribute("href", "https://tnlandforms.us/landforms/");
+    expect(source).toHaveAttribute("rel", "noreferrer noopener");
+    expect(notice).toHaveTextContent(/Coordinates may be approximate/);
+    expect(notice).toHaveTextContent(/difficult or unsafe to reach/);
+    expect(notice).toHaveTextContent(
+      /get the landowner's permission before entering private property/,
+    );
+    expect(notice).toHaveTextContent(/The source lists this location as private property/);
+    expect(notice).not.toHaveTextContent(/marks this location as uncertain/);
+  });
+
+  it("adds the uncertain-location notice for a source name with '?', and no private notice without the label", () => {
+    vi.mocked(useLandmarkProfile).mockReturnValue([
+      {
+        kind: "full",
+        profile: {
+          ...FULL_PROFILE,
+          display_name: "Laurel Fork Arch? 6x2",
+          source_access_label: "cnf",
+        },
+      },
+      vi.fn(),
+    ]);
+
+    renderPage();
+
+    const notice = screen.getByRole("region", { name: "Location source and access" });
+    expect(notice).toHaveTextContent(/The source marks this location as uncertain/);
+    expect(notice).not.toHaveTextContent(/The source lists this location as private property/);
+  });
+
+  it("shows no attribution or location guidance on the minimal (redacted) profile", () => {
+    vi.mocked(useLandmarkProfile).mockReturnValue([
+      {
+        kind: "minimal",
+        profile: { id: "a", display_name: "Hidden Arch", category: "arch", redacted: true },
+      },
+      vi.fn(),
+    ]);
+
+    renderPage();
+
+    expect(screen.getByRole("heading", { name: "Hidden Arch" })).toBeInTheDocument();
+    expect(screen.queryByRole("region", { name: "Location source and access" })).toBeNull();
+    expect(screen.queryByRole("link", { name: "Tennessee Landforms" })).toBeNull();
+  });
+
   it("omits optional fields that are null, without showing placeholder text", () => {
     vi.mocked(useLandmarkProfile).mockReturnValue([
       {

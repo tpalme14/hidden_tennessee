@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { Link, useParams } from "react-router";
 import { parseSafeHttpUrl } from "../api/landmarkProfileValidation";
 import { useAccountSecurity } from "../auth/accountSecurity";
+import { LandmarkSourceNotice } from "../components/LandmarkSourceNotice";
 import { categoryLabel } from "../map/categoryMarkerStyle";
 import { OfflineCopyControl } from "../offline/OfflineCopyControl";
 import {
@@ -85,6 +86,10 @@ export function OfflineLandmarkPage() {
             </a>
           </p>
         ) : null}
+        <LandmarkSourceNotice
+          displayName={record.display_name}
+          accessLabel={record.source_access_label}
+        />
       </>
     );
   }

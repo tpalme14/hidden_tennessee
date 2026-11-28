@@ -40,7 +40,23 @@ async function signIn(email: string) {
     .send({ email, password: PASSWORD });
   expect(response.status).toBe(200);
   const [cookie] = sessionTokenCookies(response);
-  return { cookie: cookie!.split(";")[0]!, token: response.body.token as string };
+  const pair = cookie!.split(";")[0]!;
+  // M07-T02 SEC-1: the token is no longer in the body; read it from the
+  // HttpOnly cookie (`<token>.<signature>`), its only carrier.
+  expect(response.body).not.toHaveProperty("token");
+  return { cookie: pair, token: decodeURIComponent(pair.split("=")[1]!).split(".")[0]! };
+}
+
+/** The stored session row's ID for a token (the body exposes the ID, never the token). */
+async function sessionIdFor(token: string) {
+  return (await prisma.session.findUnique({ where: { token } }))?.id;
+}
+
+/** A get-session body identifies the expected session by ID and carries no token. */
+async function expectSessionBodyFor(response: Response, token: string) {
+  expect(response.body.session).not.toHaveProperty("token");
+  expect(response.text).not.toContain(token);
+  expect(response.body.session.id).toBe(await sessionIdFor(token));
 }
 
 function getSession(cookie: string) {
@@ -84,7 +100,7 @@ describe("session policy (integration, M03-T02 Increment 3)", () => {
     const response = await getSession(cookie);
 
     expect(response.status).toBe(200);
-    expect(response.body.session.token).toBe(token);
+    await expectSessionBodyFor(response, token);
     expect(new Date(response.body.session.expiresAt).getTime()).toBe(originalExpiry.getTime());
     expect(sessionTokenCookies(response)).toEqual([]);
     expect((await storedExpiry(token))!.getTime()).toBe(originalExpiry.getTime());
@@ -99,7 +115,7 @@ describe("session policy (integration, M03-T02 Increment 3)", () => {
     const first = await getSession(cookie);
 
     expect(first.status).toBe(200);
-    expect(first.body.session.token).toBe(token);
+    await expectSessionBodyFor(first, token);
     const firstExpiry = new Date(first.body.session.expiresAt).getTime();
     expect(Math.abs(firstExpiry - (Date.now() + THIRTY_DAYS))).toBeLessThan(5_000);
     expect(firstExpiry).toBeGreaterThan(originalExpiry.getTime());
@@ -165,7 +181,7 @@ describe("session policy (integration, M03-T02 Increment 3)", () => {
     expect(await storedExpiry(deviceB.token)).not.toBeNull();
     expect((await getSession(deviceA.cookie)).body).toBeNull();
     const stillSignedIn = await getSession(deviceB.cookie);
-    expect(stillSignedIn.body.session.token).toBe(deviceB.token);
+    await expectSessionBodyFor(stillSignedIn, deviceB.token);
     expect(await prisma.user.count()).toBe(1);
     expect(await prisma.account.count()).toBe(1);
   });

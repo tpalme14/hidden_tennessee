@@ -158,6 +158,37 @@ describe("OfflineLandmarkPage", () => {
     ).toHaveAttribute("href", `/landmarks/${LM}`);
   });
 
+  // Trusted-source classification (ADR-015, 2026-11-27): the saved copy carries the same
+  // attribution and guidance, from the fields the snapshot already stores (no new fields).
+  it("credits the source and shows the private-property and uncertain-location notices from the saved fields", async () => {
+    const base = availableLandmark();
+    if (base.status !== "ok" || base.record.status !== "available") {
+      throw new Error("fixture must be a readable, available entry");
+    }
+    const entry: typeof base = {
+      ...base,
+      record: { ...base.record, display_name: "Saved Falls?", source_access_label: "private" },
+    };
+    const holder = fakeAccount();
+    holder.snapshots.getLandmark = vi.fn(() => {
+      holder.view.apply({ landmarks: [[LM, entry]] });
+      return Promise.resolve({ kind: "ok" as const, entry });
+    });
+    render(renderWithAccount(<OfflineLandmarkPage />, holder.value, route));
+    expect(await screen.findByRole("heading", { name: "Saved Falls?" })).toBeVisible();
+    const notice = screen.getByRole("region", { name: "Location source and access" });
+    expect(notice).toHaveTextContent(/The source lists this location as private property/);
+    expect(notice).toHaveTextContent(/The source marks this location as uncertain/);
+    expect(notice).toHaveTextContent(
+      /get the landowner's permission before entering private property/,
+    );
+    expect(screen.getByRole("link", { name: "Tennessee Landforms" })).toHaveAttribute(
+      "href",
+      "https://tnlandforms.us/landforms/",
+    );
+    expect(screen.getByText(COORDINATE_DISCLAIMER)).toBeVisible();
+  });
+
   it("Remove on the saved-copy page keeps the control mounted, so its result is announced", async () => {
     const user = userEvent.setup();
     const holder = fakeAccount();

@@ -18,14 +18,29 @@ work is performed; `docs/DECISIONS.md` records *why* architectural choices were 
 
 ## Unresolved cross-specification dependencies
 
-- **Sensitive-location classification policy** (Specs 1–7): the *mechanics* of enforcing
+- **Sensitive-location classification policy — ADOPTED 2026-11-27 (ADR-015; developer decisions
+  C1–C6); implemented, verified, and accepted 2026-11-27 — release-checklist criterion Pass.**
+  - **Policy:** classification is source-based. `PUBLIC` = intentionally published by an
+    explicitly approved source unless a specific restriction is known; `UNREVIEWED` = new or
+    unapproved sources (default); `SENSITIVE` = identified reason to restrict, never overwritten.
+    The approved source is Tennessee Landforms.
+  - **Governing text:** Spec 7 §10.4.3 (amendment), Spec 2 §9.5 (amendment), Spec 6 §12.13
+    OFF-GATE-1 (policy statement), and Spec 1 §5 (importer insert rule). The "remain unresolved
+    and release-blocking" phrases in the table above and in Specs 2–6 refer to this policy and
+    are governed by those amendments. The redaction mechanics are unchanged.
+  - **Release gate:** the release-checklist criterion becomes Pass only after the implementation
+    and the dataset classification are verified and the developer accepts them.
+- *History (superseded 2026-11-27):* **Sensitive-location classification policy** (Specs 1–7): the *mechanics* of enforcing
   sensitive/inactive-landmark redaction are approved and specified consistently across every
   document. The actual classification criteria and an initial review of the dataset against
   them are **not** approved and remain release-blocking per Spec 7 §7/§9/§10.4.3. Approving
   the redaction mechanics is not the same as approving a classification policy — no specific
   landmark has been classified sensitive or confirmed safe to disclose.
-- **Persistent offline distribution** (Spec 6 §9.8; v1.1 clarification §12.13, approved 2026-11-25,
-  developer decision D9 of 2026-11-25): before production release, the sensitive-location
+- **Persistent offline distribution** — *addressed 2026-11-27 by the OFF-GATE-1 policy statement in
+  Spec 6 §12.13 (decision C5): `PUBLIC` coordinates may be kept only in explicitly saved,
+  account-scoped snapshots under the existing retention, refresh, and invalidation rules, and may
+  be outdated while disconnected.* Original record (Spec 6 §9.8; v1.1 clarification §12.13,
+  approved 2026-11-25, developer decision D9 of 2026-11-25): before production release, the sensitive-location
   classification policy must also explicitly decide whether, and under what retention and
   revocation expectations, `PUBLIC` coordinates may be persisted on user devices in offline
   snapshots. A `PUBLIC` classification by itself does not resolve this. Verification continues

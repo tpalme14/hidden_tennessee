@@ -65,6 +65,6 @@ describe("App routing and layout", () => {
     expect(
       await screen.findByRole("link", { name: "Sign in to see your favorites" }),
     ).toHaveAttribute("href", "/sign-in?returnTo=%2Ffavorites");
-    expect(screen.queryByRole("link", { name: "My Favorites" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: "Favorites" })).not.toBeInTheDocument();
   });
 });

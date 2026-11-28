@@ -279,6 +279,36 @@ describe("FavoritesPage — entries (M1, M3, K9; spec §6.2)", () => {
     expect(document.body.textContent).not.toMatch(/35\.67|83\.59|latitude|longitude/i);
   });
 
+  // M07-T03 Increment 2 (D3): a map preview for available entries only.
+  it("previews: available entries get a (lazy) preview; redacted and unavailable get the icon fallback only", async () => {
+    await renderReady([available(1, "Laurel Falls"), redacted(2), unavailable(3)]);
+    const [first, second, third] = items();
+    const previews = [first, second, third].map((item) =>
+      within(item!).getByTestId("favorite-map-preview"),
+    );
+    for (const preview of previews) {
+      expect(preview).toHaveAttribute("aria-hidden", "true");
+      expect(preview.querySelector("a, button, [tabindex]")).toBeNull();
+    }
+    // jsdom has no IntersectionObserver: no map is mounted, so no tiles load.
+    expect(previews[0]).toHaveAttribute("data-state", "fallback");
+    expect(document.querySelector(".leaflet-container")).toBeNull();
+    expect(previews[1]).toHaveAttribute("data-state", "fallback");
+    expect(previews[2]).toHaveAttribute("data-state", "fallback");
+    // The redacted entry shows its category tile; the unavailable one a generic tile.
+    expect(previews[1]!.querySelector("[data-category]")).toHaveAttribute("data-category", "sink");
+    expect(previews[2]!.querySelector("[data-category]")).toHaveAttribute("data-category", "other");
+    expect(screen.getByRole("link", { name: "OpenStreetMap" })).toHaveAttribute(
+      "href",
+      "https://www.openstreetmap.org/copyright",
+    );
+  });
+
+  it("previews: no map attribution when no entry is available", async () => {
+    await renderReady([redacted(2), unavailable(3)]);
+    expect(screen.queryByRole("link", { name: "OpenStreetMap" })).not.toBeInTheDocument();
+  });
+
   it("redacted: link to the redacted profile, category, explanatory note, Remove", async () => {
     await renderReady([redacted(2, "Hidden Sink")]);
     const [item] = items();

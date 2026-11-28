@@ -204,9 +204,7 @@ test("offline shell: the worker serves the app, the banner reports the failed se
   await context.setOffline(true);
   const reloaded = await page.reload();
   expect(reloaded?.fromServiceWorker()).toBe(true);
-  await expect(
-    page.getByRole("heading", { name: "Tennessee Natural Landmarks Explorer" }),
-  ).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Hidden Tennessee", level: 1 })).toBeVisible();
   await expect(liveText(page)).toContainText(TEXT.offlineUnreachable);
 
   await page.goto(MISSING_LANDMARK);

@@ -6,6 +6,7 @@ import type { MailTransport } from "../mail/mail-transport.js";
 import { CLIENT_IP_HEADER } from "./client-ip.js";
 import { databaseHooks } from "./hooks.js";
 import { safeAuthLog } from "./log-sanitizer.js";
+import { sessionTokenRedactionHook } from "./session-token-redaction.js";
 import {
   RESET_TOKEN_LIFETIME_SECONDS,
   createResetPasswordSender,
@@ -24,6 +25,12 @@ export interface AuthConfig {
   trustedOrigins: readonly string[];
   /** Rate limiting on/off (the library's default would be "production only"). */
   rateLimitEnabled: boolean;
+  /**
+   * New-account registration on/off (`REGISTRATION_ENABLED`, M07-T05 Increment
+   * 1b). Required — never defaulted here — so no instance can open
+   * registration by omission.
+   */
+  registrationEnabled: boolean;
   /** Password-reset mail delivery (Increment 6). */
   mailTransport: MailTransport;
 }
@@ -89,6 +96,12 @@ export function buildAuthOptions(config: AuthConfig) {
     trustedOrigins: [...config.trustedOrigins],
     emailAndPassword: {
       enabled: true,
+      // Registration gate (M07-T05 Increment 1b). Verified in 1.7.18
+      // (api/routes/sign-up.mjs): with this set, /sign-up/email answers 400
+      // `EMAIL_PASSWORD_SIGN_UP_DISABLED` before validation, the duplicate
+      // check, or any database write. Sign-in and password reset are separate
+      // endpoints and unaffected; no other configured flow creates users.
+      disableSignUp: !config.registrationEnabled,
       // Registration never signs the user in; they sign in explicitly
       // afterwards. This also makes a duplicate sign-up return the same
       // generic response as a first one (account-enumeration protection).
@@ -115,6 +128,8 @@ export function buildAuthOptions(config: AuthConfig) {
     },
     hooks: {
       before: createResetReadinessHook(config.mailTransport),
+      // M07-T02 SEC-1: no session token in any auth response body (spec §9.1).
+      after: sessionTokenRedactionHook,
     },
     session: {
       expiresIn: 30 * DAY_IN_SECONDS,

@@ -1,15 +1,25 @@
-/* My Trips (M05-T06 Increment 2). Matches the My Favorites page; focus styles
-   come from the global :focus-visible rule. */
+/* My Trips (M05-T06 Increment 2; M07-T03 Increment 3 cards,
+   docs/design/trip-planning.png). Focus styles come from the global
+   :focus-visible rule. */
 
 .page {
   display: flex;
   flex-direction: column;
-  gap: 0.75rem;
+  gap: var(--ht-space-4);
   min-width: 0;
+  max-width: 60rem;
 }
 
 .heading {
   margin: 0;
+}
+
+.lede {
+  margin: calc(-1 * var(--ht-space-3)) 0 0;
+  font-family: var(--ht-font-heading);
+  font-style: italic;
+  font-size: var(--ht-text-lg);
+  color: var(--ht-color-text-muted);
 }
 
 .status {
@@ -21,21 +31,16 @@
 }
 
 .alert {
-  color: #8a1c1c;
+  padding: var(--ht-space-3) var(--ht-space-4);
+  border: 1px solid var(--ht-danger-700);
+  border-radius: var(--ht-radius-md);
+  background: var(--ht-danger-100);
+  color: var(--ht-danger-700);
   overflow-wrap: anywhere;
 }
 
 .alert p {
   margin: 0 0 0.5rem;
-}
-
-.button {
-  padding: 0.4rem 0.75rem;
-  border: 1px solid #555;
-  border-radius: 4px;
-  background: #fff;
-  color: #111;
-  cursor: pointer;
 }
 
 .empty p,
@@ -46,7 +51,7 @@ p.empty {
 .listSection {
   display: flex;
   flex-direction: column;
-  gap: 0.5rem;
+  gap: var(--ht-space-3);
   min-width: 0;
 }
 
@@ -58,33 +63,100 @@ p.empty {
   list-style: none;
   margin: 0;
   padding: 0;
+  display: grid;
+  gap: var(--ht-space-3);
 }
 
+/* The whole card is clickable through the name link's stretched ::after; the
+   link stays the card's only interactive element and its accessible name. */
 .trip {
+  position: relative;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--ht-space-4);
+  padding: var(--ht-space-4);
+  min-width: 0;
+  background: var(--ht-color-surface);
+  border: 1px solid var(--ht-color-border-strong);
+  border-radius: var(--ht-radius-lg);
+  box-shadow: var(--ht-shadow-sm);
+}
+
+.trip:hover {
+  border-color: var(--ht-forest-700);
+}
+
+.tile {
+  display: grid;
+  place-items: center;
+  inline-size: 3.5rem;
+  block-size: 3.5rem;
+  border-radius: var(--ht-radius-md);
+  background: var(--ht-moss-100);
+  color: var(--ht-forest-700);
+}
+
+.body {
   display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: 0.25rem 0.75rem;
-  padding: 0.75rem 0;
-  border-bottom: 1px solid #ddd;
+  flex-direction: column;
+  gap: var(--ht-space-1);
   min-width: 0;
 }
 
 .name {
+  font-family: var(--ht-font-heading);
+  font-size: var(--ht-text-xl);
+  font-weight: 650;
+  color: var(--ht-forest-800);
+  text-decoration: none;
   min-width: 0;
   overflow-wrap: anywhere;
 }
 
+.name::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+}
+
+.name:hover {
+  text-decoration: underline;
+}
+
+.facts {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--ht-space-1) var(--ht-space-3);
+}
+
+.count {
+  font-size: var(--ht-text-sm);
+  font-weight: 650;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--ht-forest-700);
+}
+
 .meta {
-  color: #444;
+  color: var(--ht-ink-600);
+  font-size: var(--ht-text-sm);
 }
 
 .shared {
-  padding: 0 0.4rem;
-  border: 1px solid #555;
-  border-radius: 4px;
-  color: #111;
-  font-size: 0.9em;
+  padding: 0 var(--ht-space-2);
+  border: 1px solid var(--ht-forest-700);
+  border-radius: var(--ht-radius-pill);
+  background: var(--ht-moss-100);
+  color: var(--ht-forest-800);
+  font-size: var(--ht-text-xs);
+  font-weight: 650;
+}
+
+.chevron {
+  color: var(--ht-forest-700);
 }
 
 .pager {

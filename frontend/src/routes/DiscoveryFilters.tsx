@@ -1,4 +1,7 @@
+import { CategoryIcon } from "../components/CategoryIcon";
 import { EmptyState } from "../components/EmptyState";
+import { Icon } from "../components/Icon";
+import styles from "./DiscoveryFilters.module.css";
 import { ErrorState } from "../components/ErrorState";
 import { LoadingState } from "../components/LoadingState";
 import { useCategoryOptions } from "./useCategoryOptions";
@@ -30,30 +33,34 @@ export function DiscoveryFilters({ controls }: DiscoveryFiltersProps) {
   const categoryOptions = useCategoryOptions();
 
   return (
-    <section aria-labelledby="filters-heading">
-      <h3 id="filters-heading">Search and filter</h3>
-      <p>
-        These filters apply to both the map above and the results list below — the map only ever
-        shows publicly viewable landmark locations, while the list can also surface landmarks that
-        don&apos;t have a public location yet.
-      </p>
-
-      <div>
-        <label htmlFor={SEARCH_INPUT_ID}>Search landmarks by name</label>
-        <input
-          id={SEARCH_INPUT_ID}
-          type="text"
-          value={inputValue}
-          maxLength={100}
-          onChange={(event) => onInputChange(event.target.value)}
-          onKeyDown={(event) => {
-            if (event.key === "Enter") onSubmitNow();
-          }}
-        />
+    <section aria-labelledby="filters-heading" className={styles.section}>
+      <h3 id="filters-heading" className="ht-visually-hidden">
+        Search and filter
+      </h3>
+      <div className={styles.search}>
+        {/* The label stays the accessible name; the placeholder repeats it
+            visually inside the search field, as in docs/design/discover.png. */}
+        <label htmlFor={SEARCH_INPUT_ID} className="ht-visually-hidden">
+          Search landmarks by name
+        </label>
+        <span className={styles.searchField}>
+          <Icon name="search" size={20} className={styles.searchIcon} />
+          <input
+            id={SEARCH_INPUT_ID}
+            type="text"
+            placeholder="Search landmarks by name…"
+            value={inputValue}
+            maxLength={100}
+            onChange={(event) => onInputChange(event.target.value)}
+            onKeyDown={(event) => {
+              if (event.key === "Enter") onSubmitNow();
+            }}
+          />
+        </span>
       </div>
 
-      <fieldset>
-        <legend>Filter by category</legend>
+      <fieldset className={styles.categories}>
+        <legend className="ht-visually-hidden">Filter by category</legend>
         {categoryOptions.status.kind === "loading" ? (
           <LoadingState label="Loading categories…" />
         ) : null}
@@ -66,21 +73,28 @@ export function DiscoveryFilters({ controls }: DiscoveryFiltersProps) {
         ) : null}
         {categoryOptions.status.kind === "success"
           ? categoryOptions.status.categories.map((category) => (
-              <label key={category.slug}>
+              <label key={category.slug} className={styles.chip}>
                 <input
                   type="checkbox"
                   checked={selectedCategories.includes(category.slug)}
                   onChange={() => onToggleCategory(category.slug)}
                 />
+                <CategoryIcon category={category.slug} size="sm" />
                 {category.label}
               </label>
             ))
           : null}
       </fieldset>
 
-      <button type="button" onClick={onClearAll}>
+      <button type="button" onClick={onClearAll} className={styles.clear}>
         Clear all filters
       </button>
+
+      <p className={styles.note}>
+        These filters apply to both the map and the results lists — the map only ever shows publicly
+        viewable landmark locations, while the name search list can also surface landmarks that
+        don&apos;t have a public location yet.
+      </p>
     </section>
   );
 }

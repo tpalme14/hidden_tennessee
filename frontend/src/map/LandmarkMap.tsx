@@ -2,11 +2,7 @@ import { useEffect, type ReactNode } from "react";
 import { MapContainer, TileLayer, useMap } from "react-leaflet";
 import "leaflet/dist/leaflet.css";
 import "./leaflet-overrides.css";
-import {
-  TEMPORARY_DEV_TILE_ATTRIBUTION,
-  TEMPORARY_DEV_TILE_URL,
-  TENNESSEE_BOUNDS,
-} from "./tile-config";
+import { TILE_ATTRIBUTION, TILE_URL, TENNESSEE_BOUNDS } from "./tile-config";
 import { useTileLoadStatus } from "./useTileLoadStatus";
 import styles from "./LandmarkMap.module.css";
 
@@ -80,8 +76,8 @@ export function LandmarkMap({
           className={styles.mapContainer}
         >
           <TileLayer
-            url={TEMPORARY_DEV_TILE_URL}
-            attribution={TEMPORARY_DEV_TILE_ATTRIBUTION}
+            url={TILE_URL}
+            attribution={TILE_ATTRIBUTION}
             eventHandlers={{ tileerror: onTileError }}
           />
           {describedById ? <MapContainerDescription describedById={describedById} /> : null}

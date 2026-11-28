@@ -220,6 +220,55 @@ describe("useDiscoveryUrlState — route ownership (Increment 5a)", () => {
     expect(router.state.location.search).toBe("");
   });
 
+  // M07-T01 regression: react-router's functional `setSearchParams` update
+  // receives the RENDER-TIME search params, so a second write in the same
+  // handler used to rebuild from the stale URL and silently drop the first.
+  it("two writes in one handler both persist (browser router): text then categories", () => {
+    renderInBrowserRouter();
+    act(() => {
+      latestActions!.commitText("Coal");
+      latestActions!.commitCategories(["falls"]);
+    });
+    expect(new URLSearchParams(window.location.search).get("q")).toBe("Coal");
+    expect(new URLSearchParams(window.location.search).get("categories")).toBe("falls");
+    expect(latestState!.q).toBe("Coal");
+    expect(latestState!.categories).toEqual(["falls"]);
+  });
+
+  it("two writes in one handler both persist (browser router): clearing text and categories", () => {
+    window.history.replaceState(null, "", "/?q=Coal&categories=arch");
+    render(
+      <BrowserRouter>
+        <Routes>
+          <Route path="/" element={<Probe />} />
+        </Routes>
+      </BrowserRouter>,
+    );
+    act(() => {
+      latestActions!.commitText("");
+      latestActions!.commitCategories([]);
+    });
+    expect(window.location.search).toBe("");
+    expect(latestState!.q).toBe("");
+    expect(latestState!.categories).toEqual([]);
+  });
+
+  it("two writes in one handler both persist (component MemoryRouter)", async () => {
+    render(
+      <MemoryRouter initialEntries={["/"]}>
+        <Routes>
+          <Route path="/" element={<Probe />} />
+        </Routes>
+      </MemoryRouter>,
+    );
+    act(() => {
+      latestActions!.commitText("Coal");
+      latestActions!.commitCategories(["falls"]);
+    });
+    await waitFor(() => expect(latestState!.categories).toEqual(["falls"]));
+    expect(latestState!.q).toBe("Coal");
+  });
+
   it("component MemoryRouter: same-route writes still work (no comparison with window.location)", async () => {
     window.history.replaceState(null, "", "/somewhere-else");
     render(

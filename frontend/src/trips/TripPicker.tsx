@@ -62,7 +62,7 @@ export function TripPicker({ flow, landmarkName }: TripPickerProps) {
           {list.trips.length === 0 ? (
             <p className={styles.note}>You don&apos;t have any trips yet.</p>
           ) : null}
-          <ul className={styles.options}>
+          <ul role="list" className={styles.options}>
             {list.trips.map((trip) => (
               <li key={trip.id}>
                 <label className={styles.option}>

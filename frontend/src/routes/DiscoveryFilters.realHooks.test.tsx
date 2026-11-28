@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter, Route, Routes } from "react-router";
 import { describe, expect, it, vi } from "vitest";
@@ -80,6 +80,53 @@ describe("DiscoveryFilters + useDiscoveryUrlState + LandmarkSearch — real hook
 
     await waitFor(() => expect(screen.getByText("Coalfield Falls")).toBeInTheDocument());
     expect(searchLandmarks).toHaveBeenCalledWith({
+      q: "",
+      categories: ["falls"],
+      page: 1,
+      limit: 20,
+    });
+  });
+
+  it("a category toggled while the typed name is still debouncing keeps that name (M07-T01 regression: two URL writes in one handler)", async () => {
+    vi.mocked(getCategories).mockResolvedValue([{ slug: "falls", label: "Waterfall" }]);
+    vi.mocked(searchLandmarks).mockResolvedValue({
+      items: [{ id: "b", display_name: "Coalfield Falls", category: "falls" }],
+      page: 1,
+      limit: 20,
+      has_more: false,
+      is_truncated: false,
+    });
+
+    renderHarness();
+
+    const checkbox = await screen.findByRole("checkbox", { name: "Waterfall" });
+    // No Enter, and no waiting: the toggle arrives inside the 300 ms debounce
+    // window deterministically (userEvent's per-key typing can outlast it).
+    fireEvent.change(screen.getByLabelText(/search landmarks by name/i), {
+      target: { value: "Coal" },
+    });
+    fireEvent.click(checkbox);
+
+    await waitFor(() =>
+      expect(searchLandmarks).toHaveBeenLastCalledWith({
+        q: "Coal",
+        categories: ["falls"],
+        page: 1,
+        limit: 20,
+      }),
+    );
+    // Still both after the (cancelled) debounce would have fired.
+    await new Promise((resolve) => setTimeout(resolve, 400));
+    expect(searchLandmarks).toHaveBeenLastCalledWith({
+      q: "Coal",
+      categories: ["falls"],
+      page: 1,
+      limit: 20,
+    });
+    expect(checkbox).toBeChecked();
+    // The defect's visible symptom: a search WITHOUT the typed name (the second
+    // URL write rebuilt from the stale URL), shown until a later re-commit.
+    expect(searchLandmarks).not.toHaveBeenCalledWith({
       q: "",
       categories: ["falls"],
       page: 1,

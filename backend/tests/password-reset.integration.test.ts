@@ -34,6 +34,7 @@ const auth = betterAuth(
     secret: process.env.BETTER_AUTH_SECRET!,
     trustedOrigins: [],
     rateLimitEnabled: false,
+    registrationEnabled: true,
     mailTransport: mail,
   }),
 );

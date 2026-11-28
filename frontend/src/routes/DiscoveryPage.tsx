@@ -85,23 +85,37 @@ export function DiscoveryPage() {
     document.getElementById(GEO_RESULTS_HEADING_ID)?.focus();
   };
 
+  // M07-T03 Increment 2 — map-first workspace (docs/design/discover.png). DOM
+  // order stays map → results, so a keyboard user reaches the map without
+  // tabbing through up to 200 result cards; CSS grid places the independently
+  // scrollable results sidebar visually beside it on wide screens.
   return (
-    <section aria-labelledby="discovery-heading">
-      <h2 id="discovery-heading">Discover Landmarks</h2>
-      <a href={`#${GEO_RESULTS_HEADING_ID}`} className={styles.skipLink}>
-        Skip to landmarks on the map
-      </a>
-      <a href="#search-heading" className={styles.skipLink}>
-        Skip to name search results
-      </a>
-      <p>
-        Pan or zoom the map, then choose &quot;Search this area&quot;, or use proximity search to
-        find landmarks near the map center or near you. The map shows only publicly viewable
-        landmark locations; the list below can also surface landmarks that don&apos;t have a public
-        location yet. A landmark can legitimately appear in both the &quot;Landmarks on the
-        map&quot; list and the &quot;Name search results&quot; list below when it matches both —
-        that&apos;s expected, not an error.
-      </p>
+    <section aria-labelledby="discovery-heading" className={styles.page}>
+      <div className={styles.pageHead}>
+        <h2 id="discovery-heading">Discover Landmarks</h2>
+        <a href={`#${GEO_RESULTS_HEADING_ID}`} className={styles.skipLink}>
+          Skip to landmarks on the map
+        </a>
+        <a href="#search-heading" className={styles.skipLink}>
+          Skip to name search results
+        </a>
+        <p className={styles.lede}>
+          Waterfalls, natural arches, mountain balds, and other natural landmarks across Tennessee.
+        </p>
+        {/* A native disclosure keeps the full guidance one keyboard step away without
+            pushing the map below the fold (M07-T03 Increment 2). */}
+        <details className={styles.explainer}>
+          <summary>How map and list results work</summary>
+          <p>
+            Pan or zoom the map, then choose &quot;Search this area&quot;, or use proximity search
+            to find landmarks near the map center or near you. The map shows only publicly viewable
+            landmark locations; the list below can also surface landmarks that don&apos;t have a
+            public location yet. A landmark can legitimately appear in both the &quot;Landmarks on
+            the map&quot; list and the &quot;Name search results&quot; list below when it matches
+            both — that&apos;s expected, not an error.
+          </p>
+        </details>
+      </div>
 
       {urlState.wasNormalized ? (
         <p role="status">
@@ -130,40 +144,59 @@ export function DiscoveryPage() {
         <p role="status">Showing up to 200 results; zoom in or refine your search to see more.</p>
       ) : null}
 
-      {/* One visible keyboard instruction (M02-T08 Increment 5d), also linked to the
-          focusable map container as its accessible description — plain text, no live
-          region, so it is read once on focusing the map and never re-announced. */}
-      <p id={MAP_KEYBOARD_HELP_ID}>
-        Keyboard controls: Use arrow keys to pan the focused map. Press Tab to move between markers,
-        Enter or Space to open a marker, and Escape to close its popup.
-      </p>
+      <div className={styles.filters}>
+        <DiscoveryFilters controls={filters} />
+      </div>
 
-      <LandmarkMap
-        initialViewport={urlState.viewport ?? undefined}
-        showCenterCrosshair={geo.effectiveGeo.mode === "bbox"}
-        describedById={MAP_KEYBOARD_HELP_ID}
-      >
-        <MapViewportTracker onViewportChange={geo.onViewportChange} />
-        {markerStatus.kind === "success" || isShowingPrevious ? (
-          <LandmarkMarkersRenderer markers={markersToRender} onFocusLost={focusGeoResultsHeading} />
-        ) : null}
-      </LandmarkMap>
+      <div className={styles.workspace}>
+        <div className={styles.mapPane}>
+          {/* One visible keyboard instruction (M02-T08 Increment 5d), also linked to the
+              focusable map container as its accessible description — plain text, no live
+              region, so it is read once on focusing the map and never re-announced. */}
+          <p id={MAP_KEYBOARD_HELP_ID} className={styles.mapHelp}>
+            Keyboard controls: Use arrow keys to pan the focused map. Press Tab to move between
+            markers, Enter or Space to open a marker, and Escape to close its popup.
+          </p>
+          <div className={styles.mapFrame}>
+            <LandmarkMap
+              initialViewport={urlState.viewport ?? undefined}
+              showCenterCrosshair={geo.effectiveGeo.mode === "bbox"}
+              describedById={MAP_KEYBOARD_HELP_ID}
+            >
+              <MapViewportTracker onViewportChange={geo.onViewportChange} />
+              {markerStatus.kind === "success" || isShowingPrevious ? (
+                <LandmarkMarkersRenderer
+                  markers={markersToRender}
+                  onFocusLost={focusGeoResultsHeading}
+                />
+              ) : null}
+            </LandmarkMap>
+            <GeoDiscoveryControls controls={geo} />
+          </div>
+        </div>
 
-      <GeoDiscoveryControls controls={geo} />
-      {/* Shared announcements for the favorite controls in the geographic list,
-          rendered just outside that list's section, which must contain no live
-          regions (M02-T08; M03-T06 resolution B2). */}
-      <FavoritesAnnouncer>
-        {/* Likewise for the list's "Add to trip" controls (M05-T04 Increment 5). */}
-        <TripsAnnouncer>
-          <GeographicResultsList status={markerStatus} onRetry={retryMarkers} />
-        </TripsAnnouncer>
-      </FavoritesAnnouncer>
-      <DiscoveryFilters controls={filters} />
-      <LandmarkSearch
-        committedQuery={filters.committedQuery}
-        categories={filters.selectedCategories}
-      />
+        <div className={styles.sidebar}>
+          <nav aria-label="Result lists" className={styles.listSwitch}>
+            <a href={`#${GEO_RESULTS_HEADING_ID}`}>Geographic results</a>
+            <a href="#search-heading">Name search results</a>
+          </nav>
+          {/* Shared announcements for the favorite controls in the geographic list,
+              rendered just outside that list's section, which must contain no live
+              regions (M02-T08; M03-T06 resolution B2). */}
+          <FavoritesAnnouncer>
+            {/* Likewise for the list's "Add to trip" controls (M05-T04 Increment 5). */}
+            <TripsAnnouncer>
+              <GeographicResultsList status={markerStatus} onRetry={retryMarkers} />
+            </TripsAnnouncer>
+          </FavoritesAnnouncer>
+          <div className={styles.nameResults}>
+            <LandmarkSearch
+              committedQuery={filters.committedQuery}
+              categories={filters.selectedCategories}
+            />
+          </div>
+        </div>
+      </div>
     </section>
   );
 }

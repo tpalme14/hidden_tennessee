@@ -44,7 +44,7 @@ const library = (page: Page) => page.getByRole("region", { name: "Saved for offl
 const savedLandmarks = (page: Page) => page.getByRole("region", { name: "Landmarks" });
 const savedTrips = (page: Page) => page.getByRole("region", { name: "Trips" });
 const navLink = (page: Page) =>
-  page.getByRole("navigation").getByRole("link", { name: "Saved for offline" });
+  page.getByRole("navigation").getByRole("link", { name: "Offline library", exact: true });
 
 async function noTiles(page: Page) {
   await page.route(/tile\.openstreetmap\.org/, (route) =>

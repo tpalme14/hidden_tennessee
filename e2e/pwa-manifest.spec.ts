@@ -23,16 +23,16 @@ import { test, expect, type APIResponse } from "@playwright/test";
 const MANIFEST_PATH = "/manifest.webmanifest";
 
 const APPROVED_MANIFEST = {
-  name: "Tennessee Natural Landmarks Explorer",
-  short_name: "TN Landmarks",
+  name: "Hidden Tennessee",
+  short_name: "Hidden TN",
   description: "Discover lesser-known natural landmarks in Tennessee.",
   id: "/",
   start_url: "/",
   scope: "/",
   display: "standalone",
   lang: "en",
-  theme_color: "#ffffff",
-  background_color: "#ffffff",
+  theme_color: "#1b3a2d",
+  background_color: "#f7efdf",
 };
 
 const APPROVED_ICONS = [
@@ -56,7 +56,7 @@ test.describe("PWA manifest and build foundation", () => {
     expect(response.status()).toBe(200);
     const html = await response.text();
     expect(html).toContain(`<link rel="manifest" href="${MANIFEST_PATH}">`);
-    expect(html).toContain('<meta name="theme-color" content="#ffffff" />');
+    expect(html).toContain('<meta name="theme-color" content="#1b3a2d" />');
     expect(html).toContain('<link rel="apple-touch-icon" href="/icons/apple-touch-icon.png" />');
     // Unrelated existing head content is preserved.
     expect(html).toContain('<meta name="referrer" content="strict-origin" />');
@@ -132,6 +132,8 @@ test.describe("PWA manifest and build foundation", () => {
       /^assets\/workbox-window\.prod\.es5-[\w-]+\.js$/,
       /^icons\/[\w-]+\.(?:png|svg)$/,
       /^manifest\.webmanifest$/,
+      // M07-T03 (D1): exactly the three Latin subsets of the bundled fonts.
+      /^assets\/(?:fraunces-latin-wght-(?:normal|italic)|inter-latin-wght-normal)-[\w-]+\.woff2$/,
     ];
     for (const url of urls) {
       expect(
@@ -167,9 +169,7 @@ test.describe("PWA manifest and build foundation", () => {
     await page.route(/tile\.openstreetmap\.org/, (route) => route.fulfill({ status: 204 }));
 
     await page.goto("/");
-    await expect(
-      page.getByRole("heading", { name: "Tennessee Natural Landmarks Explorer" }),
-    ).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Hidden Tennessee", level: 1 })).toBeVisible();
     await page.waitForLoadState("networkidle");
     await page.goto("/sign-in");
     await expect(page.getByRole("heading", { name: "Sign in", level: 2 })).toBeVisible();

@@ -16,16 +16,20 @@
   vertical-align: middle;
 }
 
+/* M07-T03 Increment 2: the shared button look (global.css), for the link form too. */
 .button,
 .link {
   display: inline-flex;
   align-items: center;
   gap: 0.35rem;
-  padding: 0.4rem 0.75rem;
-  border: 1px solid #555;
-  border-radius: 4px;
-  background: #fff;
-  color: #111;
+  min-height: var(--ht-tap-target);
+  padding: 0.5rem 1rem;
+  border: 1px solid var(--ht-color-control-border);
+  border-radius: var(--ht-radius-sm);
+  background: var(--ht-color-surface);
+  color: var(--ht-forest-800);
+  font-weight: 600;
+  line-height: 1.2;
   cursor: pointer;
 }
 
@@ -33,9 +37,14 @@
   text-decoration: none;
 }
 
+.link:hover {
+  background: var(--ht-parchment-200);
+  border-color: var(--ht-forest-700);
+}
+
 .button[aria-pressed="true"] {
-  background: #fff4cc;
-  border-color: #7a5b00;
+  background: var(--ht-orange-100);
+  border-color: var(--ht-orange-700);
 }
 
 /* M06-T02 Increment 5: aria-disabled alone (for example, the server is
@@ -44,7 +53,7 @@
    Same specificity, so the later data-pending rule wins when both apply. */
 .button[aria-disabled="true"] {
   cursor: not-allowed;
-  color: #444;
+  color: var(--ht-ink-600);
 }
 
 .button[data-pending] {
@@ -64,7 +73,7 @@
 
 .alert {
   flex-basis: 100%;
-  color: #8a1c1c;
+  color: var(--ht-danger-700);
 }
 
 .status:empty {

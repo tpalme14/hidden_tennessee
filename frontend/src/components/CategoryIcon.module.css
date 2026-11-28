@@ -1,0 +1,60 @@
+.tile {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  border-radius: var(--ht-radius-sm);
+  color: var(--ht-white);
+  background: var(--ht-cat-other);
+}
+
+.tile svg {
+  inline-size: 62%;
+  block-size: 62%;
+}
+
+.sm {
+  inline-size: 2rem;
+  block-size: 2rem;
+}
+
+.md {
+  inline-size: 3rem;
+  block-size: 3rem;
+}
+
+.lg {
+  inline-size: 4.5rem;
+  block-size: 4.5rem;
+  border-radius: var(--ht-radius-md);
+}
+
+.tile[data-category="falls"] {
+  background: var(--ht-cat-falls);
+}
+.tile[data-category="arch"] {
+  background: var(--ht-cat-arch);
+}
+.tile[data-category="lake"] {
+  background: var(--ht-cat-lake);
+}
+.tile[data-category="peak"] {
+  background: var(--ht-cat-peak);
+}
+.tile[data-category="bald"] {
+  background: var(--ht-cat-bald);
+}
+.tile[data-category="rock"] {
+  background: var(--ht-cat-rock);
+}
+.tile[data-category="sink"] {
+  background: var(--ht-cat-sink);
+}
+.tile[data-category="other"] {
+  background: var(--ht-cat-other);
+}
+
+@media (forced-colors: active) {
+  .tile {
+    border: 1px solid CanvasText;
+  }
+}

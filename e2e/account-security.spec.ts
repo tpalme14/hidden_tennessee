@@ -334,9 +334,7 @@ test.describe("3c-1b real-browser cross-tab verification", () => {
       await expect(page.getByText(NO_LOCKS_NOTICE)).toBeVisible();
       await expect(page.getByText(`Signed in as ${email}`)).toHaveCount(0);
       expect((await landmarks).status()).toBe(200); // public browsing
-      await expect(
-        page.getByRole("heading", { name: "Tennessee Natural Landmarks Explorer" }),
-      ).toBeVisible();
+      await expect(page.getByRole("heading", { name: "Hidden Tennessee", level: 1 })).toBeVisible();
 
       await page.goto("/sign-in");
       // Shown both in the header and on the sign-in page itself.

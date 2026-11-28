@@ -41,6 +41,7 @@ function buildInstance(client: PrismaClient = prisma) {
       secret: process.env.BETTER_AUTH_SECRET!,
       trustedOrigins: [],
       rateLimitEnabled: true,
+      registrationEnabled: true,
       mailTransport: new MemoryMailTransport(),
     }),
   );
@@ -426,6 +427,7 @@ describe("rate limiting (integration, M03-T02 Increment 5)", () => {
         secret: process.env.BETTER_AUTH_SECRET!,
         trustedOrigins: [],
         rateLimitEnabled: true,
+        registrationEnabled: true,
         mailTransport: new MemoryMailTransport(),
       });
       const broken = betterAuth({

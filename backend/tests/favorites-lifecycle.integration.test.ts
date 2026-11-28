@@ -235,8 +235,17 @@ describe("favorites lifecycle (integration, M03-T05 Increment 4)", () => {
       expect(path.relative(REAL_COORDINATES_DIR, realDir).startsWith("..")).toBe(true);
 
       const { artifact } = await runPreflight(prisma, dir, dir);
-      // Approvals come from THIS synthetic preview only.
-      const result = await applyImport(prisma, dir, artifact, new Set(artifact.requiredApprovals));
+      // Approvals come from THIS synthetic preview only. No approved source (ADR-015,
+      // 2026-11-27): this test deliberately covers the UNREVIEWED → not-favoritable path, so
+      // new rows must stay UNREVIEWED; the default approved-source insert rule is covered
+      // in gpx-import.integration.test.ts.
+      const result = await applyImport(
+        prisma,
+        dir,
+        artifact,
+        new Set(artifact.requiredApprovals),
+        new Set(),
+      );
       return { summary: artifact.summary, result };
     }
 

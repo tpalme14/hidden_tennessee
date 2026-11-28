@@ -2,8 +2,37 @@
    password, and reset password (M03-T03). Consolidated in Increment 6 from
    RegisterPage.module.css and SignInPage.module.css; rules unchanged. */
 
+/* M07-T03 Increment 3: a centred card with a forest-and-orange top rule. */
 .page {
-  max-width: 28rem;
+  position: relative;
+  width: 100%;
+  max-width: 30rem;
+  margin: var(--ht-space-4) auto var(--ht-space-6);
+  padding: var(--ht-space-6) var(--ht-space-6) var(--ht-space-5);
+  background: var(--ht-color-surface);
+  border: 1px solid var(--ht-color-border-strong);
+  border-radius: var(--ht-radius-lg);
+  box-shadow: var(--ht-shadow-md);
+  overflow: hidden;
+}
+
+.page::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto;
+  block-size: 6px;
+  background: linear-gradient(90deg, var(--ht-forest-700) 0 70%, var(--ht-orange-600) 70% 100%);
+}
+
+.page h2 {
+  margin-bottom: var(--ht-space-4);
+}
+
+@media (max-width: 30rem) {
+  .page {
+    padding: var(--ht-space-5) var(--ht-space-4) var(--ht-space-4);
+    margin-top: 0;
+  }
 }
 
 .field {
@@ -20,34 +49,36 @@
 .field input {
   font: inherit;
   width: 100%;
-  padding: 0.5rem 0.625rem;
-  border: 1px solid #555;
-  border-radius: 4px;
+  min-height: var(--ht-tap-target);
+  padding: 0.5rem 0.75rem;
+  border: 1px solid var(--ht-color-control-border);
+  border-radius: var(--ht-radius-sm);
+  background: var(--ht-white);
 }
 
 .field input[aria-invalid="true"] {
-  border-color: #b00020;
+  border-color: var(--ht-danger-700);
   border-width: 2px;
 }
 
 .hint {
   margin: 0;
-  color: #444;
+  color: var(--ht-ink-600);
   font-size: 0.9375rem;
 }
 
 .fieldError {
   margin: 0;
-  color: #b00020;
+  color: var(--ht-danger-700);
   font-weight: 600;
 }
 
 .formError {
   margin-bottom: 1rem;
   padding: 0.75rem 1rem;
-  border: 2px solid #b00020;
-  border-radius: 4px;
-  background: #fdf2f3;
+  border: 2px solid var(--ht-danger-700);
+  border-radius: var(--ht-radius-sm);
+  background: var(--ht-danger-100);
 }
 
 .formError p {
@@ -58,23 +89,31 @@
 .notice {
   margin-bottom: 1rem;
   padding: 0.75rem 1rem;
-  border: 2px solid #1a7f37;
-  border-radius: 4px;
-  background: #eef8f0;
+  border: 2px solid var(--ht-forest-700);
+  border-radius: var(--ht-radius-sm);
+  background: var(--ht-moss-100);
 }
 
 .notice p {
   margin: 0;
 }
 
+/* The shared primary-button look (tokens; M07-T03 Increment 1). */
 .submit {
-  padding: 0.5rem 1rem;
-  border: 1px solid #1a5fb4;
-  border-radius: 4px;
-  background: #1a5fb4;
-  color: #fff;
-  font-weight: 600;
+  width: 100%;
+  min-height: 3rem;
+  padding: 0.5rem 1.25rem;
+  border: 1px solid var(--ht-orange-600);
+  border-radius: var(--ht-radius-sm);
+  background: var(--ht-orange-600);
+  color: var(--ht-white);
+  font-weight: 650;
   cursor: pointer;
+}
+
+.submit:hover {
+  background: var(--ht-orange-700);
+  border-color: var(--ht-orange-700);
 }
 
 /* M06-T02 Increment 3b-iii: aria-disabled alone (for example, the server is
@@ -83,7 +122,7 @@
    specificity, so the later data-pending rule wins when both apply. */
 .submit[aria-disabled="true"] {
   cursor: not-allowed;
-  background: #3d6fa8;
+  background: var(--ht-orange-700);
 }
 
 .submit[data-pending] {
@@ -92,4 +131,10 @@
 
 .alternative {
   margin-top: 1.5rem;
+  padding-top: var(--ht-space-4);
+  border-top: 1px solid var(--ht-color-border);
+}
+
+.alternative + p {
+  margin-bottom: 0;
 }

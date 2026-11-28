@@ -12,15 +12,13 @@
  * production sharing also needs the developer's explicit approval.
  *
  * Kept separate from env.ts so the rule can be unit-tested without loading
- * the application's required environment.
+ * the application's required environment. The parsing is shared with
+ * `REGISTRATION_ENABLED` (production-off-flag.ts; behavior unchanged).
  */
+import { resolveProductionOffFlag } from "./production-off-flag.js";
+
 export const TRIP_SHARING_ENABLED_VARIABLE = "TRIP_SHARING_ENABLED";
 
 export function resolveTripSharingEnabled(value: string | undefined, nodeEnv: string): boolean {
-  if (value === undefined || value === "") return nodeEnv !== "production";
-  if (value === "true" || value === "1") return true;
-  if (value === "false" || value === "0") return false;
-  throw new Error(
-    `Environment variable ${TRIP_SHARING_ENABLED_VARIABLE} must be "true" or "false"`,
-  );
+  return resolveProductionOffFlag(TRIP_SHARING_ENABLED_VARIABLE, value, nodeEnv);
 }

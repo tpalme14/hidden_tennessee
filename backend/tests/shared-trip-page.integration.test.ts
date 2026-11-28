@@ -3,7 +3,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import request from "supertest";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { SHARED_TRIP_PAGE_PATH, createApp } from "../src/app.js";
+import { HASHED_ASSET_CACHE_CONTROL, SHARED_TRIP_PAGE_PATH, createApp } from "../src/app.js";
 import { prisma } from "../src/db/prisma.js";
 
 /**
@@ -34,7 +34,8 @@ const ASSET = `/assets/${readdirSync(assetsDir).find((f) => f.endsWith(".js"))}`
 function expectPageHeaders(response: request.Response) {
   expect(response.status).toBe(200);
   expect(response.headers["content-type"]).toMatch(/text\/html/);
-  expect(response.text).toContain("Tennessee Natural Landmarks Explorer");
+  // The built SPA document (Hidden Tennessee branding, M07-T03).
+  expect(response.text).toContain("<title>Hidden Tennessee</title>");
   expect(response.headers["x-robots-tag"]).toBe(ROBOTS);
   expect(response.headers["cache-control"]).toBe("no-store");
 }
@@ -214,11 +215,15 @@ describe("isolation", () => {
     expectOrdinaryPage(await request(createApp()).get(url));
   });
 
-  it("static assets keep their existing caching", async () => {
+  it("static assets keep their own caching (none of the shared-trip page's headers)", async () => {
     const response = await request(createApp()).get(ASSET);
     expect(response.status).toBe(200);
     expect(response.headers["content-type"]).toMatch(/javascript/);
-    expect(response.headers["cache-control"]).toBe(SEND_DEFAULT_CACHE);
+    // M07-T05 (Z8): a real built asset is content-hashed, so it is now cached
+    // long-term (previously the send default "public, max-age=0"). It never
+    // receives the shared-trip page's no-store or robots headers.
+    expect(response.headers["cache-control"]).toBe(HASHED_ASSET_CACHE_CONTROL);
+    expect(response.headers["cache-control"]).not.toMatch(/no-store/);
     expect(response.headers["x-robots-tag"]).toBeUndefined();
   });
 

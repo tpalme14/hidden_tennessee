@@ -154,9 +154,9 @@ test("(b2) [real offline cold start] offline-read shows saved copies, never sign
   // Never signed-in functionality.
   await expect(page.getByText(/Signed in as/)).toHaveCount(0);
   await expect(page.getByRole("button", { name: "Sign out" })).toHaveCount(0);
-  await expect(nav(page).getByRole("link", { name: "Favorites" })).toHaveCount(0);
-  await expect(nav(page).getByRole("link", { name: "My trips" })).toHaveCount(0);
-  await expect(nav(page).getByRole("link", { name: "Saved for offline" })).toBeVisible();
+  await expect(nav(page).getByRole("link", { name: "Favorites", exact: true })).toHaveCount(0);
+  await expect(nav(page).getByRole("link", { name: "Trips", exact: true })).toHaveCount(0);
+  await expect(nav(page).getByRole("link", { name: "Offline library", exact: true })).toBeVisible();
 
   // The trip copy reads; Save and Refresh are disabled, with no request.
   await savedTrips(page).getByRole("link", { name: "Offline trail day" }).click();

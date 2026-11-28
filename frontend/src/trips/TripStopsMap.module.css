@@ -14,7 +14,7 @@
 
 .note {
   margin: 0;
-  color: #444;
+  color: var(--ht-ink-600);
 }
 
 .wrapper {
@@ -23,8 +23,11 @@
 
 .map {
   width: 100%;
-  height: min(45vh, 22rem);
-  border-radius: 4px;
+  /* M07-T03: the trip page enlarges the map beside the itinerary. */
+  height: var(--ht-trip-map-height, min(45vh, 22rem));
+  border: 1px solid var(--ht-color-border-strong);
+  border-radius: var(--ht-radius-lg);
+  box-shadow: var(--ht-shadow-md);
 }
 
 /* The element Leaflet makes focusable (tabindex="0", role="button"). */
@@ -47,24 +50,23 @@
   min-width: 24px;
   height: 24px;
   padding: 0 5px;
-  border: 2px solid #1f2937;
+  border: 2px solid var(--ht-forest-800);
   /* A circle for one number; a pill for a shared location ("2,3 +1"). */
   border-radius: 12px;
   white-space: nowrap;
-  background: #fff;
-  color: #111;
-  font:
-    700 12px/1 system-ui,
-    sans-serif;
+  background: var(--ht-parchment-50);
+  color: var(--ht-forest-900);
+  font: 700 12px/1 var(--ht-font-body);
+  box-shadow: 0 1px 3px rgb(20 43 34 / 35%);
   box-sizing: border-box;
 }
 
 .icon:focus-visible {
-  outline: 3px solid #1a5fb4;
+  outline: 3px solid var(--ht-color-focus);
   outline-offset: 2px;
   box-shadow:
     0 0 0 2px #fff,
-    0 0 0 5px #1a5fb4;
+    0 0 0 5px var(--ht-color-focus);
 }
 
 .popupList {
@@ -81,7 +83,7 @@
 }
 
 .popupContent:focus-visible {
-  outline: 3px solid #1a5fb4;
+  outline: 3px solid var(--ht-color-focus);
   outline-offset: -3px;
-  border-radius: 4px;
+  border-radius: var(--ht-radius-sm);
 }

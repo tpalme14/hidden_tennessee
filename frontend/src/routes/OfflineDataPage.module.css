@@ -23,11 +23,20 @@
   margin: 0;
 }
 
+.section {
+  padding: var(--ht-space-4) var(--ht-space-5);
+  background: var(--ht-color-surface);
+  border: 1px solid var(--ht-color-border-strong);
+  border-radius: var(--ht-radius-lg);
+  box-shadow: var(--ht-shadow-sm);
+}
+
 .explanation {
-  padding: 0.75rem;
-  border: 1px solid #b0b0b0;
-  border-radius: 4px;
-  background: #f6f6f6;
+  padding: var(--ht-space-3) var(--ht-space-4);
+  border: 1px solid var(--ht-moss-300);
+  border-left: 4px solid var(--ht-forest-600);
+  border-radius: var(--ht-radius-md);
+  background: var(--ht-moss-100);
 }
 
 .explanation dl {
@@ -53,33 +62,35 @@
   gap: 0.5rem;
 }
 
+/* M07-T03: buttons take the shared button style (global.css). */
 .button {
-  padding: 0.4rem 0.75rem;
-  border: 1px solid #555;
-  border-radius: 4px;
-  background: #fff;
-  color: #111;
   cursor: pointer;
 }
 
 .button[aria-disabled="true"] {
   cursor: progress;
-  color: #444;
+  color: var(--ht-ink-600);
 }
 
 .danger {
   composes: button;
-  border-color: #8a1c1c;
-  color: #8a1c1c;
+  border-color: var(--ht-danger-700);
+  color: var(--ht-danger-700);
+}
+
+.danger:hover {
+  background: var(--ht-danger-100);
+  border-color: var(--ht-danger-700);
 }
 
 .confirm {
   display: flex;
   flex-direction: column;
   gap: 0.5rem;
-  padding: 0.75rem;
-  border: 2px solid #8a1c1c;
-  border-radius: 4px;
+  padding: var(--ht-space-3) var(--ht-space-4);
+  border: 2px solid var(--ht-danger-700);
+  border-radius: var(--ht-radius-md);
+  background: var(--ht-danger-100);
 }
 
 .confirm p {
@@ -87,7 +98,7 @@
 }
 
 .alert {
-  color: #8a1c1c;
+  color: var(--ht-danger-700);
 }
 
 .status:empty,

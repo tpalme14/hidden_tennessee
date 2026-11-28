@@ -256,7 +256,8 @@ test("version B differs from A exactly as constructed, and the server allows onl
   expect(servedIndexA.equals(distIndex)).toBe(true);
   expect(createHash("md5").update(servedIndexA).digest("hex")).toBe(e.indexMd5A);
   expect(e.swIndexRevisionA).toBe(e.indexMd5A);
-  expect((await get("/sw.js")).headers.get("cache-control")).toBe("no-cache");
+  // Production policy (static-cache-policy.ts): the worker script is revalidated.
+  expect((await get("/sw.js")).headers.get("cache-control")).toBe("public, max-age=0");
   expect((await get("/sw.js")).headers.get("content-type")).toMatch(/^text\/javascript/);
 
   s.deploy("B");
@@ -316,6 +317,104 @@ test("version B differs from A exactly as constructed, and the server allows onl
     "PUT /sign-in",
     "POST /",
   ]);
+});
+
+/** Precache entries of the built worker: URL and whether Workbox stores it without a revision. */
+function precacheEntries(): { url: string; unrevisioned: boolean }[] {
+  const sw = readFileSync(path.join(DIST_DIR, "sw.js"), "utf8");
+  return [...sw.matchAll(/\{url:"([^"]+)",revision:(null|"[^"]*")\}/g)].map((m) => ({
+    url: `/${m[1]!}`,
+    unrevisioned: m[2] === "null",
+  }));
+}
+
+test("production caching (M07-T05 1b): the harness serves production's headers; an update re-downloads only what changed, unchanged hashed assets stay cached, and the updated app works offline", async ({
+  context,
+  baseURL,
+}) => {
+  const s = srv();
+  const e = s.evidence;
+  const entries = precacheEntries();
+  expect(entries.length).toBeGreaterThan(0);
+
+  // 1. No divergence: for every precached file, this harness sends exactly the
+  //    Cache-Control the real application server (the e2e webServer) sends.
+  for (const { url } of entries) {
+    const [harness, production] = await Promise.all([
+      fetch(`${s.origin}${url}`),
+      fetch(`${baseURL}${url}`),
+    ]);
+    expect(production.status, url).toBe(200);
+    expect(harness.headers.get("cache-control"), url).toBe(production.headers.get("cache-control"));
+  }
+  for (const url of ["/sw.js", "/", "/sign-in"]) {
+    const [harness, production] = await Promise.all([
+      fetch(`${s.origin}${url}`),
+      fetch(`${baseURL}${url}`),
+    ]);
+    expect(harness.headers.get("cache-control"), url).toBe(production.headers.get("cache-control"));
+  }
+  // The unrevisioned (hashed) entries are exactly the immutable ones.
+  for (const { url, unrevisioned } of entries) {
+    const header = (await fetch(`${s.origin}${url}`)).headers.get("cache-control") ?? "";
+    expect(header.includes("immutable"), url).toBe(unrevisioned);
+  }
+  const unchangedHashed = entries
+    .filter((x) => x.unrevisioned && x.url !== e.jsA)
+    .map((x) => x.url);
+  expect(unchangedHashed.some((u) => u.endsWith(".css"))).toBe(true);
+
+  // 2. Install A, then deploy B and accept it through the app's own control.
+  const page = await context.newPage();
+  const loads = trackLoads(page);
+  await installVersionA(page, "/sign-in", loads);
+  const beforeUpdate = s.log.static.length;
+  await deployAndDiscover(page);
+  expect((await fetch(`${s.origin}${e.jsB}`)).headers.get("cache-control")).toContain("immutable");
+  const base = snapshot(loads);
+  await page.getByRole("button", { name: "Update now" }).click();
+  await expect.poll(() => loads.completed).toBe(base.completed + 1);
+  await expect.poll(() => markers(page)).toEqual({ html: "B", js: "B", bundle: e.jsB });
+
+  // 3. What reached the network for the update: the changed bundle, the new
+  //    shell and worker — and none of the unchanged hashed assets, which the
+  //    new worker reuses from its cache (same URL means same content).
+  const fetchedForUpdate = s.log.static.slice(beforeUpdate);
+  expect(fetchedForUpdate).toContain(e.jsB);
+  expect(fetchedForUpdate).toContain("/sw.js");
+  for (const url of unchangedHashed) {
+    expect(fetchedForUpdate, `${url} must not be downloaded again`).not.toContain(url);
+  }
+  // The unchanged stylesheet is applied to the updated page.
+  const css = unchangedHashed.find((u) => u.endsWith(".css"))!;
+  expect(
+    await page.evaluate(
+      (href) =>
+        [...document.styleSheets].some(
+          (sheet) => sheet.href?.endsWith(href) === true && sheet.cssRules.length > 0,
+        ),
+      css,
+    ),
+  ).toBe(true);
+  expect(precacheVersion(await precached(page))).toEqual({
+    jsA: false,
+    jsB: true,
+    indexA: false,
+    indexB: true,
+  });
+
+  // 4. Offline after the update: the updated shell and bundle load from the
+  //    worker, with nothing from the network.
+  const beforeOffline = s.log.static.length;
+  await context.setOffline(true);
+  try {
+    await page.reload();
+    await expect.poll(() => markers(page)).toEqual({ html: "B", js: "B", bundle: e.jsB });
+    await expect(page.getByLabel("Email address")).toBeVisible();
+    expect(s.log.static.slice(beforeOffline)).toEqual([]);
+  } finally {
+    await context.setOffline(false);
+  }
 });
 
 test("discovery, Later, and acceptance in a new page session; the other tab never reloads by itself", async ({

@@ -39,7 +39,8 @@ describe("routing order", () => {
 
     expect(response.status).toBe(200);
     expect(response.headers["content-type"]).toMatch(/text\/html/);
-    expect(response.text).toContain("Tennessee Natural Landmarks Explorer");
+    // The built SPA document (Hidden Tennessee branding, M07-T03).
+    expect(response.text).toContain("<title>Hidden Tennessee</title>");
   });
 });
 

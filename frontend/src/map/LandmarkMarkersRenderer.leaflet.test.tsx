@@ -86,7 +86,7 @@ describe("LandmarkMarkersRenderer on a real Leaflet map (jsdom)", () => {
     );
   });
 
-  it("uses an enlarged 24px hit/focus area around the 16px dot, with the icon anchored at its centre", () => {
+  it("uses a 24px hit/focus area (WCAG 2.5.8 minimum) filled by the badge, with the icon anchored at its centre", () => {
     const { markerElements } = renderOnRealMap([openFalls]);
     const icon = markerElements()[0]!;
     expect(icon.style.width).toBe("24px");

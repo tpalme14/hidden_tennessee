@@ -33,7 +33,7 @@ Provide an installable, resilient web app and deliberate offline access to landm
 
 - Publish a valid web app manifest with name, icons, start URL, and display mode.
 - Register a service worker only in supported secure contexts.
-- Provide an install affordance when the platform exposes an install prompt; otherwise offer concise platform-specific guidance without claiming installation is available. *(Clarified November 26, 2026 — capability-based guidance; see §12.17.)*
+- ~~Provide an install affordance when the platform exposes an install prompt; otherwise offer concise platform-specific guidance without claiming installation is available.~~ *(Clarified November 26, 2026 — capability-based guidance; see §12.17. **Superseded November 28, 2026:** the application provides no installation control or guidance of its own; installation is left to the browser's native capability — see §12.17, OFF-INST-4.)*
 - Installation must not be a prerequisite for using online discovery or explicitly saved offline records.
 
 ### 3.2 Connectivity States
@@ -615,6 +615,12 @@ If FR-14 is approved: tests verify license-compatible provider configuration, re
 ### 12.13 Release Gates and Deferred Items
 
 - **OFF-GATE-1 (D9):** The sensitive-location classification policy (§9.8) must explicitly address **persistent offline distribution** of coordinates — whether `PUBLIC` coordinates may be stored on user devices, and the retention and revocation expectations — before production release. A `PUBLIC` classification by itself does not resolve this. No coordinate feature flag is introduced. Verification uses guarded synthetic `PUBLIC` fixtures. §9.8 remains a production release blocker.
+  - *Policy statement (amendment of November 27, 2026; ADR-015; developer decision C5):* `PUBLIC` coordinates — landmarks of an explicitly approved source (Specification 7 §10.4.3 as amended) — **may** be stored on a user's device, but only in explicitly saved, account-scoped snapshots (§12.5, OFF-SCOPE-3).
+    - **Retention:** until the user removes the copy, signs out, or switches account, or the local lifecycle is invalidated, exactly as already specified (§12.3–§12.6, §12.18).
+    - **Revocation:** a landmark later made `SENSITIVE`, or retired, is reduced to a marker on the next explicit online refresh of that copy or of a trip containing it (§12.5, OFF-SNAP-4); there is no remote revocation while the device stays offline.
+    - **Accepted limitation:** saved coordinates may remain outdated while the device is disconnected, and no physical erasure is guaranteed (OFF-FAIL-6).
+    - **No new mechanism** is introduced. Saved landmark copies show the same source attribution and visitor guidance as the online profile.
+    - OFF-GATE-1 is satisfied when this statement and the classification are implemented, verified, and accepted (recorded in `docs/RELEASE_CHECKLIST.md`).
 - **OFF-GATE-2:** FR-14 remains **deferred** (§7.4), and M06-T04 remains Deferred. Bulk refresh (D10) is deferred. The fake-IndexedDB test dependency (D21) is to be decided at M06-T03; no dependency is approved by this specification.
 
 ### 12.14 Acceptance Criteria (v1.1, approved November 25, 2026)
@@ -723,6 +729,7 @@ For the provisions listed below, §12 takes precedence. All other Version 1.0 pr
 - **Narrows:** §4.4's "preserve the prior valid snapshot on transient network failure" is limited by OFF-EV-4. Authoritative redaction or unavailability always takes precedence, and invalid responses are non-authoritative.
 - **Clarifies (November 26, 2026):** §3.1's install-guidance bullet (by §12.17); OFF-OUT-7's fail-closed coordination requirement where the preferred facility is entirely absent (by the clarification under OFF-OUT-7; *superseded November 26, 2026 — see "Amends" below*); OFF-FAIL-3 failure-record recovery, OFF-FAIL-5 clearing (narrowed), and OFF-LIFE-9 discard authorization (strengthened), with AC-4, AC-20, AC-32, and AC-33 clarified and AC-40 added (by the clarifications under those requirements).
 - **Amends (November 26, 2026 — authentication and recovery policy):** OFF-OUT-7 (the tab-local fallback is removed and Web Locks is required; the November 26, 2026 OFF-OUT-7 clarification listed under "Clarifies" above is superseded), OFF-OUT-6, OFF-CONC-4, OFF-FAIL-5 Clearing (no in-app clearing), and OFF-FAIL-6 (three residual risks added); adds OFF-OUT-11 and §12.18 (OFF-REC-1–4); amends AC-8, AC-32, AC-33, AC-35, and AC-36; adds AC-41.
+- **Amends (November 28, 2026 — installation affordance removed):** §3.1's install-guidance bullet is superseded and OFF-INST-4 is added to §12.17 (developer decision; M07-T03 Increment 4).
 - **Unchanged:** §1–§2 scope and architecture; §7 and the FR-14 deferral; the 200/25 limits; no offline mutations; no offline sign-in; owned-trip-only saves.
 
 ### 12.17 Installation Guidance (clarification of §3.1 — approved November 26, 2026)
@@ -730,6 +737,7 @@ For the provisions listed below, §12 takes precedence. All other Version 1.0 pr
 - **OFF-INST-1:** When the browser exposes an install prompt, the application may offer an install affordance that shows the browser's prompt only on an explicit user action.
 - **OFF-INST-2:** Installation guidance is truthful and capability-based. Platform-specific instructions may be given only when reliable capability or platform evidence supports them. When installation availability cannot be established, generic guidance — for example, that the browser may offer **Install app** or **Add to Home Screen** in its menu — is acceptable.
 - **OFF-INST-3:** Guidance never guarantees or claims that installation is available, and never presents installation as downloading offline data. Installation remains optional and is never a prerequisite (§3.1).
+- **OFF-INST-4 (amendment — developer decision, November 28, 2026; M07-T03 Increment 4):** The application shows **no installation control and no installation guidance** of its own. OFF-INST-1 and OFF-INST-2 are therefore not exercised; OFF-INST-3 continues to bind any future guidance. The application does not intercept the browser's `beforeinstallprompt` event, so the browser's own installation promotion and menu entries are left unchanged. The manifest, icons, service worker, offline functionality, and update notices (§3.1 first, second, and fourth bullets; §12.10) are unchanged. Native browser installation remains possible but is not verified by automated tests (automation cannot drive native install UI).
 
 ### 12.18 Supported Recovery and User-Facing Explanations (amendment — approved November 26, 2026)
 

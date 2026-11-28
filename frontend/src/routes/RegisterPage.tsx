@@ -41,14 +41,24 @@ function formatWait(seconds: number): string {
 }
 
 /**
- * Maps a registration failure to field errors or one form-level message. The
- * server's own message text is never shown, and no outcome can reveal whether
- * an address is already registered: the backend answers a duplicate exactly
- * like a new account (M03-T02), so that case arrives here as success.
+ * The server's code when new-account registration is closed
+ * (`REGISTRATION_ENABLED` off; Better Auth `disableSignUp`, M07-T05 Increment 1b).
  */
-function describeFailure(error: unknown): { fields?: FieldErrors; form?: string } {
+export const REGISTRATION_CLOSED_CODE = "EMAIL_PASSWORD_SIGN_UP_DISABLED";
+
+/**
+ * Maps a registration failure to field errors, one form-level message, or the
+ * closed state. The server's own message text is never shown, and no outcome
+ * can reveal whether an address is already registered: the backend answers a
+ * duplicate exactly like a new account (M03-T02), so that case arrives here as
+ * success — and while registration is closed, every address gets the same
+ * closed answer.
+ */
+function describeFailure(error: unknown): { fields?: FieldErrors; form?: string; closed?: true } {
   if (!(error instanceof ApiError)) return { form: FORM_MESSAGES.generic };
   switch (error.code) {
+    case REGISTRATION_CLOSED_CODE:
+      return { closed: true };
     case "PASSWORD_TOO_SHORT":
       return { fields: { password: MESSAGES.passwordTooShort } };
     case "PASSWORD_TOO_LONG":
@@ -94,6 +104,10 @@ export function RegisterPage() {
   });
   const [fieldErrors, setFieldErrors] = useState<FieldErrors>({});
   const [formError, setFormError] = useState<string | null>(null);
+  // M07-T05 Increment 1b: the server reported that registration is closed. The
+  // server is the only authority (no client-side flag); the form stays, with
+  // what was typed, but submitting is refused until the page is reloaded.
+  const [closed, setClosed] = useState(false);
   const [pending, setPending] = useState(false);
   const submitting = useRef(false);
   const inputs = useRef<Partial<Record<Field, HTMLInputElement | null>>>({});
@@ -133,7 +147,7 @@ export function RegisterPage() {
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     // The form's own submit path (button, Enter, or requestSubmit) is guarded.
-    if (submitting.current || online.unavailable) return;
+    if (submitting.current || online.unavailable || closed) return;
 
     setFormError(null);
     const result = validate(registrationSchema, values);
@@ -152,6 +166,7 @@ export function RegisterPage() {
       navigate(signInPath, { state });
     } catch (error) {
       const failure = describeFailure(error);
+      if (failure.closed) setClosed(true);
       if (failure.fields) {
         setFieldErrors(failure.fields);
         focusFirstInvalid(failure.fields);
@@ -176,6 +191,16 @@ export function RegisterPage() {
       {formError ? (
         <div role="alert" className={styles.formError}>
           <p>{formError}</p>
+        </div>
+      ) : null}
+
+      {closed ? (
+        <div role="alert" id="register-closed" className={styles.formError}>
+          <p>Registration is closed right now, so new accounts can't be created.</p>
+          <p>
+            If you already have an account, you can still sign in. You can keep browsing landmarks
+            without one.
+          </p>
         </div>
       ) : null}
 
@@ -258,8 +283,8 @@ export function RegisterPage() {
         <button
           type="submit"
           className={styles.submit}
-          aria-disabled={pending || online.unavailable}
-          aria-describedby={online.describedBy}
+          aria-disabled={pending || online.unavailable || closed}
+          aria-describedby={closed ? "register-closed" : online.describedBy}
           data-pending={pending ? "true" : undefined}
         >
           {pending ? "Creating account…" : "Create account"}

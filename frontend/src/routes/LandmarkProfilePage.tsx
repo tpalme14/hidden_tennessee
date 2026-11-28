@@ -1,6 +1,11 @@
 import { useLocation, useNavigate, useParams } from "react-router";
 import { parseSafeHttpUrl } from "../api/landmarkProfileValidation";
+import { CategoryIcon } from "../components/CategoryIcon";
 import { ErrorState } from "../components/ErrorState";
+import { Icon } from "../components/Icon";
+import { LandmarkSourceNotice } from "../components/LandmarkSourceNotice";
+import { COORDINATE_DISCLAIMER } from "../offline/offlineText";
+import styles from "./LandmarkProfilePage.module.css";
 import { FavoriteButton } from "../favorites/FavoriteButton";
 import { LoadingState } from "../components/LoadingState";
 import { categoryLabel } from "../map/categoryMarkerStyle";
@@ -43,7 +48,16 @@ export function LandmarkProfilePage() {
   }
 
   return (
-    <section aria-labelledby="profile-heading">
+    <section aria-labelledby="profile-heading" className={styles.page}>
+      {/* M07-T03 Increment 2: the return action leads the page, as in
+          docs/design/landmark-profile.png (offered in every state, as before). */}
+      <p className={styles.back}>
+        <button type="button" onClick={handleReturn} className="ht-button-quiet">
+          <Icon name="arrowLeft" size={20} />
+          Back to Discover
+        </button>
+      </p>
+
       {status.kind === "loading" ? (
         <>
           <h2 id="profile-heading">Landmark Profile</h2>
@@ -69,9 +83,11 @@ export function LandmarkProfilePage() {
 
       {status.kind === "minimal" ? (
         <>
-          <h2 id="profile-heading">{status.profile.display_name}</h2>
-          <p>{categoryLabel(status.profile.category)}</p>
-          <p>Full details for this landmark are not currently available.</p>
+          <ProfileHeader
+            displayName={status.profile.display_name}
+            category={status.profile.category}
+          />
+          <p className="ht-notice">Full details for this landmark are not currently available.</p>
         </>
       ) : null}
 
@@ -87,12 +103,6 @@ export function LandmarkProfilePage() {
           sourceUrl={status.profile.source_url}
         />
       ) : null}
-
-      <p>
-        <button type="button" onClick={handleReturn}>
-          Back to Discover
-        </button>
-      </p>
     </section>
   );
 }
@@ -120,43 +130,108 @@ function FullProfileContent({
 }: FullProfileContentProps) {
   const safeUrl = parseSafeHttpUrl(sourceUrl);
 
+  // M07-T03 Increment 2 — field-guide layout (docs/design/landmark-profile.png):
+  // header, actions, then guidance and source details beside the map and
+  // coordinates; reviews follow a divider. Every field and notice is unchanged.
   return (
     <>
-      <h2 id="profile-heading">{displayName}</h2>
-      <p>{categoryLabel(category)}</p>
-      {/* Full profiles are active PUBLIC landmarks only — the one profile kind
-          that can be favorited (M03-T06; D1). Never rendered for the minimal
-          (redacted), unavailable, loading, or error states. */}
-      <FavoriteButton landmarkId={id} displayName={displayName} />
-      {/* Add to trip (M05-T04 Increment 5): like Favorite, offered only on the
-          full profile of an active PUBLIC landmark. Keyed by landmark so no
-          picker state carries over to another landmark. */}
-      <AddToTripButton key={id} landmarkId={id} displayName={displayName} />
-      {/* Save for offline (M06-T03 3e): full profiles only; separate from Favorite. */}
-      <OfflineCopyControl key={`offline-${id}`} kind="landmark" id={id} name={displayName} />
-      <LandmarkLocationMap
-        latitude={latitude}
-        longitude={longitude}
-        category={category}
-        displayName={displayName}
-      />
-      {sourceDescription ? <p>{sourceDescription}</p> : null}
-      {sourceAccessLabel ? <p>{sourceAccessLabel}</p> : null}
-      {safeUrl ? (
-        <p>
-          <a href={safeUrl} target="_blank" rel="noreferrer noopener">
-            {safeUrl}
-          </a>
-        </p>
-      ) : null}
-      <p>
-        Coordinates and labels shown here do not establish public access, legal entry, maintained
-        trails, or safety.
-      </p>
+      <ProfileHeader displayName={displayName} category={category} />
+      <div className={styles.actions}>
+        {/* Full profiles are active PUBLIC landmarks only — the one profile kind
+            that can be favorited (M03-T06; D1). Never rendered for the minimal
+            (redacted), unavailable, loading, or error states. */}
+        <FavoriteButton landmarkId={id} displayName={displayName} />
+        {/* Add to trip (M05-T04 Increment 5): like Favorite, offered only on the
+            full profile of an active PUBLIC landmark. Keyed by landmark so no
+            picker state carries over to another landmark. */}
+        <AddToTripButton key={id} landmarkId={id} displayName={displayName} />
+        {/* Save for offline (M06-T03 3e): full profiles only; separate from Favorite. */}
+        <OfflineCopyControl key={`offline-${id}`} kind="landmark" id={id} name={displayName} />
+      </div>
+
+      <div className={styles.columns}>
+        <div className={styles.guide}>
+          <LandmarkSourceNotice
+            displayName={displayName}
+            accessLabel={sourceAccessLabel}
+            disclaimer={COORDINATE_DISCLAIMER}
+          />
+          {sourceDescription || sourceAccessLabel || safeUrl ? (
+            <dl className={styles.details}>
+              {sourceDescription ? (
+                <div>
+                  <dt>Source description</dt>
+                  <dd>{sourceDescription}</dd>
+                </div>
+              ) : null}
+              {sourceAccessLabel ? (
+                <div>
+                  <dt>Source access label</dt>
+                  <dd>{sourceAccessLabel}</dd>
+                </div>
+              ) : null}
+              {safeUrl ? (
+                <div>
+                  <dt>Source page</dt>
+                  <dd>
+                    <a href={safeUrl} target="_blank" rel="noreferrer noopener">
+                      {safeUrl}
+                    </a>
+                  </dd>
+                </div>
+              ) : null}
+            </dl>
+          ) : null}
+        </div>
+
+        <div className={styles.location}>
+          <div className={styles.mapCard}>
+            <LandmarkLocationMap
+              latitude={latitude}
+              longitude={longitude}
+              category={category}
+              displayName={displayName}
+            />
+          </div>
+          <div className={styles.coordinates}>
+            <Icon name="pin" size={24} className={styles.coordinatesIcon} />
+            <span className={styles.coordinatesLabel}>Coordinates</span>
+            <span className={styles.coordinatesValue}>
+              Latitude {latitude}, longitude {longitude}
+            </span>
+          </div>
+        </div>
+      </div>
+
+      <RidgeDivider />
       {/* Reviews (M04-T03): full profiles only — the minimal (redacted),
           unavailable, loading, and error states never mount this, so they
           never request reviews. Keyed by landmark so nothing carries over. */}
       <ReviewsSection key={id} landmarkId={id} />
     </>
+  );
+}
+
+function ProfileHeader({ displayName, category }: { displayName: string; category: string }) {
+  return (
+    <div className={styles.header}>
+      <CategoryIcon category={category} size="lg" />
+      <div className={styles.headerText}>
+        <h2 id="profile-heading">{displayName}</h2>
+        <p className={styles.category}>{categoryLabel(category)}</p>
+      </div>
+    </div>
+  );
+}
+
+/** Decorative divider with a small ridge mark (aria-hidden). */
+function RidgeDivider() {
+  return (
+    <div className={styles.divider} aria-hidden="true">
+      <svg viewBox="0 0 48 20" width="48" height="20" fill="none" stroke="currentColor">
+        <path d="M2 18 16 5l7 7 6-5 17 11" strokeWidth="1.6" strokeLinejoin="round" />
+        <path d="M11 18 19 11" strokeWidth="1.2" />
+      </svg>
+    </div>
   );
 }

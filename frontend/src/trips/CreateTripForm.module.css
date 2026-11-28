@@ -1,38 +1,47 @@
-/* Create trip form on My Trips (M05-T06 Increment 2). Matches the picker's
-   New trip form (AddToTrip.module.css); focus styles come from the global
+/* Create trip form on My Trips (M05-T06 Increment 2; M07-T03 Increment 3 card,
+   docs/design/trip-planning.png). Focus styles come from the global
    :focus-visible rule. */
 
 .form {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 0.35rem;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--ht-space-2);
   width: 100%;
   min-width: 0;
+  padding: var(--ht-space-4) var(--ht-space-5);
+  background: var(--ht-color-surface);
+  border: 1px solid var(--ht-color-border-strong);
+  border-radius: var(--ht-radius-lg);
+  box-shadow: var(--ht-shadow-sm);
+}
+
+.label {
+  font-family: var(--ht-font-heading);
+  font-size: var(--ht-text-xl);
+  font-weight: 650;
+  color: var(--ht-forest-800);
 }
 
 .input {
   width: 100%;
-  max-width: 24rem;
-  padding: 0.35rem 0.5rem;
-  border: 1px solid #555;
-  border-radius: 4px;
-  box-sizing: border-box;
+  min-width: 0;
 }
 
 .fieldError {
   margin: 0;
-  color: #8a1c1c;
+  color: var(--ht-danger-700);
+  font-weight: 550;
   overflow-wrap: anywhere;
 }
 
 .button {
-  padding: 0.4rem 0.75rem;
-  border: 1px solid #555;
-  border-radius: 4px;
-  background: #fff;
-  color: #111;
-  cursor: pointer;
+  justify-self: start;
+}
+
+.reason {
+  margin: 0;
+  font-size: var(--ht-text-sm);
+  color: var(--ht-color-text-muted);
 }
 
 /* M06-T02 Increment 3b-ii-a: aria-disabled alone (for example, the server
@@ -41,9 +50,42 @@
    specificity, so the later data-pending rule wins when both apply. */
 .button[aria-disabled="true"] {
   cursor: not-allowed;
-  color: #444;
+  opacity: 0.75;
 }
 
 .button[data-pending] {
   cursor: progress;
+}
+
+@media (min-width: 40rem) {
+  .form {
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas:
+      "label label"
+      "input button"
+      "error error"
+      "reason reason";
+    align-items: center;
+    column-gap: var(--ht-space-3);
+  }
+
+  .label {
+    grid-area: label;
+  }
+
+  .input {
+    grid-area: input;
+  }
+
+  .button {
+    grid-area: button;
+  }
+
+  .fieldError {
+    grid-area: error;
+  }
+
+  .reason {
+    grid-area: reason;
+  }
 }

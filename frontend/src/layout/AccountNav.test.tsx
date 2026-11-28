@@ -89,8 +89,7 @@ describe("AccountNav — session states", () => {
     expect(within(accountNav()).getByRole("link", { name: "Register" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Retry" })).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: /sign out/i })).not.toBeInTheDocument();
-    // No error detail leaks into the account area. (Since M06-T03 3e the
-    // installation guidance legitimately mentions "Save for offline" (Q5).)
+    // No error detail leaks into the account area or the rest of the header.
     expect(within(accountNav().parentElement!).queryByText(/offline|NETWORK_ERROR/)).toBeNull();
   });
 
@@ -256,17 +255,17 @@ describe("AccountNav — sign-out", () => {
     await renderSignedIn();
     mockedSignOut.mockResolvedValueOnce(undefined);
 
-    // Skip link → Discover → My Favorites → My Trips (signed in only; M03-T06 K6,
-    // M05-T06 Increment 2) → Saved for offline (M06-T03 3e) → Sign out.
+    // Skip link → Discover → Favorites → Trips (signed in only; M03-T06 K6,
+    // M05-T06 Increment 2) → Offline library (M06-T03 3e) → Sign out.
     await user.tab();
     await user.tab();
     expect(screen.getByRole("link", { name: "Discover" })).toHaveFocus();
     await user.tab();
-    expect(screen.getByRole("link", { name: "My Favorites" })).toHaveFocus();
+    expect(screen.getByRole("link", { name: "Favorites" })).toHaveFocus();
     await user.tab();
-    expect(screen.getByRole("link", { name: "My Trips" })).toHaveFocus();
+    expect(screen.getByRole("link", { name: "Trips" })).toHaveFocus();
     await user.tab();
-    expect(screen.getByRole("link", { name: "Saved for offline" })).toHaveFocus();
+    expect(screen.getByRole("link", { name: "Offline library" })).toHaveFocus();
     await user.tab();
     expect(screen.getByRole("button", { name: "Sign out" })).toHaveFocus();
     await user.keyboard("{Enter}");

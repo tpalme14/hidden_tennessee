@@ -8,6 +8,7 @@ import { requireTrustedOrigin } from "./auth/require-trusted-origin.js";
 import { env } from "./config/env.js";
 import { apiRouter } from "./routes/index.js";
 import { healthRouter } from "./routes/health.js";
+import { staticCacheControl } from "./static-cache-policy.js";
 import { SHARED_TRIP_CACHE_CONTROL, SHARED_TRIP_ROBOTS_TAG } from "./trips/shared-router.js";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -43,6 +44,16 @@ const INFRASTRUCTURE_FILE_PATH =
   /^\/(?:assets\/|icons\/|sw\.js$|manifest\.webmanifest$|workbox-[^/]+\.js$)/i;
 
 /**
+ * Content-hashed build assets (M07-T05, developer decision Z8) are cached
+ * long-term and marked immutable; every other build file keeps
+ * `public, max-age=0`. The policy is defined once in static-cache-policy.ts
+ * (shared with the e2e update server) and re-exported here for existing
+ * importers. The API, authentication, and the shared-trip page are not static
+ * files and keep their own headers.
+ */
+export { HASHED_ASSET_CACHE_CONTROL, HASHED_ASSET_FILE } from "./static-cache-policy.js";
+
+/**
  * True when `pattern` matches the request path as received or after one
  * percent-decoding pass. Malformed percent-encoding never throws: it simply
  * cannot match in decoded form.
@@ -61,9 +72,42 @@ function matchesRawOrDecodedPath(pattern: RegExp, requestPath: string): boolean 
  * directory (for example, one guaranteed not to contain `sw.js`); production
  * always uses the default, the built frontend.
  */
+/**
+ * Baseline response security headers on EVERY response — API, authentication,
+ * static assets, the service worker, and the SPA (M07-T02, SEC-2; decision
+ * S2 Option A): no MIME sniffing, and no framing by any origin (clickjacking
+ * of authenticated controls). Deliberately not a full Content Security
+ * Policy: only `frame-ancestors`. Route-specific headers set later (the
+ * shared-trip `X-Robots-Tag` and `Cache-Control`, protected `Cache-Control`)
+ * are unaffected.
+ */
+export const SECURITY_HEADERS: Readonly<Record<string, string>> = {
+  "X-Content-Type-Options": "nosniff",
+  "X-Frame-Options": "DENY",
+  "Content-Security-Policy": "frame-ancestors 'none'",
+  // M07-T03 Increment 1: the approved origin-only referrer policy (M03-T03
+  // decision 5, already set by index.html's <meta>) as a response header too,
+  // so requests a STYLESHEET makes (the bundled web fonts) also send only the
+  // origin — a stylesheet's own subresource requests follow its response's
+  // policy, not the document's <meta>.
+  "Referrer-Policy": "strict-origin",
+};
+
+/**
+ * Named so the deny-by-default route inventory can recognise it as known
+ * application-wide middleware (tests/helpers/public-api-routes.ts).
+ */
+export function securityHeaders(_req: Request, res: Response, next: () => void) {
+  for (const [name, value] of Object.entries(SECURITY_HEADERS)) res.setHeader(name, value);
+  next();
+}
+
 export function createApp(options: { frontendDistPath?: string } = {}) {
   const distPath = options.frontendDistPath ?? frontendDistPath;
   const app = express();
+  // SEC-2: do not advertise the framework.
+  app.disable("x-powered-by");
+  app.use(securityHeaders);
 
   // 0. Client address (M03-T02 Increment 5): Express resolves it through the
   //    configured trusted-proxy hop count (default 0 = the socket peer), and
@@ -101,7 +145,15 @@ export function createApp(options: { frontendDistPath?: string } = {}) {
   // 5. Static frontend assets (also covers a future root-level service
   //    worker/manifest once M06 adds vite-plugin-pwa — Vite's default build
   //    output already places those at the dist root).
-  app.use(express.static(distPath));
+  //    Content-hashed assets only are cached long-term (Z8; static-cache-policy.ts).
+  app.use(
+    express.static(distPath, {
+      setHeaders(res, filePath) {
+        const relative = path.relative(distPath, filePath).split(path.sep).join("/");
+        res.setHeader("Cache-Control", staticCacheControl(relative));
+      },
+    }),
+  );
 
   // 6. SPA fallback — GET only, registered last, for client-side routed
   //    navigation requests only. Never intercepts /api/* (already handled

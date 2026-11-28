@@ -86,7 +86,9 @@ describe("GPX import (integration)", () => {
     }
   });
 
-  it("preserves sensitivityStatus on update/reactivation and defaults new records to UNREVIEWED", async () => {
+  // Title corrected 2026-11-27: new records are no longer UNREVIEWED by default
+  // when their source is approved (ADR-015); this test covers preservation only.
+  it("preserves sensitivityStatus on update", async () => {
     await prisma.landmark.create({
       data: {
         sourceCode: "ARC001",
@@ -112,6 +114,127 @@ describe("GPX import (integration)", () => {
       const updated = await prisma.landmark.findUniqueOrThrow({ where: { sourceCode: "ARC001" } });
       expect(updated.sensitivityStatus).toBe("SENSITIVE");
       expect(updated.displayName).toBe("Updated Name");
+    } finally {
+      cleanup();
+    }
+  });
+
+  // Trusted-source classification (ADR-015; decisions C1, C4), M07 2026-11-27.
+  it("classifies NEW records from an approved source as PUBLIC (default configuration)", async () => {
+    const { dir, cleanup } = createGpxFixtureDir({
+      "tnarches.gpx": buildGpxXml([
+        { lat: 36.2, lon: -84.1, name: "ARC010", cmt: "Approved Arch" },
+        // An uncertain ("?") waypoint is still PUBLIC (decision C3).
+        { lat: 36.3, lon: -84.2, name: "ARC011", cmt: "Uncertain Arch?" },
+      ]),
+      "tnfalls.gpx": buildGpxXml([
+        { lat: 36.4, lon: -84.3, name: "FAL010", cmt: "Approved Falls" },
+      ]),
+    });
+    try {
+      const { artifact } = await runPreflight(prisma, dir, dir);
+      const result = await applyImport(prisma, dir, artifact, new Set(artifact.requiredApprovals));
+      expect(result.inserted).toBe(3);
+      const rows = await prisma.landmark.findMany({
+        select: { sourceCode: true, sensitivityStatus: true },
+        orderBy: { sourceCode: "asc" },
+      });
+      expect(rows).toEqual([
+        { sourceCode: "ARC010", sensitivityStatus: "PUBLIC" },
+        { sourceCode: "ARC011", sensitivityStatus: "PUBLIC" },
+        { sourceCode: "FAL010", sensitivityStatus: "PUBLIC" },
+      ]);
+    } finally {
+      cleanup();
+    }
+  });
+
+  it("keeps NEW records from a source outside the approved configuration UNREVIEWED", async () => {
+    const { dir, cleanup } = createGpxFixtureDir({
+      "tnarches.gpx": buildGpxXml([{ lat: 36.2, lon: -84.1, name: "ARC020", cmt: "Approved" }]),
+      "tnlakes.gpx": buildGpxXml([{ lat: 36.5, lon: -84.4, name: "LAK020", cmt: "Not approved" }]),
+    });
+    try {
+      const { artifact } = await runPreflight(prisma, dir, dir);
+      // A configuration that approves only TNARCHES: TNLAKES stands in for an unapproved source.
+      await applyImport(
+        prisma,
+        dir,
+        artifact,
+        new Set(artifact.requiredApprovals),
+        new Set(["TNARCHES"] as const),
+      );
+      const bySource = Object.fromEntries(
+        (
+          await prisma.landmark.findMany({ select: { sourceCode: true, sensitivityStatus: true } })
+        ).map((r) => [r.sourceCode, r.sensitivityStatus]),
+      );
+      expect(bySource).toEqual({ ARC020: "PUBLIC", LAK020: "UNREVIEWED" });
+    } finally {
+      cleanup();
+    }
+  });
+
+  it("never changes an existing classification on update, retirement, or reactivation — not even to PUBLIC from an approved source", async () => {
+    const existing = [
+      { sourceCode: "ARC030", sensitivityStatus: "SENSITIVE", isActive: true }, // update
+      { sourceCode: "ARC031", sensitivityStatus: "UNREVIEWED", isActive: true }, // update
+      { sourceCode: "ARC032", sensitivityStatus: "SENSITIVE", isActive: false }, // reactivation
+      { sourceCode: "ARC033", sensitivityStatus: "UNREVIEWED", isActive: true }, // retirement
+    ] as const;
+    for (const row of existing) {
+      await prisma.landmark.create({
+        data: {
+          ...row,
+          sourceFile: "TNARCHES",
+          category: "ARCH",
+          displayName: `Old ${row.sourceCode}`,
+          latitude: 1,
+          longitude: 1,
+        },
+      });
+    }
+    const { dir, cleanup } = createGpxFixtureDir({
+      "tnarches.gpx": buildGpxXml([
+        { lat: 36.2, lon: -84.1, name: "ARC030", cmt: "Updated 30" },
+        { lat: 36.3, lon: -84.2, name: "ARC031", cmt: "Updated 31" },
+        { lat: 36.4, lon: -84.3, name: "ARC032", cmt: "Back 32" },
+      ]),
+    });
+    try {
+      const { artifact } = await runPreflight(prisma, dir, dir);
+      const result = await applyImport(prisma, dir, artifact, new Set(artifact.requiredApprovals));
+      expect(result).toEqual({ inserted: 0, updated: 2, reactivated: 1, retired: 1 });
+      const rows = await prisma.landmark.findMany({
+        select: { sourceCode: true, sensitivityStatus: true, isActive: true, displayName: true },
+        orderBy: { sourceCode: "asc" },
+      });
+      expect(rows).toEqual([
+        {
+          sourceCode: "ARC030",
+          sensitivityStatus: "SENSITIVE",
+          isActive: true,
+          displayName: "Updated 30",
+        },
+        {
+          sourceCode: "ARC031",
+          sensitivityStatus: "UNREVIEWED",
+          isActive: true,
+          displayName: "Updated 31",
+        },
+        {
+          sourceCode: "ARC032",
+          sensitivityStatus: "SENSITIVE",
+          isActive: true,
+          displayName: "Back 32",
+        },
+        {
+          sourceCode: "ARC033",
+          sensitivityStatus: "UNREVIEWED",
+          isActive: false,
+          displayName: "Old ARC033",
+        },
+      ]);
     } finally {
       cleanup();
     }

@@ -1,15 +1,28 @@
-/* Trip detail stop list and distances (M05-T04 Increment 2). Focus styles come
-   from the global :focus-visible rule; colours match the favorites page. */
+/* Trip stop list and distances (M05-T04 Increment 2; M07-T03 Increment 3
+   numbered itinerary, docs/design/trip-planning.png). Focus styles come from
+   the global :focus-visible rule. */
 
 .section {
   display: flex;
   flex-direction: column;
-  gap: 0.5rem;
+  gap: var(--ht-space-2);
   min-width: 0;
 }
 
 .heading {
   margin: 0;
+}
+
+/* D5: the list's single online-only explanation. */
+.listReason {
+  margin: 0;
+  padding: var(--ht-space-2) var(--ht-space-3);
+  border: 1px solid var(--ht-orange-300);
+  border-left: 4px solid var(--ht-orange-600);
+  border-radius: var(--ht-radius-sm);
+  background: var(--ht-orange-100);
+  color: var(--ht-orange-700);
+  font-weight: 550;
 }
 
 .list {
@@ -19,70 +32,88 @@
 }
 
 .stop {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: 0.25rem 1rem;
-  padding: 0.75rem 0;
-  border-bottom: 1px solid #ddd;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: start;
+  column-gap: var(--ht-space-3);
+  row-gap: var(--ht-space-2);
+  padding: var(--ht-space-3) 0;
+  border-bottom: 1px solid var(--ht-color-border);
   min-width: 0;
 }
 
+.stop:last-child {
+  border-bottom: 0;
+}
+
 .number {
-  flex: 0 0 auto;
-  font-weight: 600;
+  display: grid;
+  place-items: center;
+  inline-size: 2rem;
+  block-size: 2rem;
+  border-radius: 50%;
+  background: var(--ht-forest-700);
+  color: var(--ht-parchment-50);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
 }
 
 .details {
   display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: 0.25rem 0.75rem;
-  flex: 1 1 12rem;
+  flex-direction: column;
+  gap: 0.125rem;
   min-width: 0;
   overflow-wrap: anywhere;
 }
 
 .name {
+  font-family: var(--ht-font-heading);
+  font-size: var(--ht-text-lg);
+  font-weight: 650;
+  color: var(--ht-forest-800);
   min-width: 0;
   overflow-wrap: anywhere;
 }
 
 .category {
-  color: #444;
+  color: var(--ht-ink-600);
 }
 
 .leg {
-  flex-basis: 100%;
-  color: #444;
-  font-size: 0.95em;
+  grid-column: 2;
+  color: var(--ht-ink-600);
+  font-size: var(--ht-text-sm);
+  font-style: italic;
+}
+
+.details .leg {
+  grid-column: auto;
 }
 
 .unavailable {
-  color: #444;
+  align-self: center;
+  color: var(--ht-ink-600);
   font-style: italic;
 }
 
 .controls {
+  grid-column: 2;
   display: flex;
   flex-wrap: wrap;
-  gap: 0.5rem;
-  margin-left: auto;
+  gap: var(--ht-space-2);
 }
 
 .button {
-  padding: 0.4rem 0.75rem;
-  border: 1px solid #555;
-  border-radius: 4px;
-  background: #fff;
-  color: #111;
-  cursor: pointer;
+  min-height: 2.25rem;
+  padding: 0.25rem 0.75rem;
+  font-size: var(--ht-text-sm);
 }
 
 .button:disabled {
   cursor: not-allowed;
-  color: #666;
-  border-color: #999;
+  color: var(--ht-ink-600);
+  border-color: var(--ht-color-border);
+  opacity: 0.7;
 }
 
 /* M06-T02 Increment 3b-ii-a: aria-disabled alone (for example, the server
@@ -91,7 +122,7 @@
    specificity, so the later data-pending rule wins when both apply. */
 .button[aria-disabled="true"] {
   cursor: not-allowed;
-  color: #444;
+  color: var(--ht-ink-600);
 }
 
 .button[data-pending] {
@@ -103,16 +134,27 @@
 }
 
 .summary {
-  padding: 0.5rem 0;
+  display: grid;
+  gap: var(--ht-space-1);
+  padding: var(--ht-space-3) 0 0;
+  border-top: 1px solid var(--ht-color-border-strong);
 }
 
 .total,
 .disclaimer {
-  margin: 0 0 0.25rem;
+  margin: 0;
   overflow-wrap: anywhere;
 }
 
+.total {
+  font-family: var(--ht-font-heading);
+  font-size: var(--ht-text-lg);
+  font-weight: 650;
+  color: var(--ht-forest-800);
+}
+
 .disclaimer {
-  color: #444;
-  font-size: 0.95em;
+  color: var(--ht-ink-600);
+  font-size: var(--ht-text-sm);
+  font-style: italic;
 }

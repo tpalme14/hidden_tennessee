@@ -454,6 +454,10 @@ describe("the ordered stop list", () => {
     renderPage();
     await screen.findByRole("list", { name: "Stops" });
     const user = userEvent.setup();
+    // M07-T03 Increment 3: the "My Trips" return link leads the page.
+    await user.tab();
+    expect(screen.getByRole("link", { name: "My Trips" })).toHaveFocus();
+    expect(screen.getByRole("link", { name: "My Trips" })).toHaveAttribute("href", "/trips");
     // M05-T06 Increment 3: Rename and Delete trip precede the stop list.
     await user.tab();
     expect(screen.getByRole("button", { name: "Rename" })).toHaveFocus();

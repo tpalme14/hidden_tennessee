@@ -6,6 +6,8 @@
 **Requirements:** FR-01 through FR-06  
 **Dependencies:** Approved Landmark Data and GPX Import Specification v0.3; ADR-001, ADR-002, ADR-003, ADR-004, ADR-009
 
+**Amended:** November 27, 2026 — §9.5 classification policy adopted (trusted-source classification, ADR-015; developer decisions C1–C6, approved November 27, 2026). The source-based policy replaces the per-landmark review requirement; §9.4a redaction mechanics are unchanged. The release blocker closes only when the implementation is verified and accepted (see §9.5 and `docs/RELEASE_CHECKLIST.md`).
+
 **Amended:** November 2, 2026 — added §9.4a (minimal redacted profiles for active, non-public landmarks) and the corresponding updates to §6, §7.3, §9.5, and §10, approved during M01-T05 planning. This amendment establishes redaction *mechanics* only; the underlying sensitive-location classification criteria and initial dataset review remain unresolved and release-blocking, unchanged by this amendment (see §9.5).
 
 ---
@@ -190,6 +192,12 @@ Pages use deterministic ordering: `display_name ASC, id ASC` for ordinary discov
 - **Slow networks:** prevent stale responses from overwriting newer searches.
 - **Responsive layout:** map, list, and controls must work on mobile and desktop without requiring hover.
 - **Keyboard/screen readers:** meaningful control names, visible focus, appropriate status announcements, and no map-only essential workflow.
+- **Target size — map markers (WCAG 2.2 SC 2.5.8; exception approved by the developer November 28, 2026, M07-T03):** every map marker has a 24 × 24 CSS px target. Where markers sit closer than 24 px apart — inevitable at narrow, statewide zooms with the full dataset — the criterion is met through its **"Equivalent" exception**, and only on these conditions:
+  - **Scope:** only Discover map markers. No other control, page, or axe rule is covered, and nothing is excluded from automated scanning.
+  - **Equivalence:** each affected marker's whole function — its popup (name, category, any straight-line distance) and its "View profile" link — is available from that landmark's item in "Landmarks on the map" (§3.3). The item shows the same information, and its link opens the same profile with the same return to Discover.
+  - **Equivalent control size:** each equivalent link meets the 24 × 24 px minimum.
+  - **Verification:** `e2e/accessibility.spec.ts` (Discover width sweep, `scanDiscovery`) accepts axe `target-size` only when every flagged node is a map marker and, for each one, it opens the popup with the keyboard and compares information and destination with the list item. It then checks the list link's size, follows it to the profile, and returns with "Back to Discover". Any other rule, any non-marker node, or any failed check fails the scan.
+  - **Limitations:** verified in Chromium at 320, 768, and 1280 px with three synthetic markers, not the full dataset or other browsers. The list shows only the up to 200 landmarks currently on the map (§3.3, §9.3), so equivalence holds for exactly the markers shown. Pointer users on touch screens may still find crowded markers hard to tap; the list, zooming, and name search are the alternatives. This exception is not a claim of full WCAG conformance.
 
 ## 9. Resolved Decisions and Remaining Approval Gates
 
@@ -225,6 +233,15 @@ Applies only to a landmark that is `isActive: true` and whose `sensitivityStatus
 ### 9.5 Sensitive-Location Disclosure — Release-Blocking
 
 A separate approved policy must determine whether any source landmarks are excluded, obscured, or restricted. No implementation or release may assume all coordinates are public solely because they appear in source GPX files. Collection and detail endpoints must apply the same policy. (§9.4a establishes the interim redaction mechanics for landmarks pending that classification; it is not itself the classification policy.)
+
+*Policy adopted (amendment of November 27, 2026; ADR-015; developer decisions C1–C6):* classification is **source-based**.
+- **`PUBLIC`** — a landmark intentionally published by an **explicitly approved source**, unless a specific restriction is known.
+- **`UNREVIEWED`** — a landmark from a new or unapproved source (the database default).
+- **`SENSITIVE`** — a landmark with an identified reason to restrict disclosure; it takes precedence and is never overwritten by the policy or an import.
+- **Approved source:** Tennessee Landforms (https://tnlandforms.us/landforms/, compiled by Tom Dunigan), identified by the importer's eight source-file values through a code-reviewed configuration, never by editable GPX metadata alone.
+- **Not restrictions by themselves:** the source's `private` access label and a `?` (uncertain) marker. Both are shown to visitors with landowner-permission and accuracy guidance on every coordinate-bearing view, together with source attribution.
+- **Unchanged:** the redaction rules above (§9.4a and the collection rules) for every non-`PUBLIC` landmark, and the requirement that collection and detail endpoints apply the same policy.
+- The earlier sentence that no release may assume coordinates are public "solely because they appear in source GPX files" is satisfied by requiring an **explicitly approved** source; a GPX file from an unapproved source still produces `UNREVIEWED` landmarks.
 
 ### 9.6 Discovery State Persistence — Resolved
 

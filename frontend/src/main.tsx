@@ -6,6 +6,12 @@ import App from "./App";
 import { AuthProvider } from "./auth/AuthProvider";
 import { FavoritesProvider } from "./favorites/FavoritesProvider";
 import { serviceWorker } from "./pwa/serviceWorker";
+// M07-T03 (decision D1): locally bundled OFL fonts — no third-party font
+// requests; the Latin files are precached for offline use (vite.config.ts).
+import "@fontsource-variable/fraunces/wght.css";
+import "@fontsource-variable/fraunces/wght-italic.css";
+import "@fontsource-variable/inter/wght.css";
+import "./styles/tokens.css";
 import "./styles/global.css";
 
 // First statement to run: take a password-reset token out of the URL before

@@ -16,8 +16,9 @@
 
 .mapContainer {
   width: 100%;
-  height: min(70vh, 32rem);
-  border-radius: 4px;
+  /* M07-T03: a page can size the map (the Discover workspace fills its pane). */
+  height: var(--ht-map-height, min(70vh, 32rem));
+  border-radius: var(--ht-radius-sm);
 }
 
 .crosshair {
@@ -29,7 +30,7 @@
   z-index: 1000;
   font-size: 1.5rem;
   line-height: 1;
-  color: #1f2937;
+  color: var(--ht-forest-900);
   text-shadow:
     0 0 2px white,
     0 0 2px white;

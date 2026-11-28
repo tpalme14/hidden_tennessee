@@ -13,3 +13,8 @@ test-results/
 blob-report/
 backend/import-previews/
 backend/*.dump
+# Database backups contain personal data and must never be committed (M07-T05, Z7).
+*.dump
+*.dump.enc
+*.dump.enc.sha256
+HiddenTennesseeBackups/

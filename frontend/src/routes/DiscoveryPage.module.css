@@ -1,15 +1,214 @@
+/* Discover — map-first workspace (M07-T03 Increment 2; docs/design/discover.png).
+   DOM order is map → results (keyboard users reach the map first); on wide
+   screens the grid places the independently scrollable results sidebar on the
+   left of a large map. Narrow screens stack: map, then results. */
+
+.page {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ht-space-3);
+}
+
+.pageHead h2 {
+  margin-bottom: var(--ht-space-1);
+}
+
+.lede {
+  margin: 0 0 var(--ht-space-1);
+  font-size: var(--ht-text-lg);
+  color: var(--ht-color-text);
+}
+
+.explainer {
+  max-width: var(--ht-reading-width);
+  font-size: var(--ht-text-sm);
+  color: var(--ht-color-text-muted);
+}
+
+.explainer summary {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2rem;
+  color: var(--ht-color-link);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.explainer p {
+  margin: var(--ht-space-1) 0 0;
+}
+
+.filters {
+  min-width: 0;
+}
+
+.workspace {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--ht-space-4);
+}
+
+.mapPane {
+  min-width: 0;
+}
+
+.mapHelp {
+  margin: 0 0 var(--ht-space-2);
+  font-size: var(--ht-text-sm);
+  color: var(--ht-color-text-muted);
+}
+
+.mapFrame {
+  position: relative;
+}
+
+.mapFrame :global(.leaflet-container) {
+  border: 1px solid var(--ht-color-border-strong);
+  border-radius: var(--ht-radius-lg);
+  box-shadow: var(--ht-shadow-md);
+}
+
+.sidebar {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--ht-space-4);
+}
+
+/* Visible jump links between the two result lists (both stay rendered). */
+.listSwitch {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--ht-space-2);
+}
+
+.listSwitch a {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--ht-tap-target);
+  padding: 0 var(--ht-space-3);
+  border: 1px solid var(--ht-color-control-border);
+  border-radius: var(--ht-radius-pill);
+  white-space: nowrap;
+  background: var(--ht-color-surface);
+  color: var(--ht-forest-800);
+  font-weight: 600;
+  font-size: var(--ht-text-sm);
+  text-decoration: none;
+}
+
+.listSwitch a:hover {
+  background: var(--ht-moss-100);
+}
+
+/* Name-search results (LandmarkSearch's markup is styled from here). */
+.nameResults {
+  padding-top: var(--ht-space-4);
+  border-top: 1px solid var(--ht-color-border);
+}
+
+.nameResults h3 {
+  font-size: var(--ht-text-xl);
+  margin-bottom: var(--ht-space-1);
+}
+
+.nameResults p {
+  font-size: var(--ht-text-sm);
+  color: var(--ht-color-text-muted);
+}
+
+/* M07-T03 Increment 4: a zero-width string marker instead of `list-style: none`
+   — Safari/VoiceOver drops list semantics from `list-style: none` lists, and
+   LandmarkSearch.tsx (which renders this list) is not modified, so it cannot
+   take `role="list"` like the application's other unstyled lists. */
+.nameResults ul {
+  list-style: "\200B";
+  margin: 0 0 var(--ht-space-3);
+  padding: 0;
+  display: grid;
+  gap: var(--ht-space-2);
+}
+
+.nameResults li {
+  padding: var(--ht-space-2) var(--ht-space-3);
+  background: var(--ht-color-surface);
+  border: 1px solid var(--ht-color-border);
+  border-radius: var(--ht-radius-md);
+  color: var(--ht-color-text-muted);
+  font-size: var(--ht-text-sm);
+  overflow-wrap: anywhere;
+}
+
+.nameResults li a {
+  font-family: var(--ht-font-heading);
+  font-weight: 650;
+  font-size: var(--ht-text-md);
+  color: var(--ht-forest-800);
+}
+
+.nameResults ul + div {
+  display: flex;
+  gap: var(--ht-space-2);
+}
+
 /* Visually hidden until focused — same pattern as AppLayout's "Skip to content" link (M02-T01). */
 .skipLink {
   position: absolute;
   left: -9999px;
   top: 0;
-  z-index: 100;
+  z-index: 1100;
   padding: 0.5rem 1rem;
-  background: #fff;
-  color: #111;
+  background: var(--ht-color-surface);
+  color: var(--ht-color-text);
   border-radius: 0 0 4px 0;
 }
 
 .skipLink:focus {
   left: 0;
+}
+
+@media (min-width: 64rem) {
+  .workspace {
+    --ht-discover-height: clamp(30rem, calc(100vh - 12rem), 54rem);
+    /* The sidebar stays ≤ 23rem so that at common laptop widths (1280px) the
+       map is wide enough for the Tennessee-wide view to fit at zoom 7, as in
+       the mockup, rather than dropping to a distant zoom 6. */
+    grid-template-columns: minmax(20rem, 23rem) minmax(0, 1fr);
+    grid-template-areas: "sidebar map";
+    align-items: stretch;
+  }
+
+  .mapPane {
+    grid-area: map;
+    --ht-map-height: var(--ht-discover-height);
+  }
+
+  /* Contributes no height of its own (height: 0), then stretches to the map
+     pane's row height: the sidebar scrolls independently of the page. */
+  .sidebar {
+    grid-area: sidebar;
+    height: 0;
+    min-height: 100%;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    padding: var(--ht-space-3);
+    background: var(--ht-parchment-200);
+    border: 1px solid var(--ht-color-border);
+    border-radius: var(--ht-radius-lg);
+  }
+
+  .listSwitch {
+    position: sticky;
+    top: calc(-1 * var(--ht-space-3));
+    z-index: 1;
+    margin: calc(-1 * var(--ht-space-3)) calc(-1 * var(--ht-space-3)) 0;
+    padding: var(--ht-space-3);
+    background: var(--ht-parchment-200);
+    border-bottom: 1px solid var(--ht-color-border);
+  }
+
+  /* Jump-link and skip-link targets clear the sticky switcher. */
+  .sidebar h3 {
+    scroll-margin-top: 4.5rem;
+  }
 }

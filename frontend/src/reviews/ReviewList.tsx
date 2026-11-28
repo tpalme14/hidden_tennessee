@@ -29,7 +29,7 @@ export function ReviewList({
   ownReviewId?: string | null;
 }) {
   return (
-    <ul className={styles.list}>
+    <ul role="list" className={styles.list}>
       {reviews.map((review, index) => (
         <li
           key={review.id}

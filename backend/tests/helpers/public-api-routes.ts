@@ -95,6 +95,7 @@ export const PUBLIC_ENDPOINT_ALLOWLIST: readonly AllowlistEntry[] = [
 export const GLOBAL_MIDDLEWARE_NAMES = [
   "query", // Express's own query parser
   "expressInit", // Express's own request/response setup
+  "securityHeaders", // baseline response security headers (M07-T02, SEC-2)
   "clientIp", // validated client address for rate limiting (M03-T02)
   "jsonParser", // express.json()
   "serveStatic", // express.static() for the built frontend

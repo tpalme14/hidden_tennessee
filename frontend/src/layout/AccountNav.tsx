@@ -11,6 +11,7 @@ import {
   type StorageStatus,
 } from "../auth/accountSecurity";
 import { useAuth } from "../auth/session";
+import { Icon } from "../components/Icon";
 import styles from "./AccountNav.module.css";
 
 type ActionStatus = "idle" | "pending";
@@ -160,7 +161,10 @@ export function AccountNav() {
       <div className={styles.account}>
         <nav aria-label="Account" className={styles.nav}>
           <p className={styles.signedInAs}>
-            Signed in as <span className={styles.email}>{session.user.email}</span>
+            <Icon name="user" size={20} className={styles.userIcon} />
+            {/* The words stay in the text (and the accessible content); only hidden visually. */}
+            <span className="ht-visually-hidden">Signed in as </span>
+            <span className={styles.email}>{session.user.email}</span>
           </p>
           <button
             ref={signOutButton}
@@ -205,8 +209,9 @@ export function AccountNav() {
         <NavLink
           ref={signInLink}
           to="/sign-in"
-          className={({ isActive }) => (isActive ? styles.linkActive : styles.link)}
+          className={({ isActive }) => (isActive ? styles.primaryLinkActive : styles.primaryLink)}
         >
+          <Icon name="user" size={18} />
           Sign in
         </NavLink>
         <NavLink

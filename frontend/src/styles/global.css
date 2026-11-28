@@ -1,5 +1,9 @@
-/* Minimal global reset, typography, and focus styles (M02-T01). Everything
-   component-specific uses CSS Modules instead — see AppLayout.module.css. */
+/*
+ * Global base styles — Hidden Tennessee "Modern Expedition" (M07-T03
+ * Increment 1). Values come from tokens.css. Element defaults are kept at
+ * zero specificity (`:where`) so every CSS Module still overrides them;
+ * component-specific styling stays in CSS Modules.
+ */
 
 *,
 *::before,
@@ -14,15 +18,12 @@ html {
 body {
   margin: 0;
   min-height: 100vh;
-  font-family:
-    system-ui,
-    -apple-system,
-    "Segoe UI",
-    Roboto,
-    sans-serif;
-  line-height: 1.5;
-  color: #111;
-  background: #fff;
+  font-family: var(--ht-font-body);
+  font-size: var(--ht-text-md);
+  line-height: var(--ht-leading);
+  color: var(--ht-color-text);
+  background-color: var(--ht-color-page);
+  -webkit-font-smoothing: antialiased;
 }
 
 img,
@@ -31,19 +32,245 @@ svg {
   display: block;
 }
 
-a {
-  color: inherit;
+/* ---- Headings: distinctive serif, forest green ------------------------- */
+:where(h1, h2, h3, h4) {
+  font-family: var(--ht-font-heading);
+  font-optical-sizing: auto;
+  color: var(--ht-color-heading);
+  line-height: 1.15;
+  letter-spacing: -0.01em;
+  margin: 0 0 var(--ht-space-3);
+  overflow-wrap: anywhere;
 }
 
-button {
-  font: inherit;
+:where(main h2) {
+  font-size: var(--ht-text-3xl);
+  font-weight: 700;
 }
 
-ul {
+:where(main h3) {
+  font-size: var(--ht-text-xl);
+  font-weight: 650;
+}
+
+:where(main h4) {
+  font-size: var(--ht-text-lg);
+  font-weight: 650;
+}
+
+:where(p) {
+  margin: 0 0 var(--ht-space-3);
+}
+
+/* ---- Links ------------------------------------------------------------- */
+:where(a) {
+  color: var(--ht-color-link);
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.18em;
+}
+
+:where(a:hover) {
+  color: var(--ht-forest-900);
+  text-decoration-thickness: 2px;
+}
+
+/* ---- Lists ------------------------------------------------------------- */
+:where(ul, ol) {
   padding-left: 1.25rem;
 }
 
+/* ---- Form controls ----------------------------------------------------- */
+:where(button, input, select, textarea) {
+  font: inherit;
+  color: inherit;
+}
+
+:where(
+  input:not([type="checkbox"], [type="radio"], [type="range"], [type="hidden"]),
+  select,
+  textarea
+) {
+  min-height: var(--ht-tap-target);
+  padding: 0.5rem 0.75rem;
+  border: 1px solid var(--ht-color-control-border);
+  border-radius: var(--ht-radius-sm);
+  background: var(--ht-white);
+  color: var(--ht-color-text);
+  max-width: 100%;
+}
+
+:where(textarea) {
+  min-height: 6rem;
+}
+
+:where(input[type="checkbox"], input[type="radio"]) {
+  accent-color: var(--ht-forest-700);
+  inline-size: 1.125rem;
+  block-size: 1.125rem;
+}
+
+:where(input[aria-invalid="true"], textarea[aria-invalid="true"]) {
+  border-color: var(--ht-danger-700);
+  border-width: 2px;
+}
+
+:where(label) {
+  font-weight: 550;
+}
+
+:where(fieldset) {
+  border: 1px solid var(--ht-color-border);
+  border-radius: var(--ht-radius-md);
+  padding: var(--ht-space-3) var(--ht-space-4);
+  margin: 0 0 var(--ht-space-4);
+  min-width: 0;
+}
+
+:where(legend) {
+  font-weight: 650;
+  padding: 0 var(--ht-space-2);
+}
+
+/* ---- Buttons ------------------------------------------------------------
+ * Default (secondary) look for every button; `.ht-button-primary`,
+ * `.ht-button-danger`, and `.ht-button-quiet` are opt-in variants. Leaflet's
+ * own controls are links, not buttons, and are not affected. */
+:where(button) {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--ht-space-2);
+  min-height: var(--ht-tap-target);
+  padding: 0.5rem 1rem;
+  border: 1px solid var(--ht-color-control-border);
+  border-radius: var(--ht-radius-sm);
+  background: var(--ht-color-surface);
+  color: var(--ht-forest-800);
+  font-weight: 600;
+  line-height: 1.2;
+  cursor: pointer;
+  transition:
+    background-color 120ms ease,
+    border-color 120ms ease,
+    color 120ms ease;
+}
+
+:where(button:hover) {
+  background: var(--ht-parchment-200);
+  border-color: var(--ht-forest-700);
+}
+
+:where(button[aria-disabled="true"], button:disabled) {
+  cursor: not-allowed;
+  opacity: 0.75;
+}
+
+:where(button[aria-pressed="true"]) {
+  background: var(--ht-moss-100);
+  border-color: var(--ht-forest-700);
+}
+
+.ht-button-primary {
+  background: var(--ht-orange-600);
+  border-color: var(--ht-orange-600);
+  color: var(--ht-white);
+}
+
+.ht-button-primary:hover {
+  background: var(--ht-orange-700);
+  border-color: var(--ht-orange-700);
+  color: var(--ht-white);
+}
+
+.ht-button-danger {
+  color: var(--ht-danger-700);
+  border-color: var(--ht-danger-700);
+}
+
+.ht-button-danger:hover {
+  background: var(--ht-danger-100);
+  border-color: var(--ht-danger-700);
+}
+
+.ht-button-quiet {
+  border-color: transparent;
+  background: transparent;
+}
+
+/* ---- Shared surfaces ---------------------------------------------------- */
+.ht-card {
+  background: var(--ht-color-surface);
+  border: 1px solid var(--ht-color-border);
+  border-radius: var(--ht-radius-md);
+  box-shadow: var(--ht-shadow-sm);
+  padding: var(--ht-space-4) var(--ht-space-5);
+}
+
+.ht-notice {
+  border-radius: var(--ht-radius-md);
+  border: 1px solid var(--ht-moss-300);
+  border-left-width: 4px;
+  background: var(--ht-moss-100);
+  padding: var(--ht-space-3) var(--ht-space-4);
+}
+
+.ht-notice-caution {
+  border-color: var(--ht-orange-300);
+  border-left-color: var(--ht-orange-600);
+  background: var(--ht-orange-100);
+}
+
+.ht-notice-danger {
+  border-color: var(--ht-danger-700);
+  background: var(--ht-danger-100);
+  color: var(--ht-danger-700);
+}
+
+/* Subtle topographic contours: decorative, never behind body copy. */
+.ht-topo {
+  background-image: url("../assets/topo-contours.svg");
+  background-repeat: no-repeat;
+  background-position: right -8rem top -3rem;
+  background-size: min(36rem, 70%) auto;
+}
+
+/* ---- Utilities ---------------------------------------------------------- */
+.ht-visually-hidden {
+  position: absolute !important;
+  inline-size: 1px;
+  block-size: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* ---- Focus: visible everywhere, ≥ 3:1 (tokens.contrast.test.ts) --------- */
 :focus-visible {
-  outline: 3px solid #1a5fb4;
+  outline: 3px solid var(--ht-color-focus);
   outline-offset: 2px;
+}
+
+/* ---- Preferences -------------------------------------------------------- */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+@media (forced-colors: active) {
+  .ht-topo {
+    background-image: none;
+  }
+  :focus-visible {
+    outline-color: Highlight;
+  }
 }

@@ -37,6 +37,47 @@ function renderShell(session: SessionState, path = "/") {
 
 const primaryNav = () => screen.getByRole("navigation", { name: "Primary" });
 
+describe("AppLayout — Hidden Tennessee branding (M07-T03 Increment 1)", () => {
+  it("names the application in the level-1 heading, with the tagline and decorative emblem", () => {
+    renderShell({ status: "anonymous" });
+    const banner = screen.getByRole("banner");
+    expect(within(banner).getByRole("heading", { level: 1 })).toHaveTextContent(
+      /^Hidden Tennessee$/,
+    );
+    expect(within(banner).getByText("A natural landmarks explorer")).toBeInTheDocument();
+    const emblem = within(banner).getByTestId("brand-emblem");
+    expect(emblem).toHaveAttribute("aria-hidden", "true");
+    expect(emblem).toHaveAttribute("focusable", "false");
+  });
+
+  it("navigation icons are decorative: link names are exactly the visible labels", () => {
+    renderShell({ status: "authenticated", user: TEST_USER });
+    const links = within(primaryNav()).getAllByRole("link");
+    for (const link of links) {
+      const icon = link.querySelector("svg");
+      expect(icon).toHaveAttribute("aria-hidden", "true");
+    }
+    expect(links.map((l) => l.getAttribute("href"))).toEqual([
+      "/",
+      "/favorites",
+      "/trips",
+      "/offline",
+    ]);
+  });
+
+  it("ends with a footer crediting the landmark source, after <main>", () => {
+    renderShell({ status: "anonymous" });
+    const footer = screen.getByRole("contentinfo");
+    expect(footer).toHaveTextContent(
+      "landmark locations courtesy of Tennessee Landforms, compiled by Tom Dunigan.",
+    );
+    expect(
+      screen.getByRole("main").compareDocumentPosition(footer) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+    expect(within(footer).queryAllByRole("link")).toHaveLength(0);
+  });
+});
+
 describe("AppLayout — notices (M06-T02 Increment 4a)", () => {
   it("places the update notice after the connectivity banner and before <main>, adding no live region and no control by default", () => {
     renderShell({ status: "anonymous" });
@@ -50,29 +91,27 @@ describe("AppLayout — notices (M06-T02 Increment 4a)", () => {
   });
 });
 
-describe("AppLayout — installation affordance (M06-T02 Increment 4d)", () => {
-  it("sits at the end of the header, after the account area, keeping the skip link, notices, and <main> in order", () => {
-    renderShell({ status: "anonymous" });
+// M07-T03 Increment 4 (developer decision): the application offers no
+// installation control or guidance of its own; installation is left to the
+// browser. The header ends with the account area.
+describe("AppLayout — no application-provided installation affordance", () => {
+  it.each([
+    ["anonymous", { status: "anonymous" } as const],
+    ["signed in", { status: "authenticated", user: TEST_USER } as const],
+  ])("%s: no install control or guidance; the header ends with the account area", (_l, session) => {
+    renderShell(session);
     const header = screen.getByRole("banner");
-    const install = document.querySelector("[data-install-affordance]")!;
-    expect(header).toContainElement(install as HTMLElement);
-    expect(header.lastElementChild).toBe(install);
-    const account = within(header).getByRole("navigation", { name: "Account" });
-    expect(
-      account.compareDocumentPosition(install) & Node.DOCUMENT_POSITION_FOLLOWING,
-    ).toBeTruthy();
+    expect(screen.queryByRole("button", { name: /install/i })).toBeNull();
+    expect(screen.queryByText(/install this app/i)).toBeNull();
+    expect(document.querySelector("[data-install-affordance]")).toBeNull();
+    expect(header.lastElementChild).toContainElement(
+      within(header).getByRole("navigation", { name: "Account" }),
+    );
     const skip = screen.getByRole("link", { name: "Skip to content" });
     expect(skip.compareDocumentPosition(header) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     const banner = document.querySelector("[data-connectivity-banner]")!;
-    expect(install.compareDocumentPosition(banner) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(header.compareDocumentPosition(banner) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     expect(screen.getByRole("main")).toHaveAttribute("id", "main-content");
-  });
-
-  it("without a browser prompt it offers only collapsed guidance: no Install app button, no live region", () => {
-    renderShell({ status: "anonymous" });
-    expect(screen.queryByRole("button", { name: "Install app" })).toBeNull();
-    expect(screen.getByText("Install this app").tagName).toBe("SUMMARY");
-    expect(document.querySelectorAll("[aria-live]")).toHaveLength(0);
   });
 });
 
@@ -83,14 +122,14 @@ describe("AppLayout — My Favorites navigation", () => {
     // M06-T03 3e adds the offline library link for signed-in visitors.
     expect(links.map((l) => l.textContent)).toEqual([
       "Discover",
-      "My Favorites",
-      "My Trips",
-      "Saved for offline",
+      "Favorites",
+      "Trips",
+      "Offline library",
     ]);
     expect(links[1]).toHaveAttribute("href", "/favorites");
     await userEvent.click(links[1]!);
     expect(screen.getByText("Favorites content")).toBeInTheDocument();
-    expect(within(primaryNav()).getByRole("link", { name: "My Favorites" })).toHaveAttribute(
+    expect(within(primaryNav()).getByRole("link", { name: "Favorites" })).toHaveAttribute(
       "aria-current",
       "page",
     );
@@ -113,12 +152,12 @@ describe("AppLayout — My Favorites navigation", () => {
 describe("AppLayout — My Trips navigation (M05-T06 Increment 2)", () => {
   it("signed in: My Trips follows My Favorites and links to /trips", async () => {
     renderShell({ status: "authenticated", user: TEST_USER });
-    const link = within(primaryNav()).getByRole("link", { name: "My Trips" });
+    const link = within(primaryNav()).getByRole("link", { name: "Trips" });
     expect(link).toHaveAttribute("href", "/trips");
     expect(link).not.toHaveAttribute("aria-current");
     await userEvent.click(link);
     expect(screen.getByText("My Trips content")).toBeInTheDocument();
-    expect(within(primaryNav()).getByRole("link", { name: "My Trips" })).toHaveAttribute(
+    expect(within(primaryNav()).getByRole("link", { name: "Trips" })).toHaveAttribute(
       "aria-current",
       "page",
     );
@@ -126,7 +165,7 @@ describe("AppLayout — My Trips navigation (M05-T06 Increment 2)", () => {
 
   it("is current on /trips (direct navigation) but not on a trip page", () => {
     renderShell({ status: "authenticated", user: TEST_USER }, "/trips?page=2");
-    expect(within(primaryNav()).getByRole("link", { name: "My Trips" })).toHaveAttribute(
+    expect(within(primaryNav()).getByRole("link", { name: "Trips" })).toHaveAttribute(
       "aria-current",
       "page",
     );
@@ -138,7 +177,7 @@ describe("AppLayout — My Trips navigation (M05-T06 Increment 2)", () => {
       "/trips/0f8fad5b-d9cb-469f-a165-70867728950e",
     );
     expect(screen.getByText("Trip content")).toBeInTheDocument();
-    expect(within(primaryNav()).getByRole("link", { name: "My Trips" })).not.toHaveAttribute(
+    expect(within(primaryNav()).getByRole("link", { name: "Trips" })).not.toHaveAttribute(
       "aria-current",
     );
   });
@@ -149,6 +188,6 @@ describe("AppLayout — My Trips navigation (M05-T06 Increment 2)", () => {
     ["unavailable", { status: "unavailable", retry: () => Promise.resolve() }],
   ])("%s: no My Trips link", (_label, session) => {
     renderShell(session, "/trips");
-    expect(within(primaryNav()).queryByRole("link", { name: "My Trips" })).toBeNull();
+    expect(within(primaryNav()).queryByRole("link", { name: "Trips" })).toBeNull();
   });
 });

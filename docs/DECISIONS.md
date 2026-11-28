@@ -78,7 +78,7 @@ Explain why this approach is preferred.
 | ADR-004 | Mapping library and map provider | Accepted |
 | ADR-005 | GPX parsing and import strategy | Accepted |
 | ADR-006 | Authentication and session management | Accepted |
-| ADR-007 | Offline storage and map downloads | Accepted (amended 2026-11-25 and 2026-11-26; both amendments accepted) |
+| ADR-007 | Offline storage and map downloads | Accepted (amended 2026-11-25 and 2026-11-26, both accepted; 2026-11-27 session-token amendment per approved M07-T02 decision S1, recorded with the M07-T02 implementation) |
 | ADR-008 | Hosting and deployment | Accepted |
 | ADR-009 | Testing and continuous integration | Accepted |
 | ADR-010 | Prisma migration workflow for the generated PostGIS `location` column | Accepted |
@@ -86,6 +86,7 @@ Explain why this approach is preferred.
 | ADR-012 | Authorization conventions for account-scoped API resources | Accepted |
 | ADR-013 | Ratings and reviews data model and API alignment | Accepted |
 | ADR-014 | Trip planning data model, API, concurrency, and sharing alignment | Accepted |
+| ADR-015 | Trusted-source landmark classification | Accepted (developer decisions C1–C6, 2026-11-27) |
 
 All nine initially identified architectural decisions, plus ADR-010 (added during M01-T03 implementation), ADR-011 (M03-T01), ADR-012 (M03-T04), ADR-013 (M04-T01), and ADR-014 (M05-T01), are now Accepted.
 
@@ -272,6 +273,20 @@ Offline map downloads are expected to target **user-selected, bounded regions** 
 **Implementation note (2026-11-02, M02-T02):** the base map was implemented using the standard OpenStreetMap tile service (`{s}.tile.openstreetmap.org`), explicitly for local development and demonstration only, per this ADR's own deferral of the tile-provider decision. **This is not an approval of OpenStreetMap, or any provider, for public production deployment** — the production/offline-capable provider decision remains open and unresolved, to be made at M00-T06/M06-T01 as this ADR already states. No offline caching, prefetching, or bulk tile downloads were implemented or implied by this note.
 
 **FR-14 deferral clarification (2026-11-25, M06-T01 Increment 1; accepted by the developer 2026-11-25):** this note records an existing developer decision; it does not change the Leaflet/`react-leaflet` decision above, and the original decision text is preserved as written. The tile-provider evaluation this ADR assigned to M06-T01 was performed early, in M00-T06 (verdict: feasible only with significant constraints — see `docs/IMPLEMENTATION_PLAN.md` M00-T06). On **2026-10-30 the developer deferred FR-14** (offline map-region downloads) for this phase instead of contacting a provider or proceeding on a licensing assumption. Consequently: **no tile provider has been selected**, and none will be selected during M06-T01; Stadia Maps remains a **research candidate only** (not selected, not contacted); MapTiler, Thunderforest, and a self-hosted Tennessee tile set remain unapproved; and no offline tile caching, prefetching, or download is authorized. The interactive base map continues to use the development-and-demonstration-only tile service described in the implementation note above, which is still not approved for production. Reconsidering FR-14 — including contacting or selecting a provider — requires a new, explicit developer decision, and any resulting amendment to this ADR requires its own approval. The production tile-provider requirement remains an open release prerequisite independent of FR-14.
+
+**Amendment (2026-11-28, M07-T05; developer decision Z9; approved by the developer 2026-11-28):** this resolves the open production tile-provider prerequisite for the **online** map. FR-14 remains deferred.
+- **Selected:** the production interactive map uses the **OpenStreetMap standard tile service** (`https://tile.openstreetmap.org/{z}/{x}/{y}.png`) for low-volume personal and public use, subject to the OSM Foundation Tile Usage Policy.
+- **The policy's requirements are already met:**
+  - visible "© OpenStreetMap contributors" attribution;
+  - a `Referer` sent (`Referrer-Policy: strict-origin`, never suppressed);
+  - the HTTPS endpoint;
+  - only viewport tiles requested, as normal interactive viewing;
+  - browser caching honoured;
+  - **no offline storage, prefetching, bulk downloads, or service-worker tile caching**.
+- **Accepted limitations:** the service is best-effort with no SLA, and access may be blocked without notice.
+- **Fallback (not automatic):** Stadia Maps Free (non-commercial; domain-based authentication with no browser key; no payment method) is documented as a potential fallback. Its eligibility and terms are verified by the developer before any switch. Switching is a deliberate configuration change, never an automatic failover that would circumvent either provider's restrictions.
+- **Configuration:** the tile URL template and attribution may be set narrowly at **build time**, defaulting to the OSM standard service.
+- No paid subscription or payment method.
 
 ### ADR-005: GPX Parsing and Import Strategy
 
@@ -474,6 +489,12 @@ True atomicity (all tiles for a region succeeding or none being stored) is not a
 3. **Server sign-out confirmation limit (accepted risk).** A confirmed server sign-out does not guarantee that an earlier authentication request, interrupted in a terminated browser context, cannot establish a server session afterwards, possibly undetectably. The developer explicitly accepts this residual risk **only** for ordinary sign-out, Finish signing out, and Sign in again (Specification 6 OFF-OUT-11). It does not extend to safety-lock clearing or any other security requirement.
 4. **Unchanged:** ADR-006 and the backend authentication design, session handling, and API contract (no backend redesign and no new server-side protocol); every other provision of this ADR and of its 2026-11-25 amendment.
 
+**Amendment — 2026-11-27 (M07-T02, security review decision S1 Option A, approved by the developer 2026-11-27).** This amendment governs wherever it supersedes the earlier text, which is preserved as decision history.
+
+1. **Session tokens are no longer present in authentication response bodies.** The exposure recorded in item 2 of the 2026-11-25 amendment is corrected: the `token` field of the sign-in and registration bodies and `session.token` in the `get-session` body are removed by a Better Auth `hooks.after` handler (`backend/src/auth/session-token-redaction.ts`), as Specification 3 §9.1 requires. The httpOnly session cookie is now the only carrier of the session token, and the application does not accept `Authorization: Bearer` authentication. Verified by integration tests across every enabled authentication endpoint.
+2. **The original statement remains inaccurate as a design argument.** The original text's claim that the token cannot reach IndexedDB *because* the cookie is httpOnly was never sufficient on its own. The protections of item 2 of the 2026-11-25 amendment stay required as defense in depth: offline records are built only from explicit field allowlists, raw API or authentication responses are never persisted, and tests verify that no token value appears in offline storage (Specification 6 AC-21).
+3. **Contract note:** this changes the authentication response bodies only (removed fields that the frontend never read). Cookies, statuses, sessions, and every other field are unchanged. Item 4 of the 2026-11-26 amendment ("no change to the API contract") is superseded to that extent only; there is still no backend redesign.
+
 ### ADR-008: Hosting and Deployment
 
 **Status:** Accepted
@@ -529,6 +550,19 @@ The SPA fallback (serving `index.html` for client-side-routed paths) is register
 **Related Documents:**
 - `docs/IMPLEMENTATION_PLAN.md` — M00-T04 (Initialize Application Repository), M07-T05 (Prepare Deployment).
 - `docs/DECISIONS.md` — ADR-001 (Frontend Framework), ADR-002 (Backend Framework), ADR-003 (Database and Geospatial Storage), ADR-006 (Authentication and Session Management), ADR-007 (Offline Storage and Map Downloads).
+
+**Amendment (2026-11-28, M07-T05; developer decisions Z1–Z3, Z7; approved by the developer 2026-11-28):** the single-origin decision and routing contract above are **unchanged**. The hosting and database choices change as follows.
+- **Objective:** $0 recurring operating cost, so the application stays available for personal use after graduation.
+- **Accounts:** owned by the developer with personal credentials. **No payment methods, paid subscriptions, or automatic upgrades.**
+- **Web service:** **Render Free**. Accepted: spin-down after 15 minutes without inbound traffic, about one minute of cold start, 0.1 CPU and 512 MB, monthly free-hour, bandwidth, and build-minute quotas (suspension, not billing, without a payment method), possible restarts, and no uptime guarantee. The platform health check is a **connection-only (TCP) check**, so it never queries or wakes the database; `/health` remains for diagnostics. Automatic deployments are **disabled** (Specification 7 §10.1). The free Render-provided HTTPS domain is used.
+- **Database:** an **external managed PostgreSQL 17 with PostGIS on Neon Free** (preferably US East), **replacing Render-managed PostgreSQL**:
+  - TLS required;
+  - a direct (unpooled) connection for the application, migrations, the importer, and backups;
+  - scale to zero after 5 minutes without active queries, an accepted temporary compute suspension that preserves data;
+  - Neon's documented behaviour at quota limits is suspension or write-blocking **without data deletion**.
+- **Persistence and recovery:** provider-independent, under Specification 7 §10.4.1 as amended: encrypted off-provider `pg_dump` backups, at least three retained, and a verified restoration rehearsal to a separate database before release. Neon's history window is not relied on.
+- **Portability:** the application is a plain Node.js process and the data a standard PostgreSQL/PostGIS dump. Moving to another provider (for example Koyeb for the application, or another PostgreSQL/PostGIS host) is a restore plus a connection-string change, documented in `DEPLOYMENT.md`.
+- **Superseded:** the Supabase fallback note above is superseded by this amendment. The earlier paid-Render deployment plan (2026-11-28) is preserved in `docs/IMPLEMENTATION_PLAN.md` as engineering history.
 
 ### ADR-009: Testing and Continuous Integration
 
@@ -880,6 +914,47 @@ ADR-006 separates authentication (identity from the validated session) from auth
 - `docs/IMPLEMENTATION_PLAN.md` — M05-T01 (design record) and the clarified scopes of M05-T02 through M05-T06.
 - `.claude/skills/postgres-prisma/SKILL.md`, `.claude/skills/spec-driven-development/SKILL.md`.
 
+### ADR-015: Trusted-Source Landmark Classification
+
+**Status:** Accepted (developer decisions C1–C6, 2026-11-27)
+
+**Date:** 2026-11-27
+
+**Related Requirements:** FR-01–FR-06, FR-13; Specification 2 §9.5; Specification 6 §12.13 (OFF-GATE-1); Specification 7 §9, §10.4.3
+
+**Context:**
+Every imported landmark defaulted to `UNREVIEWED`. The specifications required an approved classification process and an initial review of the dataset before launch, so the application showed no landmark locations. All 1,692 landmarks come from eight GPX files published by Tennessee Landforms (https://tnlandforms.us/landforms/, compiled by Tom Dunigan). The source intentionally publishes these coordinates as GPX, CSV, and GeoJSON downloads and invites users to harvest latitude/longitude values for their own purposes. It states no explicit licence and no attribution terms; its pages carry a copyright notice in the compiler's name. It warns that some landforms are on private property, some are off-trail, and some waypoints are approximate (marked `?`). The GPX files label 210 waypoints `private` and mark 37 as uncertain.
+
+**Options Considered:**
+1. Review all 1,692 landmarks individually — disproportionate for a source that deliberately publishes the data.
+2. Treat every GPX coordinate as public — rejected: it would make any file's mere presence an approval.
+3. **Classify by explicitly approved source**, with `SENSITIVE` taking precedence (chosen).
+
+**Decision:**
+- **`PUBLIC`** — intentionally published by an **explicitly approved source**, unless a specific restriction is known.
+- **`UNREVIEWED`** — a new or unapproved source; it remains the database default.
+- **`SENSITIVE`** — an identified reason to restrict disclosure; it takes precedence and is never overwritten by this policy or by an import.
+- **Approved source:** Tennessee Landforms, all eight files. Approval is a code-reviewed configuration (`backend/src/import/approved-sources.ts`) keyed by the importer's `LandmarkSourceFile`, which comes from the importer's fixed filename mapping, never from editable GPX metadata. Adding a source requires an explicit developer decision.
+- **Private-labelled and uncertain landmarks** are `PUBLIC` (C2, C3). Visitors see the source's label, a landowner-permission notice, and an accuracy notice.
+- **Existing data:** the eligible `UNREVIEWED` landmarks of the approved files are classified `PUBLIC` once, in a guarded transaction on each database, with an exact rollback export (C6 for `landmarks_dev`; production under M07-T05).
+- **Importer** (C4): a **new** approved-source record is inserted as `PUBLIC`; updates, retirements, and reactivations preserve the existing value.
+- **Attribution and guidance:** every coordinate-bearing view (the full profile and the saved offline copy) credits Tennessee Landforms and Tom Dunigan with a link. It states that published coordinates do not establish legal public access, that landowner permission is required on private property, that coordinates may be approximate, and that some locations may be difficult or unsafe to reach. Landmark-specific private-property and uncertainty notices come from existing fields. The application reuses only waypoint data and never the source's photographs or prose.
+- **Offline (C5):** `PUBLIC` coordinates may be kept only in explicitly saved, account-scoped snapshots under the existing rules; saved coordinates may be outdated while disconnected.
+
+**Rationale:**
+The source is the authority on what it chooses to publish, and it publishes these locations deliberately with its own access and accuracy warnings. An explicit approval list keeps the conservative default for anything else. Every existing redaction protection, and `SENSITIVE` precedence, are unchanged.
+
+**Consequences:**
+- Benefits: the application can show its intended dataset; future imports follow the policy without a manual step; there is no schema change, migration, or administrative interface.
+- Tradeoffs: the source's `private` and `?` markers are shown as guidance, not as restrictions; attribution is currently a single source-wide statement, valid because every landmark comes from the one approved source.
+- Risks: a location the source later withdraws stays `PUBLIC` until a re-import retires it or a developer marks it `SENSITIVE`; saved offline copies may stay outdated while disconnected; the source's terms could change. Reuse rests on the source's published invitation, not a formal licence.
+- Maintenance implications: approving another source requires an explicit decision, an update to the configuration, and per-source attribution; any landmark later found to need restriction is marked `SENSITIVE`, which imports never overwrite.
+
+**Related Documents:**
+- `specs/DEPLOYMENT_TESTING_RELEASE_SPEC.md` §10.4.3 (amendment of 2026-11-27); `specs/LANDMARK_DISCOVERY_SPEC.md` §9.5; `specs/OFFLINE_PWA_SPEC.md` §12.13 (OFF-GATE-1 policy statement); `specs/LANDMARK_DATA_IMPORT_SPEC.md` §5 (insert rule); `specs/README.md`.
+- `docs/DECISIONS.md` — ADR-005 (GPX import), ADR-007 (offline storage). Neither is changed beyond what this record states.
+- `README.md` — "Data Source and Attribution"; `docs/IMPLEMENTATION_PLAN.md` — trusted-source classification records; `docs/RELEASE_CHECKLIST.md`.
+
 ## 6. Decision Management
 
 Before accepting a decision:
@@ -930,5 +1005,12 @@ Approved together with `specs/OFFLINE_PWA_SPEC.md` v1.1. Fourteen decisions (ADR
 - the interrupted-request sign-out confirmation risk is accepted, limited to ordinary sign-out flows.
 
 ADR-006 is unchanged. Fourteen decisions (ADR-001 through ADR-014) remain Accepted; no new ADR was added.
+
+**Installation affordance removed — developer decision, 2026-11-28** (M07-T03 Increment 4; recorded as `specs/OFFLINE_PWA_SPEC.md` §12.17 OFF-INST-4):
+- the application shows no installation button or installation guidance of its own, and no longer intercepts the browser's `beforeinstallprompt` event;
+- installation is left to the browser's native capability; ADR-007's "installable PWA" (manifest and service worker), offline functionality, and update notices are unchanged;
+- native installation is not verified by automated tests.
+
+This is a user-interface decision within ADR-007; no ADR is changed or added.
 
 **Next Decision:** none currently proposed. *(Updated 2026-11-20: the rate-limit storage decision this line previously anticipated was made in M03-T02 — database-backed storage, recorded as the ADR-011 decision 9 amendment.)*

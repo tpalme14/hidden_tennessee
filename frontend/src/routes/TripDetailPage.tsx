@@ -4,6 +4,7 @@ import { MAX_TRIP_STOPS, type TripStop } from "../api/trips";
 import { parseUuid } from "../api/tripValidation";
 import type { NearbyLandmarkView } from "../trips/nearbyLandmarks";
 import { useAuth } from "../auth/session";
+import { Icon } from "../components/Icon";
 import { TripDistanceSummary } from "../trips/TripDistanceSummary";
 import { OfflineCopyControl, SavedCopyLink } from "../offline/OfflineCopyControl";
 import type { TripStopControls } from "../trips/TripStopItem";
@@ -815,6 +816,12 @@ export function TripDetailPage() {
 
   return (
     <section aria-labelledby={HEADING_ID} className={styles.page}>
+      <p className={styles.back}>
+        <Link to={TRIPS_PATH}>
+          <Icon name="arrowLeft" size={20} />
+          My Trips
+        </Link>
+      </p>
       <h2 id={HEADING_ID} ref={tripHeadingRef} tabIndex={-1} className={styles.heading}>
         {trip === null ? "Trip" : <bdi>{trip.name}</bdi>}
       </h2>
@@ -868,33 +875,46 @@ export function TripDetailPage() {
     }
     if (state.status !== "ready") return null;
     const busyFlag = busy ? true : undefined;
+    // M07-T03 Increment 3 (docs/design/trip-planning.png): one action row
+    // (Rename, Delete trip, Save for offline), then the numbered itinerary
+    // beside a large map on wide screens. DOM order is unchanged: stops,
+    // distance summary, nearby panel, map, sharing.
     return (
       <>
-        <div className={manageStyles.toolbar}>
-          {currentDraft === null ? (
-            <button
-              ref={renameButtonRef}
-              type="button"
-              className={manageStyles.button}
-              aria-disabled={busyFlag}
-              data-pending={busy ? "true" : undefined}
-              onClick={(event) => openRename(event.currentTarget)}
-            >
-              Rename
-            </button>
-          ) : null}
-          {confirmOpen ? null : (
-            <button
-              ref={deleteButtonRef}
-              type="button"
-              className={`${manageStyles.button} ${manageStyles.danger}`}
-              aria-disabled={busyFlag}
-              data-pending={busy ? "true" : undefined}
-              onClick={(event) => openDelete(event.currentTarget)}
-            >
-              Delete trip
-            </button>
-          )}
+        <div className={styles.actionRow}>
+          <div className={manageStyles.toolbar}>
+            {currentDraft === null ? (
+              <button
+                ref={renameButtonRef}
+                type="button"
+                className={manageStyles.button}
+                aria-disabled={busyFlag}
+                data-pending={busy ? "true" : undefined}
+                onClick={(event) => openRename(event.currentTarget)}
+              >
+                Rename
+              </button>
+            ) : null}
+            {confirmOpen ? null : (
+              <button
+                ref={deleteButtonRef}
+                type="button"
+                className={`${manageStyles.button} ${manageStyles.danger}`}
+                aria-disabled={busyFlag}
+                data-pending={busy ? "true" : undefined}
+                onClick={(event) => openDelete(event.currentTarget)}
+              >
+                Delete trip
+              </button>
+            )}
+          </div>
+          {/* Save for offline (M06-T03 3e): owner trips only; never the shared-trip page. */}
+          <OfflineCopyControl
+            key={`offline-${state.trip.id}`}
+            kind="trip"
+            id={state.trip.id}
+            name={state.trip.name}
+          />
         </div>
         {currentDraft !== null ? (
           <RenameTripForm
@@ -921,37 +941,36 @@ export function TripDetailPage() {
             onCancel={() => cancelDelete(document.activeElement as HTMLElement)}
           />
         ) : null}
-        {/* Save for offline (M06-T03 3e): owner trips only; never the shared-trip page. */}
-        <OfflineCopyControl
-          key={`offline-${state.trip.id}`}
-          kind="trip"
-          id={state.trip.id}
-          name={state.trip.name}
-        />
-        <TripStopList
-          stops={state.trip.stops}
-          headingRef={stopsHeadingRef}
-          controlsFor={controlsFor(state.trip.stops)}
-          busy={busy}
-        />
-        <TripDistanceSummary summary={state.trip.distance_summary} />
-        <NearbyPanel
-          nearby={nearby}
-          headingRef={nearbyHeadingRef}
-          onClose={nearby.close}
-          adding={{
-            busy,
-            tripFull: state.trip.stops.length >= MAX_TRIP_STOPS,
-            maxStops: MAX_TRIP_STOPS,
-            onAdd: (landmark, origin) => void handleAdd(landmark, origin),
-          }}
-        />
-        {/* Keyed by trip: another trip never inherits this map's markers or viewport. */}
-        <TripStopsMap
-          key={state.trip.id}
-          stops={state.trip.stops}
-          onFocusLost={() => stopsHeadingRef.current?.focus()}
-        />
+        <div className={styles.workspace}>
+          <div className={styles.itinerary}>
+            <TripStopList
+              stops={state.trip.stops}
+              headingRef={stopsHeadingRef}
+              controlsFor={controlsFor(state.trip.stops)}
+              busy={busy}
+            />
+            <TripDistanceSummary summary={state.trip.distance_summary} />
+            <NearbyPanel
+              nearby={nearby}
+              headingRef={nearbyHeadingRef}
+              onClose={nearby.close}
+              adding={{
+                busy,
+                tripFull: state.trip.stops.length >= MAX_TRIP_STOPS,
+                maxStops: MAX_TRIP_STOPS,
+                onAdd: (landmark, origin) => void handleAdd(landmark, origin),
+              }}
+            />
+          </div>
+          <div className={styles.mapColumn}>
+            {/* Keyed by trip: another trip never inherits this map's markers or viewport. */}
+            <TripStopsMap
+              key={state.trip.id}
+              stops={state.trip.stops}
+              onFocusLost={() => stopsHeadingRef.current?.focus()}
+            />
+          </div>
+        </div>
         {/* Only when the server reports sharing enabled (spec §§5.4, 8; §9 #28). */}
         {sharingVisible ? (
           <TripSharingPanel

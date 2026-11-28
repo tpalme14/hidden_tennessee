@@ -1,5 +1,5 @@
 /* M06-T02 Increments 4a and 4b-iii — application-update notices, matching the connectivity
-   banner (ConnectivityBanner.module.css): black on #f4f4f4, wraps at narrow
+   banner (ConnectivityBanner.module.css): black on var(--ht-color-surface-sunken), wraps at narrow
    widths, no animation. Focus styles come from the global :focus-visible rule. */
 
 .notice {
@@ -8,9 +8,9 @@
   align-items: center;
   gap: 0.5rem 1rem;
   padding: 0.75rem 1rem;
-  border-bottom: 1px solid #ddd;
-  background: #f4f4f4;
-  color: #111;
+  border-bottom: 1px solid var(--ht-color-border);
+  background: var(--ht-color-surface-sunken);
+  color: var(--ht-color-text);
 }
 
 .message {

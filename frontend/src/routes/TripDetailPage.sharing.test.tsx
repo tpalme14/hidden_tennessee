@@ -198,6 +198,11 @@ describe("visibility and states", () => {
     await renderReady(tripOf({ is_shared: true }));
     const section = sharingSection()!;
     expect(section).toHaveTextContent("the current link can't be shown again");
+    // M07-T03 Increment 3: the dash renders as a dash (it was mis-encoded as "â€”").
+    expect(section).toHaveTextContent(
+      "can't be shown again — links are shown only when they are created.",
+    );
+    expect(section.textContent).not.toContain("â€");
     expect(section).toHaveTextContent(
       "Create new link replaces the current link: the current link stops working.",
     );

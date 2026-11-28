@@ -66,7 +66,9 @@ export function CreateTripForm({ busy, onCreate }: CreateTripFormProps) {
 
   return (
     <form className={styles.form} onSubmit={(event) => void handleSubmit(event)} noValidate>
-      <label htmlFor={inputId}>New trip name</label>
+      <label htmlFor={inputId} className={styles.label}>
+        New trip name
+      </label>
       <input
         ref={inputRef}
         id={inputId}
@@ -89,14 +91,14 @@ export function CreateTripForm({ busy, onCreate }: CreateTripFormProps) {
       <button
         ref={submitRef}
         type="submit"
-        className={styles.button}
+        className={`ht-button-primary ${styles.button}`}
         aria-disabled={busy || online.unavailable ? true : undefined}
         data-pending={busy ? "true" : undefined}
         aria-describedby={online.describedBy}
       >
         Create trip
       </button>
-      <OnlineOnlyReason action={online} />
+      <OnlineOnlyReason action={online} className={styles.reason} />
     </form>
   );
 }

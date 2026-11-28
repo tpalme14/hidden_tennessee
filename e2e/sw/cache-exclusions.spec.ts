@@ -66,7 +66,7 @@ test("online: application routes are answered by the worker's shell; excluded na
     expect(response?.fromServiceWorker(), path).toBe(true);
     expect(response?.status(), path).toBe(200);
     await expect(
-      page.getByRole("heading", { name: "Tennessee Natural Landmarks Explorer" }),
+      page.getByRole("heading", { name: "Hidden Tennessee", level: 1 }),
       path,
     ).toBeVisible();
   }
@@ -101,7 +101,7 @@ test("offline: application routes still load from the shell; excluded navigation
     const response = await page.goto(path);
     expect(response?.fromServiceWorker(), path).toBe(true);
     await expect(
-      page.getByRole("heading", { name: "Tennessee Natural Landmarks Explorer" }),
+      page.getByRole("heading", { name: "Hidden Tennessee", level: 1 }),
       path,
     ).toBeVisible();
   }

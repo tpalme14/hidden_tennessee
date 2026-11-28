@@ -166,6 +166,12 @@ For each accepted record:
 - If the source code already exists, update the existing landmark in place.
 - Never delete and recreate a landmark merely to update its metadata.
 
+*Amendment of November 27, 2026 (trusted-source classification; ADR-015; developer decision C4):*
+- A **newly inserted** landmark whose source file belongs to an **explicitly approved source** receives `sensitivity_status = PUBLIC`. Every other new landmark keeps the conservative default `UNREVIEWED`.
+- Approval comes from the code-reviewed configuration `backend/src/import/approved-sources.ts`, keyed by the source file the importer derives from its fixed filename mapping — never from a GPX file's own metadata.
+- Updates, retirements, and reactivations never change an existing classification, including `SENSITIVE` (Specification 7 §10.4.3).
+- The initial approved source is Tennessee Landforms (all eight files).
+
 The existing internal primary key shall remain unchanged during updates.
 
 Related favorites, reviews, and trip stops shall remain intact.

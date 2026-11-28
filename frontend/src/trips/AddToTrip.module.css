@@ -16,20 +16,29 @@
   margin: 0.25rem 0 0.5rem;
 }
 
+/* M07-T03: the shared button look (global.css), for the link form too. */
 .button,
 .link {
   display: inline-flex;
   align-items: center;
-  padding: 0.4rem 0.75rem;
-  border: 1px solid #555;
-  border-radius: 4px;
-  background: #fff;
-  color: #111;
+  min-height: var(--ht-tap-target);
+  padding: 0.5rem 1rem;
+  border: 1px solid var(--ht-color-control-border);
+  border-radius: var(--ht-radius-sm);
+  background: var(--ht-color-surface);
+  color: var(--ht-forest-800);
+  font-weight: 600;
+  line-height: 1.2;
   cursor: pointer;
 }
 
 .link {
   text-decoration: none;
+}
+
+.link:hover {
+  background: var(--ht-parchment-200);
+  border-color: var(--ht-forest-700);
 }
 
 /* M06-T02 Increment 3b-ii-a: aria-disabled alone (for example, the server
@@ -38,7 +47,7 @@
    specificity, so the later data-pending rule wins when both apply. */
 .button[aria-disabled="true"] {
   cursor: not-allowed;
-  color: #444;
+  color: var(--ht-ink-600);
 }
 
 .button[data-pending] {
@@ -55,7 +64,7 @@
 }
 
 .alert {
-  color: #8a1c1c;
+  color: var(--ht-danger-700);
   overflow-wrap: anywhere;
 }
 
@@ -69,11 +78,12 @@
   align-items: flex-start;
   gap: 0.5rem;
   width: 100%;
-  max-width: 32rem;
-  padding: 0.75rem;
-  border: 1px solid #999;
-  border-radius: 4px;
-  background: #fff;
+  max-width: 34rem;
+  padding: var(--ht-space-4);
+  border: 1px solid var(--ht-color-border-strong);
+  border-radius: var(--ht-radius-md);
+  background: var(--ht-color-surface);
+  box-shadow: var(--ht-shadow-sm);
   box-sizing: border-box;
 }
 
@@ -88,8 +98,8 @@
 .fieldset {
   margin: 0;
   padding: 0.5rem 0.75rem;
-  border: 1px solid #ccc;
-  border-radius: 4px;
+  border: 1px solid var(--ht-color-border);
+  border-radius: var(--ht-radius-sm);
   min-width: 0;
 }
 
@@ -113,7 +123,7 @@
 
 .count,
 .note {
-  color: #444;
+  color: var(--ht-ink-600);
 }
 
 .note {
@@ -121,7 +131,7 @@
 }
 
 .inlineError {
-  color: #8a1c1c;
+  color: var(--ht-danger-700);
   margin: 0;
 }
 
@@ -136,13 +146,9 @@
 .input {
   width: 100%;
   max-width: 24rem;
-  padding: 0.35rem 0.5rem;
-  border: 1px solid #555;
-  border-radius: 4px;
-  box-sizing: border-box;
 }
 
 .fieldError {
   margin: 0;
-  color: #8a1c1c;
+  color: var(--ht-danger-700);
 }

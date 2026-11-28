@@ -1,10 +1,11 @@
-/* Public shared trip (M05-T06 Increment 5a). Matches the trip page; focus
-   styles come from the global :focus-visible rule. */
+/* Public shared trip (M05-T06 Increment 5a; M07-T03 Increment 3 — the trip
+   page's itinerary-beside-map layout). Focus styles come from the global
+   :focus-visible rule. */
 
 .page {
   display: flex;
   flex-direction: column;
-  gap: 0.75rem;
+  gap: var(--ht-space-4);
   min-width: 0;
 }
 
@@ -22,7 +23,11 @@
 }
 
 .alert {
-  color: #8a1c1c;
+  padding: var(--ht-space-3) var(--ht-space-4);
+  border: 1px solid var(--ht-danger-700);
+  border-radius: var(--ht-radius-md);
+  background: var(--ht-danger-100);
+  color: var(--ht-danger-700);
 }
 
 .alert p {
@@ -36,17 +41,45 @@
 }
 
 .readOnly {
-  padding: 0.4rem 0.6rem;
-  border-left: 4px solid #555;
-  background: #f4f4f4;
-  color: #222;
+  padding: var(--ht-space-3) var(--ht-space-4);
+  border: 1px solid var(--ht-moss-300);
+  border-left: 4px solid var(--ht-forest-600);
+  border-radius: var(--ht-radius-md);
+  background: var(--ht-moss-100);
+  color: var(--ht-color-text);
 }
 
-.button {
-  padding: 0.4rem 0.75rem;
-  border: 1px solid #555;
-  border-radius: 4px;
-  background: #fff;
-  color: #111;
-  cursor: pointer;
+.workspace {
+  display: grid;
+  gap: var(--ht-space-5);
+  min-width: 0;
+}
+
+.itinerary {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ht-space-4);
+  min-width: 0;
+  padding: var(--ht-space-4) var(--ht-space-5);
+  background: var(--ht-color-surface);
+  border: 1px solid var(--ht-color-border-strong);
+  border-radius: var(--ht-radius-lg);
+  box-shadow: var(--ht-shadow-sm);
+}
+
+.mapColumn {
+  min-width: 0;
+}
+
+@media (min-width: 64rem) {
+  .workspace {
+    grid-template-columns: minmax(22rem, 0.85fr) minmax(0, 1.15fr);
+    align-items: start;
+  }
+
+  .mapColumn {
+    position: sticky;
+    top: var(--ht-space-4);
+    --ht-trip-map-height: clamp(26rem, calc(100vh - 10rem), 40rem);
+  }
 }

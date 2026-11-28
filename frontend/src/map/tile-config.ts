@@ -16,15 +16,75 @@ export const TENNESSEE_BOUNDS: LatLngBoundsExpression = [
 ];
 
 /**
- * TEMPORARY tile source (M02-T02), for local development and demonstration
- * only — NOT approved for public production deployment. Per ADR-004, the
- * final offline-capable tile provider remains a separate, unresolved
- * decision for M00-T06/M06-T01 (see docs/DECISIONS.md ADR-004 and
- * docs/IMPLEMENTATION_PLAN.md's M02-T02 Verification Results). OpenStreetMap's
- * standard tile service permits low-volume development use under its tile
- * usage policy but explicitly disallows heavy/production traffic and grants
- * no offline-caching right — consistent with this task doing neither.
+ * Online map tiles (M02-T02; production provider approved by the ADR-004
+ * amendment of 2026-11-28, developer decision Z9): the OpenStreetMap standard
+ * tile service, for low-volume personal and public use under the OSM
+ * Foundation Tile Usage Policy — visible attribution, a Referer (the app's
+ * `strict-origin` policy), HTTPS, viewport tiles only, browser caching
+ * honoured. No offline storage, prefetching, bulk download, or service-worker
+ * tile caching (FR-14 deferred; see the PWA's cache exclusions).
+ *
+ * The URL is the policy's canonical single host (the older `{s}.` subdomain
+ * form is no longer used).
  */
-export const TEMPORARY_DEV_TILE_URL = "https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png";
-export const TEMPORARY_DEV_TILE_ATTRIBUTION =
+export const DEFAULT_TILE_URL = "https://tile.openstreetmap.org/{z}/{x}/{y}.png";
+export const DEFAULT_TILE_ATTRIBUTION =
   '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors';
+
+/**
+ * Narrow BUILD-TIME provider configuration (Z9): `VITE_TILE_URL` and
+ * `VITE_TILE_ATTRIBUTION` may name another raster provider (for example the
+ * documented Stadia Maps fallback, after its eligibility is verified). Both
+ * are validated; anything unexpected falls back to the defaults above, so a
+ * bad build setting can never remove the attribution or load tiles over HTTP.
+ * There is no runtime or automatic fallback between providers.
+ * - URL: `https://`, with `{z}`, `{x}`, and `{y}`, and only the placeholders
+ *   Leaflet substitutes (`{s}`, `{r}`, `{z}`, `{x}`, `{y}`).
+ * - Attribution: must credit OpenStreetMap (both approved candidates serve
+ *   OpenStreetMap data); plain text, `&copy;`, and `<a href="https://…">`
+ *   links only — no other markup, because Leaflet renders it as HTML.
+ */
+export function resolveTileConfig(env: {
+  VITE_TILE_URL?: string;
+  VITE_TILE_ATTRIBUTION?: string;
+}): {
+  url: string;
+  attribution: string;
+} {
+  const url = env.VITE_TILE_URL?.trim();
+  const attribution = env.VITE_TILE_ATTRIBUTION?.trim();
+  if (!url && !attribution) return { url: DEFAULT_TILE_URL, attribution: DEFAULT_TILE_ATTRIBUTION };
+  if (!url || !attribution || !isAllowedTileUrl(url) || !isAllowedAttribution(attribution)) {
+    console.warn(
+      "Ignoring invalid VITE_TILE_URL / VITE_TILE_ATTRIBUTION; using the default tiles.",
+    );
+    return { url: DEFAULT_TILE_URL, attribution: DEFAULT_TILE_ATTRIBUTION };
+  }
+  return { url, attribution };
+}
+
+function isAllowedTileUrl(url: string): boolean {
+  if (!url.startsWith("https://")) return false;
+  if (!["{z}", "{x}", "{y}"].every((p) => url.includes(p))) return false;
+  const placeholders = url.match(/\{[^}]*\}/g) ?? [];
+  if (!placeholders.every((p) => ["{s}", "{r}", "{z}", "{x}", "{y}"].includes(p))) return false;
+  try {
+    return new URL(url.replace(/\{[^}]*\}/g, "0")).protocol === "https:";
+  } catch {
+    return false;
+  }
+}
+
+function isAllowedAttribution(attribution: string): boolean {
+  if (!/OpenStreetMap/.test(attribution)) return false;
+  const withoutLinks = attribution
+    .replace(/<a href="https:\/\/[^"<>\s]+">[^<>]*<\/a>/g, "")
+    .replace(/&copy;/g, "");
+  return !/[<>]/.test(withoutLinks) && !/javascript:/i.test(attribution);
+}
+
+const resolved = resolveTileConfig(
+  import.meta.env as { VITE_TILE_URL?: string; VITE_TILE_ATTRIBUTION?: string },
+);
+export const TILE_URL = resolved.url;
+export const TILE_ATTRIBUTION = resolved.attribution;

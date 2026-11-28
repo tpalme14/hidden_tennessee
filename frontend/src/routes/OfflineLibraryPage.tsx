@@ -2,6 +2,8 @@ import { useEffect, useState, type ReactNode } from "react";
 import { Link } from "react-router";
 import { useAccountSecurity } from "../auth/accountSecurity";
 import { useAuth } from "../auth/session";
+import { CategoryIcon } from "../components/CategoryIcon";
+import { Icon } from "../components/Icon";
 import { categoryLabel } from "../map/categoryMarkerStyle";
 import {
   EMPTY_LIBRARY,
@@ -113,7 +115,7 @@ export function OfflineLibraryPage() {
           {landmarks.length === 0 ? (
             <p className={styles.muted}>No saved landmarks.</p>
           ) : (
-            <ul className={styles.list}>
+            <ul role="list" className={styles.list}>
               {landmarks.map((entry) => (
                 <LandmarkItem key={entryKey(entry)} entry={entry} />
               ))}
@@ -125,7 +127,7 @@ export function OfflineLibraryPage() {
           {trips.length === 0 ? (
             <p className={styles.muted}>No saved trips.</p>
           ) : (
-            <ul className={styles.list}>
+            <ul role="list" className={styles.list}>
               {trips.map((entry) => (
                 <TripItem key={entryKey(entry)} entry={entry} />
               ))}
@@ -139,11 +141,15 @@ export function OfflineLibraryPage() {
   return (
     <section aria-labelledby="offline-library-heading" className={styles.page}>
       <h2 id="offline-library-heading">Saved for offline</h2>
+      <p className={styles.lede}>Landmarks and trips saved on this device.</p>
       {account.offline === "offline-read" ? <OfflineReadNotice /> : null}
       {body}
-      <p>
-        <Link to="/offline-data">Offline data on this device</Link> — status, recovery, and deleting
-        all offline data.
+      <p className={styles.footerNote}>
+        <Icon name="info" size={22} className={styles.footerIcon} />
+        <span>
+          <Link to="/offline-data">Offline data on this device</Link> — status, recovery, and
+          deleting all offline data.
+        </span>
       </p>
     </section>
   );
@@ -161,16 +167,26 @@ function LandmarkItem({ entry }: { entry: LandmarkEntry }) {
   if (record.status === "unavailable") {
     return (
       <li className={styles.entry}>
-        <Link to={to}>Saved landmark</Link>
-        <p>{recordedUnavailableText(record.unavailable_recorded_at)}</p>
+        <CategoryIcon category="other" size="md" />
+        <div className={styles.entryBody}>
+          <Link to={to} className={styles.entryName}>
+            Saved landmark
+          </Link>
+          <p>{recordedUnavailableText(record.unavailable_recorded_at)}</p>
+        </div>
       </li>
     );
   }
   return (
     <li className={styles.entry}>
-      <Link to={to}>{record.display_name}</Link>
-      <p className={styles.muted}>{categoryLabel(record.category)}</p>
-      <p className={styles.muted}>{lastSyncedText(entry.lastSyncedAt ?? record.saved_at)}</p>
+      <CategoryIcon category={record.category} size="md" />
+      <div className={styles.entryBody}>
+        <Link to={to} className={styles.entryName}>
+          {record.display_name}
+        </Link>
+        <p className={styles.muted}>{categoryLabel(record.category)}</p>
+        <p className={styles.synced}>{lastSyncedText(entry.lastSyncedAt ?? record.saved_at)}</p>
+      </div>
     </li>
   );
 }
@@ -182,19 +198,33 @@ function TripItem({ entry }: { entry: TripEntry }) {
   if (record.status === "unavailable") {
     return (
       <li className={styles.entry}>
-        <Link to={to}>Saved trip</Link>
-        <p>{recordedUnavailableText(record.unavailable_recorded_at)}</p>
+        <span className={styles.tripTile} aria-hidden="true">
+          <Icon name="trips" size={26} />
+        </span>
+        <div className={styles.entryBody}>
+          <Link to={to} className={styles.entryName}>
+            Saved trip
+          </Link>
+          <p>{recordedUnavailableText(record.unavailable_recorded_at)}</p>
+        </div>
       </li>
     );
   }
   const count = record.stops.length;
   return (
     <li className={styles.entry}>
-      <Link to={to}>{record.name}</Link>
-      <p className={styles.muted}>
-        {count} {count === 1 ? "stop" : "stops"}
-      </p>
-      <p className={styles.muted}>{lastSyncedText(entry.lastSyncedAt ?? record.saved_at)}</p>
+      <span className={styles.tripTile} aria-hidden="true">
+        <Icon name="trips" size={26} />
+      </span>
+      <div className={styles.entryBody}>
+        <Link to={to} className={styles.entryName}>
+          {record.name}
+        </Link>
+        <p className={styles.muted}>
+          {count} {count === 1 ? "stop" : "stops"}
+        </p>
+        <p className={styles.synced}>{lastSyncedText(entry.lastSyncedAt ?? record.saved_at)}</p>
+      </div>
     </li>
   );
 }
@@ -204,7 +234,7 @@ function UnreadableItem({ kind, id }: { kind: "landmark" | "trip"; id: string })
   const { ops } = useSnapshotView();
   const [message, setMessage] = useState<string | null>(null);
   return (
-    <li className={styles.entry}>
+    <li className={`${styles.entry} ${styles.entryPlain}`}>
       <p>{UNREADABLE_COPY}</p>
       <button
         type="button"

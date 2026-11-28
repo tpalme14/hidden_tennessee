@@ -1,0 +1,76 @@
+/* Geographic results as cards (M07-T03 Increment 2; docs/design/discover.png). */
+
+.section h3 {
+  font-size: var(--ht-text-xl);
+  margin-bottom: var(--ht-space-1);
+}
+
+.count {
+  color: var(--ht-color-text-muted);
+  font-size: var(--ht-text-sm);
+}
+
+.list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: var(--ht-space-2);
+}
+
+.card {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  column-gap: var(--ht-space-3);
+  row-gap: var(--ht-space-2);
+  padding: var(--ht-space-3);
+  background: var(--ht-color-surface);
+  border: 1px solid var(--ht-color-border);
+  border-radius: var(--ht-radius-md);
+  box-shadow: var(--ht-shadow-sm);
+}
+
+.actions {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: var(--ht-space-2);
+  min-width: 0;
+}
+
+/* The two controls sit side by side; an opened trip picker takes the full row. */
+.actions > * {
+  margin: 0 !important;
+}
+
+.actions > :last-child:has([role="region"]) {
+  flex-basis: 100%;
+}
+
+.text {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.name {
+  display: block;
+  font-family: var(--ht-font-heading);
+  font-weight: 650;
+  font-size: var(--ht-text-lg);
+  color: var(--ht-forest-800);
+  text-decoration: none;
+}
+
+.name:hover {
+  text-decoration: underline;
+}
+
+/* The " — " separators stay in the text (for assistive technology and
+   existing text checks); visually the category sits on its own line. */
+.meta {
+  display: block;
+  color: var(--ht-color-text-muted);
+  font-size: var(--ht-text-sm);
+}

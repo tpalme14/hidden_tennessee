@@ -171,6 +171,7 @@ export function NearbyPanel({ nearby, headingRef, onClose, adding }: NearbyPanel
             <OnlineOnlyReason action={online} className={styles.notice} />
           ) : null}
           <ul
+            role="list"
             className={styles.list}
             aria-label={`Landmarks near Stop ${origin.stopNumber}`}
             aria-busy={status.kind === "updating" ? true : undefined}

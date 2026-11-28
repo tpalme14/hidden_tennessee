@@ -19,16 +19,17 @@ export default defineConfig({
       // the plugin's default would list them a second time.
       includeManifestIcons: false,
       manifest: {
-        name: "Tennessee Natural Landmarks Explorer",
-        short_name: "TN Landmarks",
+        // M07-T03 (decision D2): Hidden Tennessee branding.
+        name: "Hidden Tennessee",
+        short_name: "Hidden TN",
         description: "Discover lesser-known natural landmarks in Tennessee.",
         id: "/",
         start_url: "/",
         scope: "/",
         display: "standalone",
         lang: "en",
-        theme_color: "#ffffff",
-        background_color: "#ffffff",
+        theme_color: "#1b3a2d",
+        background_color: "#f7efdf",
         icons: [
           { src: "/icons/icon-192.png", sizes: "192x192", type: "image/png", purpose: "any" },
           { src: "/icons/icon-512.png", sizes: "512x512", type: "image/png", purpose: "any" },
@@ -46,7 +47,15 @@ export default defineConfig({
         // resources), no background sync, and no source maps.
         // `assets/*.js` also covers the hashed workbox-window chunk that the
         // registration helper loads.
-        globPatterns: ["index.html", "assets/*.{js,css}", "icons/*.{png,svg}"],
+        // M07-T03 (D1): the Latin subsets of the bundled fonts, so headings
+        // and body text keep their typefaces offline. Other subsets are
+        // fetched online only when a page needs them (system-font fallback offline).
+        globPatterns: [
+          "index.html",
+          "assets/*.{js,css}",
+          "icons/*.{png,svg}",
+          "assets/*-latin-wght-*.woff2",
+        ],
         globIgnores: ["**/*.map"],
         // Any single file over 2 MiB is left out of the precache (with a build
         // warning); the browser suite fails if a required shell file is missing.

@@ -1,0 +1,124 @@
+/* Search box and category chips (M07-T03 Increment 2; docs/design/discover.png).
+   Each chip is still a real, visible checkbox inside its label; the label and
+   legend stay as the accessible names (visually hidden). */
+
+.section {
+  display: grid;
+  gap: var(--ht-space-3);
+}
+
+.note {
+  margin: 0;
+  font-size: var(--ht-text-xs);
+  color: var(--ht-color-text-muted);
+}
+
+.search {
+  min-width: 0;
+}
+
+.searchField {
+  position: relative;
+  display: block;
+}
+
+.searchIcon {
+  position: absolute;
+  left: var(--ht-space-3);
+  top: 50%;
+  transform: translateY(-50%);
+  color: var(--ht-color-text-muted);
+  pointer-events: none;
+}
+
+.searchField input {
+  width: 100%;
+  min-height: 3rem;
+  padding-left: 2.75rem;
+  border-radius: var(--ht-radius-md);
+  box-shadow: var(--ht-shadow-sm);
+}
+
+.searchField input::placeholder {
+  color: var(--ht-color-text-muted);
+  opacity: 1;
+}
+
+.categories {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--ht-space-2);
+  margin: 0;
+  padding: 0;
+  border: 0;
+  min-width: 0;
+}
+
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--ht-space-2);
+  min-height: var(--ht-tap-target);
+  padding: var(--ht-space-1) var(--ht-space-3) var(--ht-space-1) var(--ht-space-2);
+  border: 1px solid var(--ht-color-control-border);
+  border-radius: var(--ht-radius-pill);
+  background: var(--ht-color-surface);
+  color: var(--ht-forest-800);
+  font-weight: 600;
+  font-size: var(--ht-text-sm);
+  cursor: pointer;
+}
+
+.chip > span[data-category] {
+  inline-size: 1.75rem;
+  block-size: 1.75rem;
+  border-radius: var(--ht-radius-pill);
+}
+
+.chip:hover {
+  border-color: var(--ht-forest-700);
+  background: var(--ht-parchment-200);
+}
+
+.chip:has(input:checked) {
+  border-color: var(--ht-forest-700);
+  background: var(--ht-moss-100);
+  box-shadow: inset 0 0 0 1px var(--ht-forest-700);
+}
+
+.chip:has(input:focus-visible) {
+  outline: 3px solid var(--ht-color-focus);
+  outline-offset: 2px;
+}
+
+.clear {
+  justify-self: start;
+}
+
+/* Narrow screens: one horizontally scrolling row of chips instead of a tall
+   stack. Each chip's checkbox scrolls into view when it receives focus. */
+@media (max-width: 63.99rem) {
+  .categories {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    padding: 4px 4px var(--ht-space-2);
+    margin: -4px -4px 0;
+    scrollbar-width: thin;
+  }
+
+  .chip {
+    flex: none;
+  }
+}
+
+@media (min-width: 64rem) {
+  .section {
+    grid-template-columns: minmax(16rem, 24rem) minmax(0, 1fr) auto;
+    align-items: center;
+    column-gap: var(--ht-space-4);
+  }
+
+  .note {
+    grid-column: 1 / -1;
+  }
+}

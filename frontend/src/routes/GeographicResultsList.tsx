@@ -1,5 +1,7 @@
 import { Link } from "react-router";
+import { CategoryIcon } from "../components/CategoryIcon";
 import { EmptyState } from "../components/EmptyState";
+import styles from "./GeographicResultsList.module.css";
 import { FavoriteButton } from "../favorites/FavoriteButton";
 import { categoryLabel } from "../map/categoryMarkerStyle";
 import { AddToTripButton } from "../trips/AddToTripButton";
@@ -57,7 +59,7 @@ export function GeographicResultsList({ status, onRetry }: GeographicResultsList
     status.kind === "success" ? status.isTruncated : (previousResult?.isTruncated ?? false);
 
   return (
-    <section aria-labelledby={GEO_RESULTS_HEADING_ID}>
+    <section aria-labelledby={GEO_RESULTS_HEADING_ID} className={styles.section}>
       <h3 id={GEO_RESULTS_HEADING_ID} tabIndex={-1}>
         Landmarks on the map
       </h3>
@@ -84,39 +86,50 @@ export function GeographicResultsList({ status, onRetry }: GeographicResultsList
 
       {(status.kind === "success" && status.markers.length > 0) || isShowingPrevious ? (
         <>
-          <p>
+          <p className={styles.count}>
             {itemsToRender.length} landmark{itemsToRender.length === 1 ? "" : "s"} shown on the map
             {isTruncatedToRender
               ? " — more results exist; zoom in or refine your search to see more."
               : ""}
           </p>
-          <ul>
+          <ul role="list" className={styles.list}>
             {itemsToRender.map((marker) => (
-              <li key={marker.id}>
-                <Link to={`/landmarks/${marker.id}`} state={{ fromDiscovery: true }}>
-                  {marker.display_name}
-                </Link>{" "}
-                — <span>{categoryLabel(marker.category)}</span>
-                {marker.distance_miles !== undefined ? (
-                  <> — Approx. {marker.distance_miles.toFixed(1)} mi (straight-line distance)</>
-                ) : null}
+              <li key={marker.id} className={styles.card}>
+                <CategoryIcon category={marker.category} size="md" />
+                <span className={styles.text}>
+                  <Link
+                    to={`/landmarks/${marker.id}`}
+                    state={{ fromDiscovery: true }}
+                    className={styles.name}
+                  >
+                    {marker.display_name}
+                  </Link>{" "}
+                  <span className={styles.meta}>
+                    — <span>{categoryLabel(marker.category)}</span>
+                    {marker.distance_miles !== undefined ? (
+                      <> — Approx. {marker.distance_miles.toFixed(1)} mi (straight-line distance)</>
+                    ) : null}
+                  </span>
+                </span>
                 {/* Geographic results are active PUBLIC landmarks only (M01-T05),
                     so each can be favorited (M03-T06, D1). The list variant has
                     no live regions of its own — it announces through the
                     FavoritesAnnouncer that DiscoveryPage renders outside this
                     section (M02-T08; M03-T06 resolution B2). */}
-                <FavoriteButton
-                  landmarkId={marker.id}
-                  displayName={marker.display_name}
-                  variant="list"
-                />
-                {/* Add to trip (M05-T04 Increment 5; D2): the same PUBLIC-only
-                    results, so each can be added; the server still decides. */}
-                <AddToTripButton
-                  landmarkId={marker.id}
-                  displayName={marker.display_name}
-                  variant="list"
-                />
+                <div className={styles.actions}>
+                  <FavoriteButton
+                    landmarkId={marker.id}
+                    displayName={marker.display_name}
+                    variant="list"
+                  />
+                  {/* Add to trip (M05-T04 Increment 5; D2): the same PUBLIC-only
+                      results, so each can be added; the server still decides. */}
+                  <AddToTripButton
+                    landmarkId={marker.id}
+                    displayName={marker.display_name}
+                    variant="list"
+                  />
+                </div>
               </li>
             ))}
           </ul>

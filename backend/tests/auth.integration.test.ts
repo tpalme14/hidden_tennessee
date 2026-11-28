@@ -80,8 +80,8 @@ describe("Better Auth mount (integration, M03-T02 Increment 2)", () => {
 
       expect(response.status).toBe(200);
       expect(response.headers["set-cookie"]).toBeUndefined();
+      // M07-T02 SEC-1: no `token` field (it was always null here; autoSignIn is off).
       expect(response.body).toEqual({
-        token: null,
         user: {
           id: expect.stringMatching(UUID_V4),
           name: "",
@@ -250,9 +250,10 @@ describe("Better Auth mount (integration, M03-T02 Increment 2)", () => {
       // No Secure attribute over plain http (baseURL http://localhost:3000);
       // the Secure flag under production configuration is Increment 4's check.
       expect(setCookie[0]).not.toMatch(/Secure/);
+      // M07-T02 SEC-1: the session token travels only in the HttpOnly cookie,
+      // never in the body (Specification 3 §9.1).
       expect(response.body).toEqual({
         redirect: false,
-        token: expect.any(String),
         user: expect.objectContaining({ email, name: "" }),
       });
       expect(JSON.stringify(response.body)).not.toContain("password");
@@ -262,7 +263,10 @@ describe("Better Auth mount (integration, M03-T02 Increment 2)", () => {
       const session = sessions[0]!;
       expect(session.id).toMatch(UUID_V4);
       expect(session.userId).toBe(response.body.user.id);
-      expect(session.token).toBe(response.body.token);
+      expect(session.token).toBe(
+        decodeURIComponent(sessionCookie(response).split("=")[1]!).split(".")[0],
+      );
+      expect(response.text).not.toContain(session.token);
       // The hook blanked both values even though the request carried them.
       expect(session.ipAddress).toBeNull();
       expect(session.userAgent).toBeNull();
@@ -307,8 +311,7 @@ describe("Better Auth mount (integration, M03-T02 Increment 2)", () => {
         session: {
           id: expect.stringMatching(UUID_V4),
           userId: withCookie.body.user.id,
-          // The documented session contract includes the caller's own token.
-          token: cookie.split("=")[1]!.split(".")[0],
+          // M07-T02 SEC-1: the caller's own token is no longer echoed (spec §9.1).
           expiresAt: expect.any(String),
           createdAt: expect.any(String),
           updatedAt: expect.any(String),
@@ -326,6 +329,7 @@ describe("Better Auth mount (integration, M03-T02 Increment 2)", () => {
         },
       });
       expect(JSON.stringify(withCookie.body)).not.toContain("password");
+      expect(withCookie.text).not.toContain(cookie.split("=")[1]!.split(".")[0]!);
 
       const withoutCookie = await request(app).get("/api/auth/get-session");
       expect(withoutCookie.status).toBe(200);

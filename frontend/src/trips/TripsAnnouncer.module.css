@@ -8,7 +8,7 @@
 
 .alert {
   margin: 0.5rem 0;
-  color: #8a1c1c;
+  color: var(--ht-danger-700);
   overflow-wrap: anywhere;
 }
 
@@ -16,11 +16,7 @@
   margin: 0 0 0.5rem;
 }
 
+/* M07-T03: buttons take the shared button style (global.css). */
 .button {
-  padding: 0.4rem 0.75rem;
-  border: 1px solid #555;
-  border-radius: 4px;
-  background: #fff;
-  color: #111;
   cursor: pointer;
 }

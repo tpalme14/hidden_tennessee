@@ -293,7 +293,10 @@ describe("reviews lifecycle (integration, M04-T02 Increment 4)", () => {
       expect(realDir.startsWith(realpathSync(tmpdir()))).toBe(true);
       expect(path.relative(REAL_COORDINATES_DIR, realDir).startsWith("..")).toBe(true);
       const { artifact } = await runPreflight(prisma, dir, dir);
-      return applyImport(prisma, dir, artifact, new Set(artifact.requiredApprovals));
+      // No approved source (ADR-015, 2026-11-27): this test deliberately covers the
+      // UNREVIEWED → not-reviewable path, so new rows must stay UNREVIEWED; the default
+      // approved-source insert rule is covered in gpx-import.integration.test.ts.
+      return applyImport(prisma, dir, artifact, new Set(artifact.requiredApprovals), new Set());
     }
 
     async function runImport(arches: FixtureWaypoint[]) {

@@ -8,6 +8,7 @@ import {
 import { useEffect, useLayoutEffect, useMemo, useRef, type RefObject } from "react";
 import { Marker, Popup, useMap } from "react-leaflet";
 import { Link } from "react-router";
+import { glyphSvgMarkup } from "../components/categoryGlyphs";
 import { categoryColor, categoryLabel } from "./categoryMarkerStyle";
 import styles from "./LandmarkMarkersRenderer.module.css";
 import { markerAccessibleName } from "./markerAccessibleName";
@@ -25,10 +26,15 @@ export interface LandmarkMarkersRendererProps {
   onFocusLost?: () => void;
 }
 
-/** Outer focusable icon element size (px): larger than the 16px visible dot to enlarge the hit/focus target. */
+/**
+ * Outer focusable icon element size (px): 24, the M02-T08 hit/focus area and
+ * the WCAG 2.2 SC 2.5.8 minimum. M07-T03 Increment 4: the badge fills it (a
+ * larger 32px area made neighbouring markers overlap at statewide zooms —
+ * axe `target-size` at 320px).
+ */
 const ICON_SIZE = 24;
-/** Visible dot radius (px) — matches the former `CircleMarker` `radius={8}`. */
-const DOT_RADIUS = 8;
+/** Visible badge radius (px). */
+const DOT_RADIUS = 12;
 /** Z-index offset applied while a marker has keyboard focus, so it rises above neighbours it overlaps. */
 const FOCUSED_Z_INDEX_OFFSET = 1000;
 /** Elements that are real Tab stops inside a popup (the content group has tabindex="-1" and is deliberately not one). */
@@ -45,17 +51,19 @@ const iconCache = new Map<string, DivIcon>();
 
 function categoryIcon(category: string): DivIcon {
   const color = categoryColor(category);
-  const cached = iconCache.get(color);
+  const cached = iconCache.get(category);
   if (cached) return cached;
   const icon = divIcon({
     className: styles.icon,
-    html: `<span class="${styles.dot}" style="background-color:${color}" aria-hidden="true"></span>`,
+    // Fixed constants only: this module's class names, the category palette,
+    // and the shared category glyph path data (categoryGlyphs.ts).
+    html: `<span class="${styles.dot}" style="background-color:${color}" aria-hidden="true">${glyphSvgMarkup(category, 2.2)}</span>`,
     iconSize: [ICON_SIZE, ICON_SIZE],
     iconAnchor: [ICON_SIZE / 2, ICON_SIZE / 2],
     // Popup tip sits just above the visible dot, not over its centre.
     popupAnchor: [0, -DOT_RADIUS],
   });
-  iconCache.set(color, icon);
+  iconCache.set(category, icon);
   return icon;
 }
 

@@ -1,0 +1,99 @@
+/*
+ * Hidden Tennessee — "Modern Expedition" design tokens (M07-T03 Increment 1).
+ * The single source of colour, type, spacing, and shape values. Every text and
+ * control colour pair used by the design system is contrast-checked against
+ * WCAG 2.2 AA in src/styles/tokens.contrast.test.ts, which reads THIS file.
+ * Change a colour here and that test tells you whether it still passes.
+ */
+
+:root {
+  /* ---- Palette ------------------------------------------------------- */
+  /* Deep forest green — header, primary text accents, solid controls. */
+  --ht-forest-900: #142b22;
+  --ht-forest-800: #1b3a2d;
+  --ht-forest-700: #24503d;
+  --ht-forest-600: #2f6249;
+  /* Warm parchment — page and surfaces. */
+  --ht-parchment-50: #fdf9f1;
+  --ht-parchment-100: #f7efdf;
+  --ht-parchment-200: #efe3cb;
+  --ht-parchment-300: #e2d3b4;
+  /* Muted moss — secondary surfaces, guidance notices. */
+  --ht-moss-100: #e9ecdb;
+  --ht-moss-300: #c5cca6;
+  --ht-moss-600: #5f6f3f;
+  /* Burnt orange — primary actions, active navigation, highlights. */
+  --ht-orange-100: #fbe9d7;
+  --ht-orange-300: #f3b36b;
+  --ht-orange-600: #b04a12;
+  --ht-orange-700: #933c0d;
+  /* Ink and neutrals. */
+  --ht-ink-900: #1d2620;
+  --ht-ink-700: #3b4a40;
+  --ht-ink-600: #4f5d53;
+  --ht-danger-700: #a32a20;
+  --ht-danger-100: #fbe4e0;
+  --ht-white: #ffffff;
+
+  /* ---- Semantic roles -------------------------------------------------- */
+  --ht-color-page: var(--ht-parchment-100);
+  --ht-color-surface: var(--ht-parchment-50);
+  --ht-color-surface-sunken: var(--ht-parchment-200);
+  --ht-color-border: var(--ht-parchment-300);
+  --ht-color-border-strong: #b9a88a;
+  /* Boundaries of inputs and outlined buttons (≥ 3:1, WCAG 1.4.11). */
+  --ht-color-control-border: #7d6f58;
+  --ht-color-text: var(--ht-ink-900);
+  --ht-color-text-muted: var(--ht-ink-600);
+  --ht-color-heading: var(--ht-forest-800);
+  --ht-color-link: var(--ht-forest-700);
+  --ht-color-accent: var(--ht-orange-600);
+  --ht-color-header: var(--ht-forest-800);
+  --ht-color-header-text: var(--ht-parchment-100);
+  --ht-color-header-active: var(--ht-orange-300);
+  --ht-color-focus: var(--ht-orange-600);
+  --ht-color-focus-on-dark: var(--ht-orange-300);
+
+  /* Category tiles: earthy, distinct, each carries a white glyph (≥ 3:1). */
+  --ht-cat-falls: #2a6f76;
+  --ht-cat-arch: #a24f22;
+  --ht-cat-lake: #2b5f8e;
+  --ht-cat-peak: #3a6044;
+  --ht-cat-bald: #5f6f2f;
+  --ht-cat-rock: #6a5a4b;
+  --ht-cat-sink: #74466f;
+  --ht-cat-other: #7b6219;
+
+  /* ---- Typography ------------------------------------------------------ */
+  --ht-font-heading: "Fraunces Variable", Georgia, "Times New Roman", serif;
+  --ht-font-body:
+    "Inter Variable", system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial,
+    sans-serif;
+  --ht-font-mono: ui-monospace, "Cascadia Mono", "Segoe UI Mono", Consolas, monospace;
+  --ht-text-xs: 0.8125rem;
+  --ht-text-sm: 0.875rem;
+  --ht-text-md: 1rem;
+  --ht-text-lg: 1.125rem;
+  --ht-text-xl: 1.375rem;
+  --ht-text-2xl: clamp(1.5rem, 1.2rem + 1.2vw, 1.875rem);
+  --ht-text-3xl: clamp(1.875rem, 1.4rem + 2vw, 2.75rem);
+  --ht-leading: 1.55;
+
+  /* ---- Space, shape, depth --------------------------------------------- */
+  --ht-space-1: 0.25rem;
+  --ht-space-2: 0.5rem;
+  --ht-space-3: 0.75rem;
+  --ht-space-4: 1rem;
+  --ht-space-5: 1.5rem;
+  --ht-space-6: 2rem;
+  --ht-space-7: 3rem;
+  --ht-radius-sm: 6px;
+  --ht-radius-md: 10px;
+  --ht-radius-lg: 14px;
+  --ht-radius-pill: 999px;
+  --ht-shadow-sm: 0 1px 2px rgb(29 38 32 / 8%);
+  --ht-shadow-md: 0 2px 10px rgb(29 38 32 / 10%);
+  --ht-content-width: 90rem;
+  --ht-reading-width: 46rem;
+  --ht-tap-target: 2.75rem;
+}

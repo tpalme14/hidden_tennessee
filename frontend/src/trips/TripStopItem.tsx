@@ -1,7 +1,7 @@
 import { Link } from "react-router";
 import type { TripStop } from "../api/trips";
 import { OnlineOnlyReason } from "../connectivity/OnlineOnlyReason";
-import { useOnlineOnlyAction } from "../connectivity/useOnlineOnlyAction";
+import { useOnlineOnlyAction, type OnlineOnlyAction } from "../connectivity/useOnlineOnlyAction";
 import { categoryLabel } from "../map/categoryMarkerStyle";
 import { previousLegText } from "./formatTripDistance";
 import { stopLabel } from "./tripMessages";
@@ -46,7 +46,21 @@ export interface TripStopControls {
   nearby?: { onFind: (origin: HTMLElement) => void; isOpen: boolean; panelId: string };
 }
 
-export function TripStopItem({ stop, controls }: { stop: TripStop; controls?: TripStopControls }) {
+export function TripStopItem({
+  stop,
+  controls,
+  sharedOnline,
+}: {
+  stop: TripStop;
+  controls?: TripStopControls;
+  /**
+   * M07-T03 Increment 3 (decision D5): the list's ONE online-only state and
+   * visible reason. When given, this stop's controls reference that single
+   * reason instead of rendering their own copy. Omitted → the stop renders its
+   * own reason, as before.
+   */
+  sharedOnline?: OnlineOnlyAction;
+}) {
   const number = stop.position + 1;
   const legText = stop.is_available
     ? previousLegText(stop.position, stop.distance_from_previous_miles)
@@ -54,7 +68,11 @@ export function TripStopItem({ stop, controls }: { stop: TripStop; controls?: Tr
 
   return (
     <li className={styles.stop}>
-      <span className={styles.number}>Stop {number}</span>
+      {/* "Stop N" stays the text; visually just the number in a marker-style badge. */}
+      <span className={styles.number}>
+        <span className="ht-visually-hidden">Stop </span>
+        {number}
+      </span>
       {stop.is_available ? (
         <span className={styles.details}>
           <Link to={`/landmarks/${encodeURIComponent(stop.landmark.id)}`} className={styles.name}>
@@ -66,18 +84,29 @@ export function TripStopItem({ stop, controls }: { stop: TripStop; controls?: Tr
       ) : (
         <span className={styles.unavailable}>No longer available</span>
       )}
-      {controls ? <StopControls stop={stop} controls={controls} /> : null}
+      {controls ? (
+        <StopControls stop={stop} controls={controls} sharedOnline={sharedOnline} />
+      ) : null}
     </li>
   );
 }
 
-function StopControls({ stop, controls }: { stop: TripStop; controls: TripStopControls }) {
+function StopControls({
+  stop,
+  controls,
+  sharedOnline,
+}: {
+  stop: TripStop;
+  controls: TripStopControls;
+  sharedOnline: OnlineOnlyAction | undefined;
+}) {
   const label = stopLabel(stop);
   // M06-T02 Increment 3b-ii: reordering and removing need the server
   // (OFF-UX-5). Refused here, before the page is asked, so nothing changes
   // locally; the first/last `disabled` rules and the page's lock are unchanged.
   // Find nearby is read-only and stays available.
-  const online = useOnlineOnlyAction();
+  const ownOnline = useOnlineOnlyAction();
+  const online = sharedOnline ?? ownOnline;
   const busy = controls.busy || online.unavailable ? true : undefined;
   /** Presentation only (cursor): the trip's change or its re-read is genuinely in progress. */
   const pending = controls.busy ? "true" : undefined;
@@ -145,7 +174,9 @@ function StopControls({ stop, controls }: { stop: TripStop; controls: TripStopCo
           </button>
         )}
       </span>
-      <OnlineOnlyReason action={online} className={styles.leg} />
+      {sharedOnline === undefined ? (
+        <OnlineOnlyReason action={online} className={styles.leg} />
+      ) : null}
     </>
   );
 }

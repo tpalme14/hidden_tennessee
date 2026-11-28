@@ -1,0 +1,73 @@
+/* Shared loading, empty, and error states (Hidden Tennessee, M07-T03). */
+
+.loading {
+  display: flex;
+  align-items: center;
+  gap: var(--ht-space-2);
+  color: var(--ht-color-text-muted);
+}
+
+.spinner {
+  inline-size: 1.1rem;
+  block-size: 1.1rem;
+  flex: none;
+  border-radius: 50%;
+  border: 2px solid var(--ht-moss-300);
+  border-top-color: var(--ht-forest-700);
+  animation: spin 900ms linear infinite;
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.empty {
+  display: flex;
+  align-items: center;
+  gap: var(--ht-space-3);
+  padding: var(--ht-space-4);
+  border: 1px dashed var(--ht-color-border-strong);
+  border-radius: var(--ht-radius-md);
+  background: rgb(253 249 241 / 70%);
+  color: var(--ht-color-text-muted);
+}
+
+.emptyIcon {
+  flex: none;
+  color: var(--ht-moss-600);
+}
+
+.error {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--ht-space-3);
+  padding: var(--ht-space-3) var(--ht-space-4);
+  border: 1px solid var(--ht-danger-700);
+  border-left-width: 4px;
+  border-radius: var(--ht-radius-md);
+  background: var(--ht-danger-100);
+  color: var(--ht-danger-700);
+}
+
+.error p {
+  margin: 0;
+  flex: 1 1 16rem;
+  display: flex;
+  align-items: center;
+  gap: var(--ht-space-2);
+  font-weight: 550;
+}
+
+.errorIcon {
+  flex: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .spinner {
+    animation: none;
+    border-top-color: var(--ht-moss-300);
+  }
+}

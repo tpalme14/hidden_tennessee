@@ -13,13 +13,13 @@ export const SHARING_HEADING_ID = "trip-sharing-heading";
  * section only when the trip reports `sharing_enabled: true`.
  *
  * Three states, all explaining the consequences BEFORE any button is used
- * (D8 â€” no extra confirmation dialogs):
- * - not shared â€” who can see a shared trip, that recipients can forward the
+ * (D8 — no extra confirmation dialogs):
+ * - not shared — who can see a shared trip, that recipients can forward the
  *   link; "Create share link";
- * - shared, with the CONFIRMED link held in memory â€” a labelled read-only field
+ * - shared, with the CONFIRMED link held in memory — a labelled read-only field
  *   with the link, "Copy link", "Create new link", "Turn off sharing";
  * - shared, but no link held (after a reload, or when a link could not be
- *   confirmed) â€” the link cannot be shown again; "Create new link" (the
+ *   confirmed) — the link cannot be shown again; "Create new link" (the
  *   current link stops working) and "Turn off sharing". Nothing is
  *   reconstructed.
  * While any change is pending the buttons are `aria-disabled` (a focused
@@ -125,7 +125,7 @@ export function TripSharingPanel({
           <p className={styles.explain}>
             {link !== null
               ? "Sharing is on. Anyone who has this link can view this trip without signing in, and can forward it."
-              : "Sharing is on, but the current link can't be shown again â€” links are shown only when they are created."}{" "}
+              : "Sharing is on, but the current link can't be shown again — links are shown only when they are created."}{" "}
             Create new link replaces the current link: the current link stops working. Turn off
             sharing stops the current link working.
           </p>

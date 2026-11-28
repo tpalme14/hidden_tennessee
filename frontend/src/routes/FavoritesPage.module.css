@@ -1,14 +1,23 @@
-/* My Favorites page (M03-T06 Increment 5). Focus styles come from the global
-   :focus-visible rule; button colors match FavoriteButton.module.css. */
+/* My Favorites page (M03-T06 Increment 5; M07-T03 Increment 2 cards with map
+   previews, docs/design/favorites.png). Focus styles come from the global
+   :focus-visible rule. */
 
 .page {
   display: flex;
   flex-direction: column;
-  gap: 0.75rem;
+  gap: var(--ht-space-3);
 }
 
 .heading {
   margin: 0;
+}
+
+.lede {
+  margin: 0;
+  font-family: var(--ht-font-heading);
+  font-style: italic;
+  font-size: var(--ht-text-lg);
+  color: var(--ht-color-text-muted);
 }
 
 .status {
@@ -20,7 +29,11 @@
 }
 
 .alert {
-  color: #8a1c1c;
+  padding: var(--ht-space-3) var(--ht-space-4);
+  border: 1px solid var(--ht-danger-700);
+  border-radius: var(--ht-radius-md);
+  background: var(--ht-danger-100);
+  color: var(--ht-danger-700);
 }
 
 .alert p {
@@ -30,45 +43,72 @@
 .list {
   list-style: none;
   margin: 0;
-  padding: 0;
+  padding: var(--ht-space-2) var(--ht-space-4);
+  background: var(--ht-color-surface);
+  border: 1px solid var(--ht-color-border-strong);
+  border-radius: var(--ht-radius-lg);
+  box-shadow: var(--ht-shadow-sm);
 }
 
 .entry {
-  display: flex;
-  flex-wrap: wrap;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-areas:
+    "preview preview"
+    "details action";
   align-items: center;
-  justify-content: space-between;
-  gap: 0.5rem 1rem;
-  padding: 0.75rem 0;
-  border-bottom: 1px solid #ddd;
+  gap: var(--ht-space-3) var(--ht-space-4);
+  padding: var(--ht-space-4) 0;
+}
+
+.entry + .entry {
+  border-top: 1px solid var(--ht-color-border);
+}
+
+.preview {
+  grid-area: preview;
+  min-width: 0;
 }
 
 .details {
+  grid-area: details;
   display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: 0.25rem 0.75rem;
+  flex-direction: column;
+  gap: var(--ht-space-1);
   min-width: 0;
   overflow-wrap: anywhere;
 }
 
+.name {
+  font-family: var(--ht-font-heading);
+  font-size: var(--ht-text-xl);
+  font-weight: 650;
+  color: var(--ht-forest-800);
+  text-decoration: none;
+  line-height: 1.2;
+}
+
+.name:hover {
+  text-decoration: underline;
+}
+
+.unavailable {
+  font-weight: 600;
+  color: var(--ht-color-text-muted);
+}
+
 .category {
-  color: #444;
+  color: var(--ht-ink-600);
+  font-size: var(--ht-text-lg);
 }
 
 .note {
-  flex-basis: 100%;
-  color: #444;
-  font-size: 0.95em;
+  color: var(--ht-ink-600);
+  font-size: var(--ht-text-sm);
 }
 
 .button {
-  padding: 0.4rem 0.75rem;
-  border: 1px solid #555;
-  border-radius: 4px;
-  background: #fff;
-  color: #111;
-  cursor: pointer;
+  grid-area: action;
 }
 
 /* M06-T02 Increment 5: aria-disabled alone (for example, the server is
@@ -77,11 +117,17 @@
    Same specificity, so the later data-pending rule wins when both apply. */
 .button[aria-disabled="true"] {
   cursor: not-allowed;
-  color: #444;
+  color: var(--ht-ink-600);
 }
 
 .button[data-pending] {
   cursor: progress;
+}
+
+.attribution {
+  margin: 0;
+  font-size: var(--ht-text-xs);
+  color: var(--ht-color-text-muted);
 }
 
 .pager {
@@ -89,4 +135,16 @@
   flex-wrap: wrap;
   align-items: center;
   gap: 1rem;
+}
+
+@media (min-width: 40rem) {
+  .entry {
+    grid-template-columns: minmax(12rem, 16rem) minmax(0, 1fr) auto;
+    grid-template-areas: "preview details action";
+  }
+
+  .details {
+    padding-left: var(--ht-space-4);
+    border-left: 1px solid var(--ht-color-border-strong);
+  }
 }

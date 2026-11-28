@@ -177,6 +177,7 @@ describe("authentication error routing (integration, M03-T02 Increment 6)", () =
         secret: process.env.BETTER_AUTH_SECRET!,
         trustedOrigins: [],
         rateLimitEnabled: false,
+        registrationEnabled: true,
         mailTransport: new MemoryMailTransport(),
       }),
     );
