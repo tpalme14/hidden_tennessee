@@ -256,13 +256,24 @@ test.describe("3c-2 real-browser recovery verification", () => {
     const email = await createAccount(page.request, "reload-cleanup");
     await signIn(page, email);
     // INSTRUMENTED: the server sign-out fails (503).
-    await page.route("**/api/auth/sign-out", (route) =>
-      route.fulfill({
+    let signOutRequests = 0;
+    await page.route("**/api/auth/sign-out", (route) => {
+      signOutRequests += 1;
+      return route.fulfill({
         status: 503,
         json: { error: { code: "SERVICE_UNAVAILABLE", message: "x" } },
-      }),
-    );
+      });
+    });
     await signOut(page);
+    // M07-T05 Increment 1c follow-up: this scenario reloads AFTER a finished
+    // sign-out (AC-6). Signing out switches the page to signed-out at once
+    // (OFF-OUT-1 step 1), before the durable steps, so "Sign in" alone is not
+    // completion. The outcome below is shown only after the intent is recorded,
+    // the marker removed, cleanup run, and the 503 received. Reloading earlier
+    // races those steps (CI run 46193612904; reproduced locally under load).
+    await expect(accountArea(page)).toContainText(PENDING_NOTICE);
+    await expect(accountArea(page)).toContainText(REMOVED);
+    expect(signOutRequests).toBe(1);
     await page.reload();
     await expect(accountArea(page)).toContainText(PENDING_NOTICE);
     await expect(accountArea(page)).toContainText(REMOVED);

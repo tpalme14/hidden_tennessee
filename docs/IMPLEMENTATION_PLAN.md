@@ -10897,6 +10897,90 @@ Design references: `docs/design/trip-planning.png`, `offline-library.png`. Decis
    - iPhone verification.
 3. **Production data and release records** (not begun; separate authorization): the guarded import with backups before and after, a restore rehearsal with real production data, and the release checklist records.
 
+#### M07-T05 Increment 1c corrective follow-up — intermittent (r6) regression failure (2026-11-28; verified locally; **accepted 2026-11-28**)
+
+**Acceptance and product decision (developer, 2026-11-28):**
+- The corrective follow-up is accepted.
+- **The interrupted-sign-out limitation is accepted without architectural redesign.** It is documented in:
+  - Specification 6 (OFF-OUT-1 clarification, the OFF-FAIL-6 entry, and a §11 amendment record);
+  - the ADR-007 amendment of 2026-11-28;
+  - the release checklist's accepted limitations.
+- **What is recorded:**
+  - a reload or termination before the intent is durable may lose the sign-out initiation, with the server session still valid;
+  - in-memory blocking is not durable initiation or a confirmed server sign-out;
+  - once the intent is durable, interrupted cleanup keeps the existing conservative protection and recovery;
+  - a return to an ordinary signed-in state is not a successful sign-out.
+- **Minor, non-blocking UX observation:** "offline copies couldn't be removed" can appear when only the marker remained.
+- No production code changed for either observation.
+- A corrective Git checkpoint (the test and this documentation) is authorized.
+- **Baseline unchanged:** 4,861 unique tests and 4,863 executions. The stress run (200 of 200) and the two negative controls are **separate verification evidence**, not part of the standard baseline.
+
+**Authorization:** developer approval of Option 1, as a narrowly scoped corrective follow-up. No production code was changed. Nothing was staged, committed, or pushed.
+
+**1. The CI failure** (run 46193612904, commit `ffe4a97`; logs supplied by the developer):
+- **Quality job:** passed. Its "Smoke tests" step runs the same `npm run test:e2e`.
+- **Regression job:** failed, with **256 passed and 1 failed**.
+- **The failing test:** `e2e/offline-recovery.spec.ts:253` "(r6) AC-6: after a reload, a pending sign-out shows its cleanup status beside Finish signing out". It expected "the server sign-out isn't confirmed" but received "Signed in as … Sign out".
+- **Lesson:** the workflow's overall status was "success" although the regression job failed, because `regression` is configured with `continue-on-error: true` (`.github/workflows/ci.yml`). A green run does not mean both jobs passed; each job's result must be read separately.
+- **Ruled out:** a cause in Increment 1c. Between `240417e` and `ffe4a97` nothing changed in the frontend, e2e, the Playwright config, `app.ts`, or auth, and the e2e server runs with `MAIL_TRANSPORT=disabled`.
+
+**2. Local reproduction (observed):**
+- (r6) passed 30 of 30 with 4 workers.
+- With **16 workers** (on a 16-core, 22-logical-processor workstation; each worker drives Chromium against one shared production-mode server) it **failed 2 of 80**, in two variants:
+  - **A:** the CI failure, signed in after the reload;
+  - **B:** the pending notice appeared, but with "Some offline copies on this device couldn't be removed."
+
+**3. Investigation:**
+- **Observed (code):** sign-out switches the page to signed-out immediately (OFF-OUT-1 step 1, `AuthProvider.tsx`, before any await). The durable steps follow asynchronously (`accountSecurity.ts` `startSignOut`, `signOutIntent.ts`):
+  1. record the intent;
+  2. remove the marker, in a second database with intent first and, as documented, no cross-database atomicity;
+  3. cleanup;
+  4. the server request (here the instrumented 503).
+
+  Only then is the outcome ("isn't confirmed" plus the cleanup line) shown. The test's `signOut` helper waited only for the "Sign in" link, which is step 0.
+- **Observed (diagnostic):** a temporary diagnostic (now deleted) repeated (r6) unchanged up to the reload, then recorded the durable state after the reload. 120 runs with 16 workers:
+
+  | Outcome after reload | Runs | Durable marker | Durable intent |
+  |---|---|---|---|
+  | "were removed" (expected) | 112 | removed | recorded |
+  | **B** "couldn't be removed" | 6 | still present | recorded |
+  | **A** signed in | 2 | still present | none |
+
+  - Only 6 of 120 runs had shown the outcome before the reload.
+  - No variant involved offline copies (0 in every run).
+  - When the reload followed both durable writes, the application recovered correctly after the reload, even with the server request not yet sent.
+- **Conclusion: both variants share ONE root cause.** The test reloaded before the sign-out's durable steps finished.
+  - **A:** the reload landed before the intent write, so nothing durable recorded the sign-out and the still-valid cookie restored the session.
+  - **B:** the reload landed between the intent write and the marker removal.
+- **The B outcome is correct, conservative product behavior, not a defect.** With a pending intent and a surviving marker, the application reports cleanup as incomplete, keeps local data locked, keeps the sign-out pending, and offers Finish signing out. OFF-OUT-1 requires one transaction only "where possible".
+  - Wording observation (not changed): the message says "offline copies" although only the account marker survived.
+- **Product observation for developer review (no change made):** the A window (a reload or close in the milliseconds between the immediate in-memory sign-out and the durable intent write) loses that sign-out.
+  - The effect is visible, not silent: the page shows "Signed in as", and the user can sign out again.
+  - It follows from OFF-OUT-1's required order (block immediately, then record durably).
+  - It is **not explicitly listed** among the accepted limitations (OFF-FAIL-6 / OFF-OUT-11 cover different risks). Recording it as an accepted limitation, or changing the design, needs a separate developer decision.
+
+**4. Correction (test synchronization only; `e2e/offline-recovery.spec.ts` (r6)):**
+- Before the reload, the test now waits for the **observable completion state** of this sign-out: the account area shows "the server sign-out isn't confirmed" **and** "Offline copies saved on this device were removed".
+- It also asserts that the instrumented sign-out request was made exactly once.
+- **Unchanged:** the shared `signOut` helper, every post-reload assertion, and the instrumentation.
+- No sleeps, timeout increases, retries, or weakened assertions.
+
+**5. Verification (2026-11-28):**
+- **The corrected test still detects the guarded behavior.** Two temporary negative controls (deleted after use), marked as expected failures, repeated the corrected (r6) and broke one property just before the reload:
+  - **NC1** deleted the durable sign-out intent. The test failed at the post-reload "isn't confirmed" assertion (line 52).
+  - **NC2** re-seeded a copy owned by the signed-out lifecycle. The test failed at the post-reload "were removed" assertion (line 53).
+  - In both, the setup and "the break took effect" checks passed first.
+- **Stress:** the corrected (r6) passed **200 of 200** with 16 workers (about 2.0 minutes), the same load that reproduced 2 of 80 failures before.
+- **Full gates (fresh builds):**
+  - Prettier, ESLint ×3, and `tsc` ×2: passed. Both builds: passed.
+  - Backend unit tests 562 of 562; backend integration tests 856 of 856.
+  - Frontend tests 3,188 of 3,188.
+  - **Playwright 257 of 257.**
+- **Baseline unchanged:** 4,861 unique tests and 4,863 executions; no tests were added or removed.
+- **Remaining intermittent items:** none observed in this follow-up. The previously recorded intermittent tests (for example `ForgotPasswordPage`) remain open as known items.
+
+**Engineering reflection:** "signed out on screen" is not "sign-out complete". A test of state after a reload must wait for the completed outcome it relies on, not an earlier optimistic UI change. Reproducing under controlled load, recording the durable state at the moment of failure, and proving the corrected test still fails when the guarded property is broken separated test timing from product behavior without changing production code.
+
 #### M07-T05 Increment 1c — real OAuth authorization and second checkpoint (2026-11-28)
 
 **Increment 1c was accepted 2026-11-28.** The baseline is 4,861 unique tests and 4,863 executions.
@@ -11683,6 +11767,11 @@ If a conflict exists between this plan and another approved project document, fo
 **Current Milestone:** M01 — Landmark Data Foundation is **Complete**. M02 — Landmark Discovery: all eight tasks (M02-T01 through M02-T08) are **Complete**; the milestone's own completion criteria (below M02-T08) have **not yet been formally reviewed and ticked** — in particular "Primary discovery workflows are usable on mobile devices" has only mobile-*width* layout evidence (M02-T01/M02-T02), not touch-device verification, and "Geographic discovery satisfies its specification" and the real-`PUBLIC`-data items depend on the unresolved classification policy. Milestone closure is a developer decision to be taken explicitly. M03 — User Accounts and Favorites is **formally CLOSED (2026-11-20)**: M03-T01 (design), M03-T02 (authentication backend), M03-T03 (authentication interface, Complete 2026-11-18 with all six increments accepted), and M03-T04 (authorization infrastructure, Complete 2026-11-20) Complete; M03-T05 (favorites data model and API, Complete 2026-11-20 with all five increments accepted) Complete; M03-T06 (favorites interface) Complete 2026-11-20 (Increments 1–5 and 6A–6E accepted; committed as `c34d161`, pushed, and verified by GitHub Actions run #24). All six M03 tasks are Complete, and the developer formally closed Milestone 03 on 2026-11-20 after a read-only closure review: all five completion criteria (below M03-T06) are ticked with evidence and no milestone blocker was found. **Milestone closure is not production release readiness** — the release blockers, accepted limitations, and deferred improvements listed with the M03 completion criteria are carried forward. M04 — Ratings and Reviews is **Complete (closure approved by the developer 2026-11-23)**: M04-T01 (design) Complete 2026-11-21; M04-T02 (reviews backend) Complete 2026-11-22; M04-T03 (reviews interface) Complete 2026-11-22; M04-T04 (protection and moderation verification) Complete 2026-11-23. All five M04 completion criteria are ticked with evidence (closure record, accepted limitations, release blockers, and deferred improvements with the M04 completion criteria). M04 is committed and CI-verified: M04-T02 through M04-T04 committed as `6006978` and pushed to `origin/main` 2026-11-23; GitHub Actions run #28 success (quality and regression jobs). M05 — Trip Planning is **Complete (closure approved by the developer 2026-11-24; 6 of 6 tasks)**: M05-T01 (design) Complete 2026-11-23 (Specification 5 v1.1 approved, ADR-014 accepted); M05-T02 (trip data model) Complete 2026-11-23 (`20261123000000_trips` applied to `landmarks_test` and `landmarks_dev`); M05-T03 (trip management API) Complete 2026-11-23; M05-T04 (trip planning interface) Complete 2026-11-24; M05-T05 (nearby landmark discovery) Complete 2026-11-24; M05-T06 (saved trips) Complete 2026-11-24. All five M05 completion criteria are ticked with evidence (with the M05 completion criteria). M05 is **committed, pushed, and CI-verified**: milestone commit `0d2e535` (CI run #30 failed; diagnosed and corrected), corrective commit `89ad0ef`, GitHub Actions run #31 success (2026-11-25; record after the M05 completion criteria). Milestone completion is not production release readiness. M06 — Offline Access: not started.
 
 **Current Task:** **M07-T05 — Prepare Deployment: In Progress.**
+- **Increment 1c corrective follow-up (intermittent (r6) regression failure) was accepted 2026-11-28.**
+  - The root cause was test synchronization; the test is corrected.
+  - The interrupted-sign-out limitation is accepted and documented, with no redesign.
+  - Baseline: 4,861 unique tests and 4,863 executions.
+  - A corrective checkpoint (`test: synchronize offline sign-out recovery verification`) is authorized; both remote CI jobs are to be verified individually.
 - **Increment 1c (Gmail API password-reset email) was accepted 2026-11-28.**
   - The baseline is **4,861 unique tests and 4,863 executions**, including Playwright 257 of 257.
   - **Real Gmail OAuth authorization succeeded** (developer-reported; credentials stored privately by the developer). **Actual email delivery is still unverified.**

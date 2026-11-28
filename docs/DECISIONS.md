@@ -495,6 +495,15 @@ True atomicity (all tiles for a region succeeding or none being stored) is not a
 2. **The original statement remains inaccurate as a design argument.** The original text's claim that the token cannot reach IndexedDB *because* the cookie is httpOnly was never sufficient on its own. The protections of item 2 of the 2026-11-25 amendment stay required as defense in depth: offline records are built only from explicit field allowlists, raw API or authentication responses are never persisted, and tests verify that no token value appears in offline storage (Specification 6 AC-21).
 3. **Contract note:** this changes the authentication response bodies only (removed fields that the frontend never read). Cookies, statuses, sessions, and every other field are unchanged. Item 4 of the 2026-11-26 amendment ("no change to the API contract") is superseded to that extent only; there is still no backend redesign.
 
+**Amendment — 2026-11-28 (M07-T05 Increment 1c corrective follow-up; accepted limitation, approved by the developer 2026-11-28).** It records a limitation of the existing design and changes no decision.
+
+1. **Accepted, without redesign:**
+   - A browser reload or termination that interrupts sign-out before the sign-out intent is durably recorded may lose that sign-out initiation, and the existing server session may remain valid.
+   - Immediate in-memory blocking is not equivalent to durable sign-out initiation or to a confirmed server sign-out.
+   - A return to an ordinary signed-in state is not a successful sign-out.
+2. **Unchanged:** once the intent is durable, interrupted marker removal or cleanup keeps the existing conservative protection (pending sign-out, locked offline data, disclosure, Finish signing out and the recovery actions). Specification 6, OFF-OUT-1 clarification and OFF-FAIL-6, has the full wording.
+3. **No change** to the order of operations, the storage design, ADR-006, or any API contract. The imprecise "offline copies couldn't be removed" wording is recorded as a minor, non-blocking UX observation, unchanged.
+
 ### ADR-008: Hosting and Deployment
 
 **Status:** Accepted

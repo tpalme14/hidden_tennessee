@@ -2,7 +2,7 @@
 ## Specification 6: Offline Access and Progressive Web App
 
 **Status:** Approved — October 29, 2026, for FR-13 (installable PWA; explicit offline saves). FR-14 (offline map downloads) remains conditional on M00-T06 feasibility, by design (§7, §9.7). Sensitive-location classification criteria and initial dataset classification remain unresolved and release-blocking (see §9.8). **FR-14 deferral clarification (November 25, 2026; accepted by the developer November 25, 2026 — see §7.4 and §11):** the M00-T06 gate was resolved on October 30, 2026 by the developer's decision to **defer FR-14** for this phase; no tile provider is selected. FR-13 remains approved and in Milestone 06 scope. **Version 1.1 — Approved November 25, 2026 (M06-T01; §12):** Version 1.1 is the governing offline-access specification. It amends Version 1.0 (approved October 29, 2026). Where §12 refines, narrows, or supersedes a v1.0 provision (listed in §12.16), §12 takes precedence; every other v1.0 provision remains in force. The v1.0 text in §1–§10 is preserved unchanged as the amended baseline, and the amendment history is in §11.  
-**Version:** 1.1 — November 25, 2026 (approved; amends 1.0 — October 29, 2026; §12). Version 1.0 — October 29, 2026, with the FR-14 deferral clarification accepted November 25, 2026 (§11). Clarification of §3.1 installation guidance approved November 26, 2026 (§11, §12.17); not a new version. Clarification of OFF-OUT-7 (absent coordination facility) approved November 26, 2026 (§11, §12.4 OFF-OUT-7); not a new version. Clarification and narrow amendment of OFF-FAIL-3, OFF-FAIL-5, and OFF-LIFE-9 (recovery and discard authorization) approved November 26, 2026 (§11, §12.3, §12.6, §12.14 AC-40); not a new version. Requirements amendment for the authentication and recovery policy (Web Locks required; the OFF-OUT-7 fallback clarification superseded; OFF-OUT-11 and §12.18 added; AC-41 added) approved November 26, 2026 (§11); not a new version.  
+**Version:** 1.1 — November 25, 2026 (approved; amends 1.0 — October 29, 2026; §12). Version 1.0 — October 29, 2026, with the FR-14 deferral clarification accepted November 25, 2026 (§11). Clarification of §3.1 installation guidance approved November 26, 2026 (§11, §12.17); not a new version. Clarification of OFF-OUT-7 (absent coordination facility) approved November 26, 2026 (§11, §12.4 OFF-OUT-7); not a new version. Clarification and narrow amendment of OFF-FAIL-3, OFF-FAIL-5, and OFF-LIFE-9 (recovery and discard authorization) approved November 26, 2026 (§11, §12.3, §12.6, §12.14 AC-40); not a new version. Requirements amendment for the authentication and recovery policy (Web Locks required; the OFF-OUT-7 fallback clarification superseded; OFF-OUT-11 and §12.18 added; AC-41 added) approved November 26, 2026 (§11); not a new version. Clarification of OFF-OUT-1 and OFF-FAIL-6 (accepted interrupted-sign-out limitation) approved November 28, 2026 (§11, §12.4); not a new version.  
 **Requirements:** FR-13 (saved offline data), FR-14 (conditional offline maps — deferred October 30, 2026; §7.4)  
 **Architecture:** ADR-004 (Leaflet/tile-provider constraints), ADR-007 (PWA/IndexedDB), ADR-008 (same-origin deployment), ADR-009 (testing)
 
@@ -246,6 +246,17 @@ If FR-14 is approved: tests verify license-compatible provider configuration, re
 
 ## 11. Amendment Record
 
+### Clarification — November 28, 2026 (M07-T05 Increment 1c corrective follow-up): accepted interrupted-sign-out limitation — *approved by the developer November 28, 2026*
+
+- **Type:** a clarification recording an accepted limitation. It is not a new version, it involves no architectural redesign, and it changes no production code.
+- **Changed:**
+  - a clarification sub-bullet under OFF-OUT-1;
+  - one OFF-FAIL-6 residual-risk entry;
+  - the version line.
+- **Recorded:** sign-out interrupted before its intent is durable may be lost, with the server session still valid. Immediate in-memory blocking is not durable initiation or a confirmed server sign-out. Interrupted cleanup after a durable intent keeps the existing conservative protection and recovery. A return to an ordinary signed-in state is not a successful sign-out.
+- **Not changed:** every OFF-OUT, OFF-FAIL, OFF-LIFE, and acceptance-criterion requirement; the order of operations in OFF-OUT-1; the existing accepted risks.
+- **Separate minor, non-blocking UX observation (no change):** after an interrupted marker removal with no saved copies, the cleanup line says "Some offline copies on this device couldn't be removed" although only the account marker remained. The message is conservative and the protection is correct; the wording is imprecise.
+
 ### Clarification — November 25, 2026 (M06-T01 Increment 1): FR-14 deferral record — *accepted by the developer November 25, 2026*
 
 - **Type:** clarification reconciling an existing developer decision (October 30, 2026, recorded under M00-T06); not a scope change to FR-13 and not a new specification version. Version 1.0 remains the approved specification.
@@ -367,6 +378,13 @@ If FR-14 is approved: tests verify license-compatible provider configuration, re
   5. Send the server sign-out request.
 
   Local cleanup is never treated as proof that the server session has ended.
+  - *Clarification — accepted limitation (approved by the developer November 28, 2026; M07-T05 Increment 1c corrective follow-up; no architectural redesign):*
+    - **Before the intent is durable:** if a browser reload or termination interrupts sign-out before step 3 durably records the sign-out intent, the sign-out initiation may be lost, and the existing server session may remain valid. A later page may then return to an ordinary signed-in state.
+    - **What does not count as sign-out:**
+      - the immediate in-memory blocking of step 1 is not equivalent to durable sign-out initiation (step 3) or to a confirmed server sign-out (OFF-OUT-5, OFF-OUT-11);
+      - returning to an ordinary signed-in state does not constitute a successful sign-out, and the interface never presents it as one.
+    - **After the intent is durable:** an interrupted marker removal or cleanup keeps the existing conservative protection and recovery behavior unchanged. The sign-out stays pending (OFF-OUT-3, OFF-OUT-4), the lifecycle's offline data stays locked, incomplete cleanup is disclosed, and Finish signing out and the recovery actions remain available (OFF-OUT-5, OFF-OUT-9, OFF-LIFE-9).
+    - **Evidence:** the recorded window was observed in automated tests under heavy parallel load (Implementation Plan, M07-T05 Increment 1c corrective follow-up).
 - **OFF-OUT-2 — Sign-out intent record:** minimal and non-sensitive — a pending state and its creation time. No credential, token, email address, or snapshot content.
 - **OFF-OUT-3 — Unconfirmed server sign-out:** if the server sign-out cannot be confirmed (network failure, server error, or an invalid response), the interface states that the user is **signed out on this device**, that **the server sign-out is not confirmed**, and that the browser's existing session may still be valid. It shows the cleanup status separately, and offers an explicit **Finish signing out** action. The server request is **not retried automatically** — not on reconnect, reload, or any timer — and no background or general mutation queue is introduced.
 - **OFF-OUT-4 — No silent reversal:** while a sign-out intent is pending, an authenticated `get-session` response — including one for the original account, from a still-valid cookie — must **not** restore authenticated application functionality, recreate the account marker, create a lifecycle, or grant offline-library access. Receiving such a response is not a deliberate new sign-in.
@@ -495,6 +513,7 @@ If FR-14 is approved: tests verify license-compatible provider configuration, re
   - *(added November 26, 2026)* a server session established after a confirmed sign-out by an earlier authentication request interrupted in a terminated browser context, which may not be detectable (OFF-OUT-11; explicitly accepted by the developer November 26, 2026, and limited to that risk);
   - *(added November 26, 2026)* once set, the safety lock is not cleared in the application, so offline-library access and signed-in functionality stay unavailable in that browser until the user removes the site's data (OFF-FAIL-5 amendment);
   - *(added November 26, 2026)* browsers without usable Web Locks receive public landmark browsing only, and a server session existing there may remain active until it expires (OFF-OUT-7 amendment).
+  - *(added November 28, 2026; accepted by the developer)* a reload or browser termination before the sign-out intent is durably recorded may lose that sign-out initiation, leaving the existing server session valid and the page in an ordinary signed-in state. That state is not a successful sign-out. Once the intent is durable, interrupted cleanup keeps the existing conservative protection and recovery (OFF-OUT-1 clarification).
 
 ### 12.6a Cross-Tab Coordination and Concurrency
 

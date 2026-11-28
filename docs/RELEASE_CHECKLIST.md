@@ -88,3 +88,14 @@ interrupted sign-out request risk; DR-5 browser-shutdown limitation; S1 conserva
 suspended tabs and best-effort cross-tab notices; browser eviction and persistent-storage limits;
 blocked-deletion limitations; quota behavior verified only with injected errors; Chromium-only
 browser evidence; no physical-erasure guarantee for offline copies.
+
+**Accepted limitation added 2026-11-28 (M07-T05 Increment 1c corrective follow-up; Specification 6
+OFF-OUT-1 clarification and OFF-FAIL-6; ADR-007 amendment):**
+- A reload or browser termination that interrupts sign-out before its intent is durably recorded
+  may lose the sign-out initiation, and the existing server session may remain valid.
+- Immediate in-memory blocking is not durable initiation or a confirmed server sign-out, and a return
+  to an ordinary signed-in state is not a successful sign-out.
+- Once the intent is durable, interrupted cleanup keeps the existing conservative protection and
+  recovery.
+- Minor, non-blocking UX observation (unchanged): "Some offline copies … couldn't be removed" can
+  appear when only the account marker remained.
