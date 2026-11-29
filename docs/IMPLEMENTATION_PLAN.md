@@ -10897,6 +10897,324 @@ Design references: `docs/design/trip-planning.png`, `offline-library.png`. Decis
    - iPhone verification.
 3. **Production data and release records** (not begun; separate authorization): the guarded import with backups before and after, a restore rehearsal with real production data, and the release checklist records.
 
+#### M07-T05 Increment 2 — hosted deployment preparation (authorized 2026-11-28; in progress, one step at a time)
+
+**Closure of Increment 1c:**
+- Corrective checkpoint `2415507` was accepted, and Increment 1c is formally closed.
+- Remote CI run 46197038094 passed, with the `quality` and `regression` jobs both succeeding **individually**. These are verified job conclusions; remote test counts are not verified.
+- The local baseline stays at 4,861 unique tests and 4,863 executions.
+
+**Constraints (developer):**
+- No existing Render Blueprint is assumed: the earlier setup was closed without creating the service.
+- Creating a Blueprint may start a first deployment even with auto-deploy off, so **the database is migrated, backed up, and rehearsal-restored before the Blueprint is submitted**.
+- The developer runs every credential-bearing command privately, with secrets entered without being recorded in command history.
+- The first deployment keeps `MAIL_TRANSPORT=disabled`, `REGISTRATION_ENABLED=false`, and `TRIP_SHARING_ENABLED=false`.
+
+**Step 1: backup prerequisites (2026-11-28).**
+- **Confirmed locally by Claude:**
+  - Docker 29.9.2 with `postgis/postgis:17-3.5`, giving `pg_dump` 17.5 and OpenSSL 1.1.1w;
+  - Windows PowerShell 5.1 in Constrained Language Mode, with `Get-Clipboard` available;
+  - the backup folder `Documents\HiddenTennesseeBackups` (local, not OneDrive-redirected).
+- **Finding:** the backup script's verification refuses a database with no table data (`VERIFY_FAILED`), so an empty database cannot be backed up as is.
+- **Empty baseline, developer-verified** (read-only, Neon SQL Editor):
+  - database `neondb`;
+  - the expected owner role;
+  - PostgreSQL 17.x;
+  - **0 user tables**;
+  - no unexpected extensions;
+  - PostGIS not installed, with 3.5.7 available.
+
+**Decision (developer, 2026-11-28): Option A**, a **one-time exception** to the pre-migration backup requirement, for initial provisioning of the verified empty production database only. Conditions:
+1. Confirm the production project, branch, and database before migrating.
+2. Inspect further if anything unexpected appears.
+3. Record the empty-baseline evidence (above).
+4. Take and verify the first encrypted backup **immediately after** the migrations succeed.
+5. Complete a **local restore rehearsal before the first Render deployment**.
+6. Pre-migration backups stay **mandatory for every later migration**.
+7. The backup script is **not** modified.
+
+Documented in `DEPLOYMENT.md` §6 and §8 and in the release checklist.
+
+**Step 2: secure session setup and the pre-migration verification gate. COMPLETED 2026-11-28 (developer-verified).**
+- Secrets were entered privately with `Get-Clipboard` into session environment variables, so no literal value reached the command history. The clipboard was cleared after each.
+- Claude dry-ran the commands with synthetic values under Constrained Language Mode, and confirmed that a session `DATABASE_URL` overrides `backend/.env` and that `migrate status` prints the host but never the password.
+- **Results:** the direct-URL format check passed; the passphrase length is at least 16.
+  - **G1:** the Neon project, production branch, endpoint, and database `neondb` were verified against the console.
+  - **G2:** `prisma migrate status` connected to the intended endpoint (`neondb`, schema `public`), with all five migrations found and **unapplied**, and no connection, authentication, or unexpected migration errors.
+- The session remains open for Step 3.
+
+**Step 3: initial production migrations (authorized 2026-11-28; executed privately by the developer).** The expected post-migration state, from the same five migrations on local `landmarks_test`:
+- 12 base tables in `public`: `_prisma_migrations`, `accounts`, `favorites`, `landmarks`, `rate_limits`, `reviews`, `sessions`, `spatial_ref_sys`, `trip_stops`, `trips`, `users`, `verifications`;
+- the extensions `plpgsql` and `postgis` (3.5.x);
+- 5 applied migrations, with none failed or rolled back;
+- the GiST index `landmarks_location_gist_idx`;
+- `landmarks.location` generated ALWAYS;
+- 3 enum types;
+- all application tables empty.
+
+**Step 3: COMPLETED and accepted 2026-11-28 (developer-verified production results).**
+- **3b (`prisma migrate deploy`):**
+  - It used the correct Neon production endpoint, database `neondb`, schema `public`.
+  - All five migrations were applied in order, ending with "All migrations have been successfully applied.", with no errors.
+  - Prisma displayed a major-version upgrade notice, which was ignored; no dependency was changed.
+- **3c (`prisma migrate status`):** the correct datasource; five migrations found; "Database schema is up to date!".
+- **3d (Neon SQL Editor, read-only):** all eleven checks matched:
+  - `table_count` 12, and the 12 expected tables;
+  - extensions `plpgsql 1.0, postgis 3.5.7`;
+  - `postgis_version` "3.5 USE_GEOS=1 USE_PROJ=1 USE_STATS=1";
+  - `migrations_applied` 5, `migrations_failed_or_rolled_back` 0;
+  - `latest_migration` `20261123000000_trips`;
+  - `gist_index` `landmarks_location_gist_idx`;
+  - `location_column` "USER-DEFINED / generated=ALWAYS";
+  - `enum_types` "LandmarkCategory, LandmarkSourceFile, SensitivityReviewStatus";
+  - **`app_rows` 0**.
+
+**Step 4: first encrypted production backup (authorized 2026-11-28; executed privately by the developer).** The script is unchanged. Expected:
+- 12 table-data entries;
+- a SHA-256 checksum file;
+- a checksum match recomputed with `Get-FileHash`.
+
+The isolated local restore rehearsal follows, under separate authorization, before the Render Blueprint.
+
+**Step 4: COMPLETED and accepted 2026-11-28 (developer-verified).**
+- **Backup:** `hidden-tennessee-20261128-180412-post-migration.dump.enc` in `Documents\HiddenTennesseeBackups`.
+- **Verification:** "VERIFIED: decrypted and listed; table-data entries: 12"; `SIZE_BYTES` 35,472.
+- **Checksum:** the SHA-256 file was created, and an independent `Get-FileHash` comparison returned True.
+- **Count:** 1 backup, as expected for initial provisioning.
+- **Session:** `DATABASE_URL` and `HT_BACKUP_DATABASE_URL` were removed from the session; `HT_BACKUP_PASSPHRASE` is kept for the rehearsal.
+
+**Step 5: isolated local restore rehearsal (authorized 2026-11-28; executed privately by the developer).**
+- **Target:** a disposable local container `ht-restore-rehearsal` (`127.0.0.1:55432`, database `hidden_tennessee_restore`), with the backup folder mounted read-only.
+- **Not targeted:** Neon, `landmarks_dev`, or `landmarks_test`.
+- The original encrypted backup and checksum are preserved.
+
+**Step 5 first attempt: FAILED (developer-run, 2026-11-28), then investigated and resolved with Option A (developer decision).**
+- **Symptom:**
+  - 5a passed. 5b verified the checksum and then failed: 11 × `ERROR: unrecognized parameter "pg_attver"`, followed by many "relation … does not exist" errors, ending in `RESTORE_FAILED` (exit 4).
+  - The developer stopped without retrying.
+- **Root cause (confirmed):** the restore target was older than the backup's source.
+  - PostgreSQL 17.12's CVE-2026-6460 fix ("Introduce versioning logic to permit detection of composite datums…", in the 17.12 release notes) stores an internal column option, `pg_attver`, in `pg_attribute.attoptions`. The PostgreSQL 17 documentation says it "cannot be set via DDL".
+  - Neon runs 17.12. The backup tool's `pg_dump` 17.5 wrote the option as `ALTER TABLE ONLY … ALTER COLUMN … SET (pg_attver=N)`.
+  - The 17.5 restore target rejects it. Because `pg_restore` sends each table's definition as one request, the rejection also rolled back that table's `CREATE TABLE`. Every later step for the 11 tables then failed: a **cascade**, not separate faults.
+- **Evidence:**
+  - Official PostgreSQL documentation (the `pg_attribute` catalog page for 17 and current; the 17.12 release notes; the 2026-11-12 release announcement).
+  - A local 17.5 reproduction: the exact error, plus the rolled-back `CREATE TABLE`, against a control table that was created.
+  - **The developer's private, read-only inspection of the production backup:**
+    - dumped from **17.12 (82f091e)** by `pg_dump` **17.5**;
+    - 12 table-data entries;
+    - **84** `pg_attver` statements on the 11 application tables (accounts 13, favorites 4, landmarks 15, `_prisma_migrations` 8, rate_limits 4, reviews 7, sessions 8, trips 7, trip_stops 5, users 7, verifications 6);
+    - no other options.
+
+    The decrypted copy was removed by a trap and confirmed absent, and the temporary scripts were removed.
+- **Option A, verified with synthetic data (Claude, 2026-11-28).** The image is `postgis/postgis:17-3.7`, digest `sha256:29619efaa36ece13e4e5abf69fe03f49b4f27f64ef01fc4c3f20b4f2228f7418` (built 2026-11-24).
+  - **Actual versions:** PostgreSQL **17.12**, PostGIS **3.7.0**; `pg_dump` and `pg_restore` 17.12.
+  - **Why this tag:** the `17-3.5` and `17-3.6` tags have not been rebuilt since 17.12. `17-3.5` was deliberately **not** pulled, so the development container's tag is unchanged.
+  - **The test source:** a 17.12 database with the five migrations, the real GPX import (1,692 landmarks), and API-created accounts, sessions, favorites, reviews, a trip with stops, and rate-limit rows, plus one synthetic verification row. The `postgis_topology` extension was removed so that the extensions match production.
+  - **The backup:** taken with the **unchanged** `backup-database.ps1` (`pg_dump` 17.5). Like production, it had 12 table-data entries and **84 `pg_attver` statements on 11 tables**.
+  - **Restore into 17.5 (control):** exit 1, 62 errors, reproducing the production failure exactly.
+  - **Restore into 17.12:** `pg_restore` **exit 0, zero errors, unfiltered**. The restored database matched the source on **all 15 inventory lines**:
+    - every row count in all 11 tables;
+    - 32 indexes;
+    - constraints c:10, f:9, p:12, u:1;
+    - the landmark-location and review checksums.
+
+    The GiST index, the generated `location` column, the migration history, PostGIS, and 89 `pg_attver` columns were present.
+  - All synthetic containers and files were removed.
+- **The existing backup is expected to restore unmodified** with `restore-database.ps1 -Image postgis/postgis:17-3.7`. No script change, no metadata stripping, and no new production backup are needed. The developer's retry of the real backup is pending.
+- **Process errors by Claude during the investigation (disclosed):** an unapproved download of `postgres:17.5` (647 MB), later removed with approval after confirming no container used it.
+- **Follow-ups (retained, not implemented):**
+  1. Pin the backup and restore image to a patched version (≥ the Neon minor), so `pg_dump` is never older than the server.
+  2. Add a guard that refuses a restore when the target is older than the backup's "Dumped from" version.
+  3. Record the source version with each backup.
+  4. Document the rule in `DEPLOYMENT.md`.
+  5. Upgrade the local development and test container (PostgreSQL 17.5 lacks the 17.12 security fixes; CI may already run a newer image).
+**Step 5: COMPLETED and accepted 2026-11-28 (developer-verified). The restore-rehearsal release gate is CLOSED for the initial deployment.**
+- **Retry:** the original, unmodified `hidden-tennessee-20261128-180412-post-migration.dump.enc` was restored with `restore-database.ps1 -Image postgis/postgis:17-3.7` (PostgreSQL 17.12). The checksum was verified, no errors were reported, all ten validation values matched, and the run ended with "Restore rehearsal succeeded".
+- **5c schema:**
+  - database `hidden_tennessee_restore`, with all 12 public tables;
+  - extensions `plpgsql 1.0, postgis 3.7.0, postgis_topology 3.7.0` (the topology extension comes from the image);
+  - PostGIS "3.7 USE_GEOS=1 USE_PROJ=1 USE_STATS=1";
+  - migrations 5 applied, 0 failed or rolled back, latest `20261123000000_trips`;
+  - `landmarks_location_gist_idx`; `location` USER-DEFINED / generated=ALWAYS;
+  - the three enums;
+  - **0 application rows** before the smoke tests.
+- **5d smoke tests:** health 200 ok; the landmarks API 200 with an empty page; the home page 200; registration 400 `EMAIL_PASSWORD_SIGN_UP_DISABLED`; password reset 503 `RESET_UNAVAILABLE`.
+- **5e cleanup:** the backup still verifies; the rehearsal container is gone; ports 3100 and 55432 are free; session secrets are cleared.
+- **Required BEFORE the production landmark import (developer decision):**
+  1. Replace the outdated default backup and restore image (PostgreSQL 17.5) with a patched, pinned one.
+  2. Add version-compatibility safeguards (the restore target at least the backup's source version).
+  3. Record the source version with each backup.
+  4. Document these.
+- **Separate follow-up:** upgrade the local development and test database.
+
+**Step 6: initial Render Blueprint deployment preparation (authorized 2026-11-28).** The developer creates the Blueprint from the GitHub checkpoint, with an explicit approval boundary before submission, because creation can deploy immediately.
+
+**Step 6: Blueprint created and INITIAL DEPLOYMENT LIVE (2026-11-28, developer-verified in the Render dashboard).**
+- **Blueprint:** `hidden-tennessee`, from `tpalme14/hidden_tennessee` branch `main`, synced at `2415507`.
+- **Web service:** `hidden-tennessee`, Node, **Free** plan.
+- **Deploy:** commit `2415507`, triggered by the Blueprint (creation deployed immediately, as anticipated), live after 1 minute 57 seconds.
+- **URL:** **https://hidden-tennessee.onrender.com**, which matches the configured `BETTER_AUTH_URL`.
+- **Configuration:** `MAIL_TRANSPORT=disabled`; the Gmail credentials and `MAIL_FROM` were left empty, and Render accepted the empty values.
+- **Not yet verified:** the hosted configuration and behavior. **Step 7 (hosted smoke test and configuration verification)** is authorized for preparation, with the developer running every check. No redeploy and no configuration change.
+
+**Step 7: hosted smoke test and configuration verification. COMPLETED and accepted 2026-11-28 (developer-verified).**
+- **7A configuration:** all nine checks passed:
+  - Ohio region and Free instance;
+  - the correct build and start commands;
+  - branch `main` with auto-deploy off;
+  - no health-check path and no pre-deploy command;
+  - all eight non-secret environment values correct;
+  - `DATABASE_URL` and `BETTER_AUTH_SECRET` present;
+  - the Gmail values and `MAIL_FROM` empty or absent;
+  - no payment method or paid resources;
+  - exactly one web service.
+- **7B logs:** the developer reviewed them visually and reported no issues. **Limitation:** the exact Node version and the detailed log contents were not captured.
+- **7C smoke tests:** all five passed:
+  - health `{"status":"ok"}` 200;
+  - landmarks an empty page, 200;
+  - home page 200 `text/html`;
+  - registration 400 `EMAIL_PASSWORD_SIGN_UP_DISABLED`;
+  - reset 503 `RESET_UNAVAILABLE`.
+
+  Each authentication request ran once, and the temporary files were removed.
+- **7D database:**
+  - 5 migrations;
+  - landmarks, users, accounts, sessions, verifications, and favorites/reviews/trips/stops all 0;
+  - **`rate_limits` 3**, on the paths `/get-session`, `/request-password-reset`, `/sign-up/email`.
+- **The discrepancy (3, not the expected 2):** the extra `/get-session` row is **consistent with the implementation**.
+  - Loading the site in a browser makes the frontend call `GET /api/auth/get-session` (`frontend/src/api/auth.ts`).
+  - Production rate limiting covers every `/api/auth` path, `get-session` included, under the default rule (`backend/src/auth/auth-options.ts`).
+  - The developer's optional browser check in 7C would create exactly that row. Its exact origin is not independently confirmed. It is non-blocking, and **the rows are not deleted**.
+
+**Step 8: remaining hosted security and infrastructure verification (preparation authorized 2026-11-28).** Read-only checks are separated from checks that need production writes, a configuration change, a redeploy, or a code change; each of those has its own approval boundary.
+
+**Step 8, Part A results (developer-verified, 2026-11-28):**
+- **A1:** passed. Blueprint **Auto Sync: Yes**. The build log reads "Using Node.js version 22.23.5 via environment variable NODE_VERSION", which closes the 7B limitation.
+- **A2:** passed, with **one outstanding item**.
+  - HTTP to HTTPS 301; HTTPS 200; all designed security headers present; no `X-Powered-By`.
+  - **No `Strict-Transport-Security`**, so Z6 HSTS is required.
+  - **Render applies Brotli compression:** the bundle is 855,558 bytes uncompressed and 260,821 compressed, so no compression dependency is needed.
+  - **Caching:** the hashed bundle is `public, max-age=31536000, immutable`; `/`, `/trips`, `/sw.js`, and the manifest are `public, max-age=0`.
+  - **API:** public landmarks 200 with no `Cache-Control` (by design); favorites 401 `private, no-store`.
+  - **Errors:** three safe JSON 404s; `/trips` deep link 200 HTML.
+- **A3:** passed. No log matches for `smoke-test`, `@example.test`, `postgresql://`, `secret`, or `token`.
+- **A4:** **deferred by the developer: cold-start timing and resource usage are UNVERIFIED (not passed).** Non-blocking.
+- **B0, an unexpected finding:** all three rate-limit rows carry the client address `0000:0000:0000:0000:0000:0000:0000:0000`.
+
+**Investigation of the all-zero address (2026-11-28; no production access):**
+- **It is normalization.** It is not Better Auth's fallback, which would key as `no-trusted-ip`, and not a malformed header.
+  - Better Auth's `normalizeIP` (`@better-auth/core/dist/utils/ip.mjs`) keeps IPv4, turns IPv4-mapped IPv6 into IPv4, and **reduces any other IPv6 address to its /64 network by default** (`ipv6Subnet ?? 64`). An IPv6 peer whose upper 64 bits are zero, such as `::1`, therefore becomes all zeros.
+- **Reproduced locally** (throwaway database, production mode, hops 0):
+  - a request over `::1` was keyed `0000:…:0000|/get-session`;
+  - over `127.0.0.1`, `127.0.0.1|/get-session`;
+  - **a spoofed `X-Forwarded-For` was ignored** (keyed `127.0.0.1`).
+- **Meaning on Render:** with `AUTH_TRUSTED_PROXY_HOPS=0`, the app keys on the socket peer, which is a proxy reached over a loopback-like IPv6 address. **Every client shares one bucket per path**: the documented "hops too low" outcome. It fails safe, since it cannot be spoofed, but it is not per-client.
+- **Provider evidence** (Render, "Host PocketBase on Render" and the authentication guides):
+  - traffic passes through Cloudflare and Render load balancers, and Cloudflare **appends** to `X-Forwarded-For`, so the leftmost entry is client-controlled;
+  - Cloudflare sets `CF-Connecting-IP` and **rejects** client-supplied values (403, error 1000), but private-network calls bypass Cloudflare.
+  - The existing design (Express `trust proxy` with N hops counted from the right, validated, passed through a private header) is spoof-resistant. The correct N is **not documented** and must be found empirically.
+- **IPv6 clients** will be grouped by /64 (Better Auth's default). This is intended and noted.
+
+**The consolidated plan was accepted 2026-11-28. Phase 1 (hosted trusted-proxy measurement) is authorized; Phases 2 and 3 are not.** The normalization explanation and the local reproduction are accepted.
+
+**Phase 1 conditions (developer):**
+- The plain and spoofed requests must resolve to the **same** client and path key, so the counter rises, not necessarily as separate rows.
+- Comparisons account for the IPv6 /64 normalization.
+- Existing rows are distinguished from new or updated ones.
+- A second network is tested.
+- `AUTH_TRUSTED_PROXY_HOPS` is restored to `0` if spoofing succeeds or the results are inconclusive.
+- Public addresses are never reported.
+- Nothing is pushed during the measurement.
+
+**Method:**
+- `GET /api/auth/get-session`: no side effects beyond rate-limit rows. Its 10-second window lets one command's plain and spoofed requests share a counter.
+- The developer's address is compared **inside** the Neon SQL Editor and never printed. The classification query was dry-run on synthetic keys and handled every category, IPv6 /64 included.
+
+**Phase 2 requirement added:** the updated restore script must stay compatible with the existing encrypted production backup, which has **no** metadata file. The compatibility guard reads the version from the **decrypted archive's own header** ("Dumped from database version"); a metadata file is supplementary, never required.
+
+**Phase 1 results (developer-run, 2026-11-28): no hop count verified.**
+- **P1.0 baseline:** three rows, all zero /64 with count 1: `/sign-up/email` 00:01:08, `/request-password-reset` 00:01:24, `/get-session` 00:06:28 (UTC, 2026-11-29). P1.1 captured the public IPv4 address through the hosted Cloudflare trace endpoint.
+- **Hops = 1** (Live; all requests 200):
+  - `/get-session` private/internal, **count 2** at 00:45:15: the plain and spoofed requests shared one key, so the spoof was ignored, but the key was an internal proxy address;
+  - **a second, different** private/internal row with count 1 at 00:47:15.
+  - The three baseline rows were gone.
+- **Hops = 2** (Live; all requests 200): two **different** "other public" rows with count 1 each, at 00:51:29.920 and 00:51:30.380, from the plain and spoofed requests respectively. No FIRST NETWORK or SPOOFED VALUE row.
+- **Disposition:** `AUTH_TRUSTED_PROXY_HOPS` was restored to **0**. The second-network test was skipped. **Per-client rate limiting is UNVERIFIED.** Nothing was pushed; registration and trip sharing stay off.
+
+**Analysis (2026-11-28):**
+- **The disappearing rows are explained by the implementation.** Better Auth's database rate-limit storage deletes, whenever it writes a row, every row whose `last_request` is older than the **longest configured window** (`deleteExpiredRows`, using `longestObservedWindow`, in `better-auth/dist/api/rate-limiter/index.mjs`). Here that window is **600 s** (sign-up and request-password-reset). The baseline rows (00:01–00:06) were pruned when the 00:45 row was written. The hop-1 rows survived the 00:51 test because they were less than 10 minutes old. Expected behavior; no data was lost.
+- **Hop-count interpretation** (inference from observed results, not documented by Render):
+  - **Hop 1 resolves to Render's internal load-balancer address, which varies:** two different private addresses for the same client.
+  - **Hop 2 resolves to a per-request public address**, different for two requests 0.46 s apart. That is consistent with Cloudflare's varying egress addresses; it is neither the client nor the spoofed value.
+  - The client is therefore probably a third hop, but the chain (Cloudflare → Render edge → an internal hop → a local proxy) is **undocumented, has varying intermediate addresses, and could change**. Hop counting is fragile here, and further hop tests are not recommended.
+
+**Recommendation (pending developer decision):** an opt-in `AUTH_CLIENT_IP_HEADER=cf-connecting-ip` mode in `client-ip.ts`.
+- **Behavior:**
+  - use the header only when it is a **single valid IP literal**;
+  - otherwise fall back to the existing hop-derived address, with hops 0, which gives a shared, fail-safe bucket, and log a code-only warning once;
+  - the inbound private header is still always stripped;
+  - Better Auth's IPv6 /64 normalization is unchanged.
+- **Evidence it rests on (Render documentation):** Cloudflare sets the header and **rejects** client-supplied values (403, error 1000); private-network calls bypass Cloudflare.
+- **Accepted assumption:** this workspace has no other private-network services.
+- **Verification is deterministic, not a ladder:**
+  1. a plain request is keyed to the client's own address;
+  2. a request carrying a spoofed `CF-Connecting-IP` gets a 403 from Cloudflare and never reaches the app;
+  3. a spoofed `X-Forwarded-For` is ignored;
+  4. a second network gets a separate key.
+- **When it is needed:** the trusted-proxy fix is **required before registration opens** (Z10), **not** before the landmark import. HSTS and the backup tooling are independent of it.
+
+**Phase 2: consolidated implementation (approved 2026-11-28; implemented and verified locally 2026-11-28; awaiting review).** No further hop-count tests. Phase 3 (staging, commit, push, production configuration, deploy) is **not** authorized.
+
+1. **Trusted client address (opt-in `CF-Connecting-IP`):**
+   - **Configuration:** `backend/src/config/client-ip-source.ts` adds `AUTH_CLIENT_IP_HEADER`. Empty means the existing hop mechanism; `cf-connecting-ip` is the only accepted value. It **requires `AUTH_TRUSTED_PROXY_HOPS=0`**, and unsupported values or the combination are startup errors.
+   - **Middleware** (`backend/src/auth/client-ip.ts`):
+     - the header is used only if it occurs **exactly once** (Node's `headersDistinct`) and holds **one valid IP literal** (no list, port, zone, whitespace, or more than 45 characters);
+     - otherwise the **socket peer** is used, which is the shared fail-safe bucket on Render; forwarding headers are never consulted;
+     - a code-only warning (`AUTH_CLIENT_IP_HEADER_UNAVAILABLE`) is logged once;
+     - inbound copies of `x-app-client-ip` are still stripped;
+     - the middleware refuses a header source combined with hops above 0.
+   - **Wiring:** `env.ts` and `app.ts`. `render.yaml` sets `AUTH_CLIENT_IP_HEADER: "cf-connecting-ip"` and keeps hops `"0"`. Changing the value on Render takes effect only after a restart or redeploy.
+2. **HSTS:** `strictTransportSecurityFor` (in `app.ts`) returns `max-age=31536000` only for production with an HTTPS origin.
+   - A named middleware (`strictTransportSecurity`, registered in the route inventory) sets it once.
+   - `createApp` accepts a test override.
+   - No `includeSubDomains`, no `preload`.
+3. **Backup and restore tooling** (`scripts/backup-database.ps1`, `scripts/restore-database.ps1`; still compatible with Windows PowerShell 5.1 in Constrained Language Mode):
+   - **Default image** pinned to `postgis/postgis:17-3.7@sha256:29619efa…8f7418` (PostgreSQL 17.12, PostGIS 3.7.0).
+   - **Backup:** a version guard (`VERSION_GUARD` when `pg_dump` is older than the server, checked **before** dumping); `<file>.meta.json` (source and `pg_dump` versions, image, time, table count, size, checksum; no host or credentials), removed on failure, with `.gitignore` updated.
+   - **Restore:** both modes read "Dumped from database version" from the **decrypted archive header** and refuse an older target (`TARGET_TOO_OLD`, exit 8) **before** `pg_restore`. A `trap` always removes the decrypted copy. Metadata, when present, is shown for information only.
+4. **Documentation:**
+   - `DEPLOYMENT.md` §8 (pinned image, guards, metadata, compatibility), §9 (header mode, trust boundary, private-network and direct-access assumptions, the restart-on-change note, Auto Sync, the hosted verification procedure), and §10 (HSTS);
+   - `render.yaml`, `.env.example`, the README variable table;
+   - the **ADR-008 amendment** (all three) and **Specification 3 §9.1** clarifications (HSTS; the client-address rule);
+   - the release checklist.
+
+**Verification (local, 2026-11-28; synthetic data only; no production access):**
+- **Client address:**
+  - **Unit tests (`client-ip.test.ts`):** valid IPv4, IPv6, and IPv4-mapped addresses; eight malformed or multi-value forms; duplicate header lines (through HTTP and directly on `headersDistinct`); spoofed `X-Forwarded-For` ignored; the private header stripped; the code-only warning logged once, with no address; the refusal to combine a header source with hops; the configuration cases.
+  - **Integration tests** (`rate-limit-client-header.integration.test.ts`, 5, real Better Auth on `landmarks_test`): independent budgets per header client; a spoofed `X-Forwarded-For` lands on the same key with its counter rising; missing, malformed, or multi-value headers share **one** bucket that cannot be escaped; IPv6 grouped per /64.
+  - **Local tests are not proof of hosted spoofing resistance.**
+- **HSTS** (`hsts.integration.test.ts`): exactly one header on eight kinds of response in production over HTTPS; none in the test environment or in production over HTTP; the value has no `includeSubDomains` or `preload`.
+- **Backup and restore**, with synthetic 17.12 sources built from the real migrations, the GPX import (1,692 landmarks), and one synthetic user, matching production's extensions:
+  - **T1:** the new backup recorded source and `pg_dump` 17.12, was verified with 12 table-data entries, and wrote correct metadata. **Observed:** a 17.12 `pg_dump` writes **0** `pg_attver` statements.
+  - **T2:** a 17.5 `pg_dump` was refused by `VERSION_GUARD` before dumping, leaving no files.
+  - **T3:** the default restore ran 17.12 into 17.12; all rows were restored.
+  - **T4:** a restore into 17.5 was refused by `TARGET_TOO_OLD` **before restoring**, with 0 tables and no decrypted copy left.
+  - **T5:** an **original-style backup** (`pg_dump` 17.5, 84 `pg_attver` statements, **no metadata**, like the production backup) restored with the new script by reading its header; into 17.5 it was refused, with 0 tables.
+  - **T6:** Target mode refused an empty 17.5 database (0 tables) and restored fully into an empty 17.12 database.
+  - **T7:** a wrong passphrase gave `DECRYPT_FAILED` (exit 3) with no decrypted copy left.
+  - All synthetic containers and files were removed.
+- **Full quality and regression gates (run 2026-11-28, all passed):**
+  - Prettier check, ESLint (root, backend, and frontend), and `tsc` (backend and frontend);
+  - the backend build, and the frontend build (`tsc -b` and Vite, including the PWA service worker);
+  - backend unit tests **587 of 587** and backend integration tests **873 of 873** (on `landmarks_test`);
+  - frontend Vitest **3,188 of 3,188**;
+  - Playwright **257 of 257** (`chromium` and `chromium-sw`).
+  - **Totals:** 4,905 executions (previously 4,863; +42 = 25 client-address unit, 5 rate-limit integration, and 12 HSTS integration tests), and 4,903 unique tests.
+  - `LandmarkSearch.tsx` is unchanged (`c4511e4666e3dc4d`), and nothing is staged.
+- **Not verified (Phase 3, needs authorization):** the hosted HSTS header; Cloudflare rejecting a spoofed `CF-Connecting-IP`; per-client keys on the hosted service.
+
+- **Engineering reflection:** the restore rehearsal did its job. It caught a backup that could not be restored on an older target before production held real data and before the first deployment. Reading the version headers inside the backup, reproducing the failure mechanism in isolation, and proving the fix on representative synthetic data (with a control that reproduced the failure) separated "a corrupt backup" from "an incompatible target" without weakening verification. Lesson: a backup is only as portable as the oldest server it can be restored to, so restore targets must be at least the source's minor version, and that has to be checked, not assumed.
+
 #### M07-T05 Increment 1c corrective follow-up — intermittent (r6) regression failure (2026-11-28; verified locally; **accepted 2026-11-28**)
 
 **Acceptance and product decision (developer, 2026-11-28):**
@@ -11767,6 +12085,23 @@ If a conflict exists between this plan and another approved project document, fo
 **Current Milestone:** M01 — Landmark Data Foundation is **Complete**. M02 — Landmark Discovery: all eight tasks (M02-T01 through M02-T08) are **Complete**; the milestone's own completion criteria (below M02-T08) have **not yet been formally reviewed and ticked** — in particular "Primary discovery workflows are usable on mobile devices" has only mobile-*width* layout evidence (M02-T01/M02-T02), not touch-device verification, and "Geographic discovery satisfies its specification" and the real-`PUBLIC`-data items depend on the unresolved classification policy. Milestone closure is a developer decision to be taken explicitly. M03 — User Accounts and Favorites is **formally CLOSED (2026-11-20)**: M03-T01 (design), M03-T02 (authentication backend), M03-T03 (authentication interface, Complete 2026-11-18 with all six increments accepted), and M03-T04 (authorization infrastructure, Complete 2026-11-20) Complete; M03-T05 (favorites data model and API, Complete 2026-11-20 with all five increments accepted) Complete; M03-T06 (favorites interface) Complete 2026-11-20 (Increments 1–5 and 6A–6E accepted; committed as `c34d161`, pushed, and verified by GitHub Actions run #24). All six M03 tasks are Complete, and the developer formally closed Milestone 03 on 2026-11-20 after a read-only closure review: all five completion criteria (below M03-T06) are ticked with evidence and no milestone blocker was found. **Milestone closure is not production release readiness** — the release blockers, accepted limitations, and deferred improvements listed with the M03 completion criteria are carried forward. M04 — Ratings and Reviews is **Complete (closure approved by the developer 2026-11-23)**: M04-T01 (design) Complete 2026-11-21; M04-T02 (reviews backend) Complete 2026-11-22; M04-T03 (reviews interface) Complete 2026-11-22; M04-T04 (protection and moderation verification) Complete 2026-11-23. All five M04 completion criteria are ticked with evidence (closure record, accepted limitations, release blockers, and deferred improvements with the M04 completion criteria). M04 is committed and CI-verified: M04-T02 through M04-T04 committed as `6006978` and pushed to `origin/main` 2026-11-23; GitHub Actions run #28 success (quality and regression jobs). M05 — Trip Planning is **Complete (closure approved by the developer 2026-11-24; 6 of 6 tasks)**: M05-T01 (design) Complete 2026-11-23 (Specification 5 v1.1 approved, ADR-014 accepted); M05-T02 (trip data model) Complete 2026-11-23 (`20261123000000_trips` applied to `landmarks_test` and `landmarks_dev`); M05-T03 (trip management API) Complete 2026-11-23; M05-T04 (trip planning interface) Complete 2026-11-24; M05-T05 (nearby landmark discovery) Complete 2026-11-24; M05-T06 (saved trips) Complete 2026-11-24. All five M05 completion criteria are ticked with evidence (with the M05 completion criteria). M05 is **committed, pushed, and CI-verified**: milestone commit `0d2e535` (CI run #30 failed; diagnosed and corrected), corrective commit `89ad0ef`, GitHub Actions run #31 success (2026-11-25; record after the M05 completion criteria). Milestone completion is not production release readiness. M06 — Offline Access: not started.
 
 **Current Task:** **M07-T05 — Prepare Deployment: In Progress.**
+- **Phase 2 (HSTS, backup and restore safeguards, opt-in `CF-Connecting-IP`) was implemented and verified locally 2026-11-28 and awaits review.**
+  - All gates passed: 4,905 executions (4,903 unique tests).
+  - Phase 3 (staging, commit, push, production configuration, deployment, and hosted verification) is **not authorized**.
+  - Registration and trip sharing stay disabled.
+  - The landmark import still needs its own authorization once the backup safeguards are accepted.
+
+*Previously:*
+- **2026-11-28: the initial Render deployment is live** at https://hidden-tennessee.onrender.com (commit `2415507`, Free, mail disabled, registration and trip sharing off).
+  - Steps 1–5 are complete: the empty baseline, the migration, the encrypted backup, and the restore rehearsal (the gate is closed).
+  - Step 7 (hosted smoke test and configuration verification) is next.
+  - Required before the landmark import: a patched default backup/restore image, a version guard, version recording, and documentation.
+- **Increment 2 (hosted deployment preparation) was authorized 2026-11-28 and is guided one step at a time.**
+  - Step 1 (backup prerequisites) is done: the empty baseline was developer-verified, and a one-time exception was approved for the empty initial database.
+  - Step 2 (secure session setup and the pre-migration verification gate) is in progress.
+  - Increment 1c is closed (checkpoint `2415507`; both remote CI jobs passed individually).
+
+*Previously:*
 - **Increment 1c corrective follow-up (intermittent (r6) regression failure) was accepted 2026-11-28.**
   - The root cause was test synchronization; the test is corrected.
   - The interrupted-sign-out limitation is accepted and documented, with no redesign.

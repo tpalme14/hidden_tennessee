@@ -96,6 +96,7 @@ export const GLOBAL_MIDDLEWARE_NAMES = [
   "query", // Express's own query parser
   "expressInit", // Express's own request/response setup
   "securityHeaders", // baseline response security headers (M07-T02, SEC-2)
+  "strictTransportSecurity", // production-only HSTS (M07-T05 Phase 2); absent outside production
   "clientIp", // validated client address for rate limiting (M03-T02)
   "jsonParser", // express.json()
   "serveStatic", // express.static() for the built frontend

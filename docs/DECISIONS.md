@@ -573,6 +573,25 @@ The SPA fallback (serving `index.html` for client-side-routed paths) is register
 - **Portability:** the application is a plain Node.js process and the data a standard PostgreSQL/PostGIS dump. Moving to another provider (for example Koyeb for the application, or another PostgreSQL/PostGIS host) is a restore plus a connection-string change, documented in `DEPLOYMENT.md`.
 - **Superseded:** the Supabase fallback note above is superseded by this amendment. The earlier paid-Render deployment plan (2026-11-28) is preserved in `docs/IMPLEMENTATION_PLAN.md` as engineering history.
 
+**Amendment (2026-11-28, M07-T05 Phase 2; approved by the developer 2026-11-28):** three corrections from hosted verification. Single-origin routing is unchanged.
+
+1. **HSTS (Z6):** Render does not send `Strict-Transport-Security`, so the application sends `max-age=31536000`.
+   - Only when `NODE_ENV=production` and the configured origin is HTTPS; never on local or rehearsal HTTP.
+   - Exactly once per response.
+   - No `includeSubDomains`, no `preload`.
+2. **Client address for rate limiting (Z10):** counting `X-Forwarded-For` hops is **not used** on Render.
+   - **Why:** the measured chain (Cloudflare → Render edge → internal hops) is undocumented, and its intermediate addresses vary per request.
+   - **Instead:** with `AUTH_TRUSTED_PROXY_HOPS=0`, the opt-in `AUTH_CLIENT_IP_HEADER=cf-connecting-ip` takes the address from Cloudflare's `CF-Connecting-IP`, and only when it is exactly one valid IP literal.
+   - **Fallback:** otherwise, the socket peer, which is one shared, fail-safe bucket. No forwarding header is ever trusted.
+   - **Startup checks:** unsupported values, or a combination with positive hops, stop the server.
+   - **Trust boundary:** public requests pass through Cloudflare, which (per Render's documentation) rejects client-supplied values. Render's private network bypasses Cloudflare, so the setting assumes no other private-network service calls this one. Direct origin access is assumed unavailable. Spoofing resistance must be **verified on the deployed service**; local tests cannot prove it.
+   - **When required:** before registration opens, not before the landmark import.
+3. **Backup and restore compatibility (Z7):**
+   - The tools default to a **pinned, patched image** (`postgis/postgis:17-3.7` by digest, PostgreSQL 17.12).
+   - **Backup** refuses when `pg_dump` is older than the source server, and records a metadata file (versions, image, time, table count, size, checksum; no host or credentials).
+   - **Restore** reads the source version from the **decrypted archive's own header**, so every backup is supported, metadata or not, and refuses an older target **before** restoring.
+   - **Rule:** a restore target must run at least the source's PostgreSQL minor version. The cause was PostgreSQL 17.12's internal `pg_attver` column option (CVE-2026-6460), which a 17.5 target rejected.
+
 ### ADR-009: Testing and Continuous Integration
 
 **Status:** Accepted

@@ -5,12 +5,20 @@
   §10.4.1 as amended 2026-11-28).
 
 .DESCRIPTION
-  Runs PostgreSQL 17's pg_dump inside the official postgis/postgis:17-3.5
-  Docker image (nothing to install locally besides Docker Desktop), writes a
-  custom-format dump encrypted with AES-256 (OpenSSL, PBKDF2 with 600,000
-  iterations), then immediately proves the file is usable: it decrypts it and
-  lists its contents with pg_restore. A SHA-256 checksum file is written next
-  to it.
+  Runs pg_dump inside a pinned, patched PostGIS image (default:
+  postgis/postgis:17-3.7 by digest, PostgreSQL 17.12; nothing to install
+  locally besides Docker Desktop), writes a custom-format dump encrypted with
+  AES-256 (OpenSSL, PBKDF2 with 600,000 iterations), then immediately proves
+  the file is usable: it decrypts it and lists its contents with pg_restore.
+  A SHA-256 checksum file and a metadata file (<file>.meta.json: source server
+  version, pg_dump version, image, time, table count, size, checksum; no host
+  or credentials) are written next to it.
+
+  Version guard (M07-T05 Phase 2): the backup is refused if pg_dump is older
+  than the source server. An older pg_dump writes options a newer server
+  stores (e.g. PostgreSQL 17.12's pg_attver) in a form that older targets
+  reject; restore targets must be at least the source version (see
+  restore-database.ps1).
 
   Secrets are read ONLY from environment variables and are never printed,
   logged, or placed on a command line:
@@ -52,7 +60,10 @@ param(
 
   [string]$OutputDirectory = (Join-Path $HOME "Documents\HiddenTennesseeBackups"),
 
-  [string]$Image = "postgis/postgis:17-3.5",
+  # Pinned, patched tools (M07-T05 Phase 2): PostgreSQL 17.12 / PostGIS 3.7.0,
+  # verified 2026-11-28. pg_dump must never be older than the source server
+  # (the guard below refuses); change this pin deliberately when Neon moves on.
+  [string]$Image = "postgis/postgis:17-3.7@sha256:29619efaa36ece13e4e5abf69fe03f49b4f27f64ef01fc4c3f20b4f2228f7418",
 
   [switch]$AllowNonTls
 )
@@ -99,8 +110,19 @@ Write-Host "Backing up to $resolvedDirectory\$fileName"
 $script = @'
 set -euo pipefail
 out="/backup/$HT_FILE"
-# Never leave a partial or unverified backup behind.
-trap 'rc=$?; if [ $rc -ne 0 ]; then rm -f "$out" "$out.sha256"; fi' EXIT
+meta="$out.meta.json"
+# Never leave a partial or unverified backup (or a decrypted copy) behind.
+trap 'rc=$?; rm -f /tmp/verify.dump; if [ $rc -ne 0 ]; then rm -f "$out" "$out.sha256" "$meta"; fi' EXIT
+# "17.12 (...)" -> 170012; fails for anything unparseable.
+ver_num() { local m n; m=$(printf '%s' "$1" | sed -nE 's/^([0-9]+)\.([0-9]+).*/\1/p'); n=$(printf '%s' "$1" | sed -nE 's/^([0-9]+)\.([0-9]+).*/\2/p'); [ -n "$m" ] && [ -n "$n" ] && echo $(( m * 10000 + n )); }
+# Version guard (M07-T05 Phase 2): pg_dump must not be older than the server.
+server_version=$(psql "$HT_BACKUP_DATABASE_URL" -At -c "SHOW server_version")
+server_num=$(psql "$HT_BACKUP_DATABASE_URL" -At -c "SHOW server_version_num")
+client_version=$(pg_dump --version | sed -E 's/^pg_dump \(PostgreSQL\) //')
+client_num=$(ver_num "$client_version") || { echo "VERSION_UNKNOWN: cannot read the pg_dump version" >&2; exit 5; }
+echo "SOURCE_SERVER_VERSION: $server_version"
+echo "PG_DUMP_VERSION: $client_version"
+if [ "$client_num" -lt "$server_num" ]; then echo "VERSION_GUARD: pg_dump $client_version is older than the source server $server_version; use a newer -Image" >&2; exit 5; fi
 pg_dump --format=custom --no-owner --no-privileges "$HT_BACKUP_DATABASE_URL" \
   | openssl enc -aes-256-cbc -pbkdf2 -iter 600000 -salt -pass env:HT_BACKUP_PASSPHRASE -out "$out"
 # Prove the backup can be decrypted in full and read before calling it done.
@@ -109,11 +131,21 @@ entries=$(pg_restore --list /tmp/verify.dump | grep -c ' TABLE DATA ' || true)
 rm -f /tmp/verify.dump
 if [ "$entries" -lt 1 ]; then echo "VERIFY_FAILED: no table data found in the backup" >&2; exit 3; fi
 (cd /backup && sha256sum "$HT_FILE" > "$HT_FILE.sha256")
+size=$(stat -c %s "$out")
+sha=$(cut -d' ' -f1 "$out.sha256")
+# Metadata (no host, user, or credentials): what produced the backup and from what.
+clean() { printf '%s' "$1" | tr -d '"\\' ; }
+printf '{\n  "format": 1,\n  "backup_file": "%s",\n  "label": "%s",\n  "created_utc": "%s",\n  "source_server_version": "%s",\n  "source_server_version_num": %s,\n  "pg_dump_version": "%s",\n  "image": "%s",\n  "table_data_entries": %s,\n  "size_bytes": %s,\n  "sha256": "%s"\n}\n' \
+  "$(clean "$HT_FILE")" "$(clean "$HT_LABEL")" "$(date -u +%Y-%m-%dT%H:%M:%SZ)" "$(clean "$server_version")" "$server_num" \
+  "$(clean "$client_version")" "$(clean "$HT_IMAGE")" "$entries" "$size" "$sha" > "$meta"
 echo "VERIFIED: decrypted and listed; table-data entries: $entries"
-echo "SIZE_BYTES: $(stat -c %s "$out")"
+echo "SIZE_BYTES: $size"
+echo "METADATA: $HT_FILE.meta.json"
 '@
 
 $env:HT_FILE = $fileName
+$env:HT_LABEL = $Label
+$env:HT_IMAGE = $Image
 # The script is passed as an ASCII file in a read-only mount, not as an argument
 # (Windows PowerShell 5.1 does not reliably quote complex native arguments) and
 # not on standard input (which may gain a byte-order mark). It holds no secrets.
@@ -121,13 +153,13 @@ $scriptDirectory = Join-Path $env:TEMP "ht-backup-$stamp"
 New-Item -ItemType Directory -Path $scriptDirectory -Force | Out-Null
 Set-Content -LiteralPath (Join-Path $scriptDirectory "backup.sh") -Value ($script -replace "`r", "") -Encoding ascii -NoNewline
 docker run --rm `
-  -e HT_BACKUP_DATABASE_URL -e HT_BACKUP_PASSPHRASE -e HT_FILE `
+  -e HT_BACKUP_DATABASE_URL -e HT_BACKUP_PASSPHRASE -e HT_FILE -e HT_LABEL -e HT_IMAGE `
   -v "${resolvedDirectory}:/backup" `
   -v "${scriptDirectory}:/scripts:ro" `
   --add-host=host.docker.internal:host-gateway `
   $Image bash /scripts/backup.sh
 $exitCode = $LASTEXITCODE
-Remove-Item Env:HT_FILE -ErrorAction SilentlyContinue
+Remove-Item Env:HT_FILE, Env:HT_LABEL, Env:HT_IMAGE -ErrorAction SilentlyContinue
 Remove-Item -LiteralPath $scriptDirectory -Recurse -Force -ErrorAction SilentlyContinue
 
 if ($exitCode -ne 0) {
@@ -135,7 +167,7 @@ if ($exitCode -ne 0) {
 }
 
 $all = @(Get-ChildItem -Path $resolvedDirectory -Filter "hidden-tennessee-*.dump.enc" | Sort-Object Name -Descending)
-Write-Host "Backup complete: $fileName (+ .sha256)" -ForegroundColor Green
+Write-Host "Backup complete: $fileName (+ .sha256, + .meta.json)" -ForegroundColor Green
 Write-Host "Backups in this folder: $($all.Count). Keep at least the 3 most recent plus each pre-change backup."
 if ($all.Count -lt 3) {
   Write-Host "Note: fewer than 3 backups exist yet." -ForegroundColor Yellow

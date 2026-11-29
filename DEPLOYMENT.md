@@ -99,6 +99,20 @@ If any sign-up asks for a card, a subscription, or acceptance of paid terms, **s
 
 Render Free cannot run a `preDeployCommand`, so migrations run from the workstation. Follow this order every time:
 
+> **One-time exception: initial provisioning only** (developer decision, 2026-11-28). The very first migration of the **verified empty** production database is not preceded by a backup. The backup script deliberately refuses a database with no table data, and an empty database holds nothing to protect. All of these conditions apply:
+>
+> 1. The developer has recorded the read-only **empty-baseline evidence** from the Neon SQL Editor:
+>    - database `neondb`;
+>    - the expected owner role;
+>    - PostgreSQL 17.x;
+>    - 0 user tables;
+>    - no unexpected extensions;
+>    - PostGIS not installed, with 3.5.7 available.
+> 2. The intended **project, branch, and database** are confirmed before migrating, and the host shown by `migrate status` matches the Neon console.
+> 3. The **first encrypted backup is taken and verified immediately after** the migrations succeed.
+> 4. A **local restore rehearsal** of that backup is completed **before the first Render deployment**.
+> 5. **The exception does not repeat.** Every later migration needs a pre-migration backup, as below. The backup script is unchanged.
+
 ```powershell
 # 1. Backup first (§8) — label it pre-migration or pre-deploy.
 $env:HT_BACKUP_DATABASE_URL = "<Neon DIRECT url from your password manager>"
@@ -152,7 +166,7 @@ The exact commands, including how the importer's process gets its required envir
 
 ### Policy
 
-- **When:** at least **monthly**, and before every migration, import, or deploy that changes data handling.
+- **When:** at least **monthly**, and before every migration, import, or deploy that changes data handling. The single exception is the first migration of the verified empty production database (§6). Its first backup is taken immediately after that migration.
 - **Where:** off the provider, on encrypted personal storage. The default folder is `Documents\HiddenTennesseeBackups`. Keep a second copy on another encrypted device or personal cloud drive.
 - **Retention:** keep at least the **3 most recent** backups, plus every pre-change backup until the change is proven good. The script never deletes anything; prune by hand.
 - **Never** commit a backup, attach one to an issue, or upload one to CI.
@@ -169,12 +183,16 @@ Remove-Item Env:HT_BACKUP_DATABASE_URL, Env:HT_BACKUP_PASSPHRASE
 
 The script:
 
-1. Runs `pg_dump --format=custom` with PostgreSQL 17 in Docker.
-2. Encrypts the dump with AES-256 (OpenSSL with PBKDF2, 600,000 iterations).
-3. Proves the backup is usable: it decrypts the whole file and lists it with `pg_restore`.
-4. Writes `<file>.sha256`.
+1. Uses a **pinned, patched image** by default: `postgis/postgis:17-3.7@sha256:29619efa…8f7418`, which is PostgreSQL **17.12**, PostGIS 3.7.0, verified 2026-11-28.
+2. **Version guard:** it refuses (`VERSION_GUARD`) if `pg_dump` is older than the source server. It prints both versions.
+   - An older `pg_dump` writes PostgreSQL 17.12's internal `pg_attver` column options as ordinary statements, which older targets reject.
+   - The 17.12 `pg_dump` writes none (observed).
+3. Runs `pg_dump --format=custom`.
+4. Encrypts the dump with AES-256 (OpenSSL with PBKDF2, 600,000 iterations).
+5. Proves the backup is usable: it decrypts the whole file and lists it with `pg_restore`.
+6. Writes `<file>.sha256` and **`<file>.meta.json`**. The metadata holds the source server version, the `pg_dump` version, the image, the time, the table-data count, the size, and the checksum. **No host, user, or credentials.**
 
-A failed run leaves no partial file. **Losing the passphrase makes the backups unrecoverable.**
+A failed run leaves no partial or decrypted file. **Losing the passphrase makes the backups unrecoverable.** When Neon moves to a newer PostgreSQL minor version, update the pinned image deliberately; the guard will refuse until you do.
 
 ### Monthly routine: backup plus a password-reset delivery check
 
@@ -196,11 +214,22 @@ $env:HT_BACKUP_PASSPHRASE = "<passphrase>"
 .\scripts\restore-database.ps1 -BackupFile "$HOME\Documents\HiddenTennesseeBackups\<file>.dump.enc"
 ```
 
+> **The restore target must run a PostgreSQL minor version at least as new as the backup's source.**
+>
+> - **Why:** Neon runs PostgreSQL 17.12, whose CVE-2026-6460 fix stores an internal `pg_attver` column option. A 17.5 target rejects it, which also rolls back every table definition (the first rehearsal on 2026-11-28 failed this way).
+> - **Default image:** pinned to PostgreSQL 17.12 (`postgis/postgis:17-3.7` by digest), so no `-Image` is needed.
+> - **Version guard:** before anything is restored, the script reads the source version from the **decrypted backup's own header** ("Dumped from database version"). If the target is older, it refuses with `TARGET_TOO_OLD`, instead of failing table by table.
+>   - This works for **every** backup, including those made before metadata files existed, such as `hidden-tennessee-20261128-180412-post-migration.dump.enc`.
+>   - The guard is verified with synthetic data in both modes.
+> - **Metadata:** a `<file>.meta.json`, when present, is shown for information only.
+>
+> **Initial rehearsal: PASSED 2026-11-28** (backup `hidden-tennessee-20261128-180412-post-migration.dump.enc`, with the then-required `-Image postgis/postgis:17-3.7`): the full schema, 0 application rows, five smoke tests passed, and cleanup verified.
+
 It verifies the checksum, starts a container on `localhost:55432`, restores, and prints the validation values. For production after the import, expect:
 
 - `migrations_applied` equal to the number of folders in `backend/prisma/migrations` (5 at the time of writing);
 - `landmarks_total`, `landmarks_public_active` and `landmarks_with_location` all 1692;
-- `postgis_version` 3.5.
+- `postgis_version` 3.7 (the pinned restore image; Neon itself runs 3.5.7).
 
 The script then prints how to run the application against the restored copy on port 3100 for a smoke test. Remove the container afterwards:
 
@@ -210,7 +239,7 @@ The script then prints how to run the application against the restored copy on p
 
 ### Restoring for real, or moving provider
 
-`-Mode Target` restores into a **new, empty** database given by `HT_RESTORE_TARGET_URL` (TLS, direct URL). It refuses to run if that database already has tables. Afterwards, point `DATABASE_URL` in Render at the new database and redeploy.
+`-Mode Target` restores into a **new, empty** database given by `HT_RESTORE_TARGET_URL` (TLS, direct URL). It refuses to run if that database already has tables, **or if it runs an older PostgreSQL than the backup's source** (`TARGET_TOO_OLD`). Afterwards, point `DATABASE_URL` in Render at the new database and redeploy.
 
 ### Limitations
 
@@ -222,21 +251,42 @@ The script then prints how to run the application against the restored copy on p
 
 ## 9. Client IP and rate limits (Z10): before opening registration
 
-The service ships with `AUTH_TRUSTED_PROXY_HOPS=0`. That setting can only **under-count**: every user may share the proxy's bucket. It cannot let a client choose its own identity. The correct value must come from evidence, never assumption.
+**Current design (M07-T05 Phase 2):** `AUTH_TRUSTED_PROXY_HOPS=0` plus `AUTH_CLIENT_IP_HEADER=cf-connecting-ip`, both set in `render.yaml`.
 
-The procedure is documented in `backend/src/auth/client-ip.ts`.
+**Why not a hop count.** The measurement on 2026-11-28 found:
 
-1. Deploy with a candidate hop count. On Render, the first test value is `1`.
-2. From a machine whose public IP you know, make one sign-in attempt with an unknown email:
-   - (a) with no extra headers;
-   - (b) with a spoofed header, `-H "X-Forwarded-For: 203.0.113.9"`.
-3. In the Neon SQL editor, read the newest rows of `rate_limits`. Both attempts must be keyed `<your public IP>|/sign-in/email`:
-   - The proxy's address means the hop count is too low.
-   - `203.0.113.9` means it is too high; set it back to `0` immediately.
-4. Repeat from a second network, such as a phone hotspot. The buckets must be independent.
-5. Record the result and the chosen value in the release checklist. Delete the test rows.
+- with hops `0`, every client shared one bucket keyed by a proxy's IPv6 address. Better Auth reduces IPv6 to its /64 network, which turned that address into all zeros;
+- hop `1` gave Render's internal load balancer, whose address **varies**;
+- hop `2` gave a **different public address per request**, consistent with Cloudflare's egress.
 
-Reading the production `rate_limits` table is production database access; it is covered by the Increment 2 authorization.
+The chain is undocumented and its intermediate addresses change, so no hop count is reliable. Full record: the implementation plan, M07-T05 Phase 1.
+
+**How the header mode works** (`backend/src/auth/client-ip.ts`):
+
+- The client address comes from `CF-Connecting-IP` **only** if the header occurs **exactly once** and holds **one valid IP literal**: no list, port, zone, whitespace, or overlong value.
+- Otherwise, when the header is missing, malformed, multi-valued, or duplicated, the address is the **socket peer**. On Render that is a proxy, so all such requests share **one bucket**: it fails safe. `X-Forwarded-For` and every other forwarding header are **never** consulted, and a code-only warning, `AUTH_CLIENT_IP_HEADER_UNAVAILABLE`, is logged once.
+- Any inbound copy of the private header `x-app-client-ip` is always discarded.
+- Better Auth then groups IPv6 clients by /64.
+- Unsupported values for `AUTH_CLIENT_IP_HEADER`, or combining it with hops other than `0`, stop the server at startup.
+
+**Trust boundary and assumptions:**
+
+- **Public requests** reach the service through Cloudflare. According to Render's documentation ("Host PocketBase on Render"), Cloudflare sets `CF-Connecting-IP` and **rejects** requests that try to supply it (HTTP 403, Cloudflare error 1000). **This is verified only on the deployed service; local tests cannot prove it.**
+- **Render's private network** bypasses Cloudflare, so a caller there could set any value. This workspace has **no other services**. Adding one, especially one that calls this service privately, requires revisiting this setting.
+- **Direct access:** the service is assumed reachable publicly only through `onrender.com`, which is fronted by Cloudflare. If that ever changes, revisit.
+- **Changing it:** in Render → Environment, set `AUTH_CLIENT_IP_HEADER` to `""` and save. The change applies **only after the restart or redeploy** that Render performs. This reverts to the shared bucket. With Blueprint **Auto Sync on**, the next push re-applies `render.yaml`, so make the reversion permanent there too.
+
+**Hosted verification** (after the Phase 3 deploy; read the rows **within 10 minutes**, because Better Auth prunes rows idle longer than its longest window, 600 s):
+
+1. **A plain `GET /api/auth/get-session`** is keyed to **your own public address**. Classify the address privately in the Neon SQL Editor and never report it.
+2. **The same request with `-H "CF-Connecting-IP: 203.0.113.9"`** is answered **403 by Cloudflare** (error 1000) and never reaches the app, so no `203.0.113.9` row appears.
+3. **The same request with `-H "X-Forwarded-For: 203.0.113.9"`** lands on your own key: its counter rises, and no new row appears.
+4. **From a second network** (a phone hotspot), the request gets a **separate** key.
+5. **The runtime log** shows no `AUTH_CLIENT_IP_HEADER_UNAVAILABLE` for these requests.
+
+If step 2 reaches the app, or any result is inconclusive: set `AUTH_CLIENT_IP_HEADER` to `""` (shared bucket) and report. **Registration stays closed until this passes** (Z10). The landmark import does not depend on it.
+
+Reading the production `rate_limits` table is production database access, covered by the Increment 2 authorization. Test rows are not deleted.
 
 ---
 
@@ -289,7 +339,11 @@ curl.exe -sI https://<service>.onrender.com/sw.js
 curl.exe -sI https://<service>.onrender.com/api/v1/landmarks?limit=1
 ```
 
-- **HSTS:** if Render already sends `Strict-Transport-Security`, add nothing. If it does not, a production-only header is added in a follow-up change: `max-age` without `preload`, and never sent over local HTTP. Never send duplicate or conflicting values.
+- **HSTS:** Render does **not** send `Strict-Transport-Security` (verified 2026-11-28), so the application sends `Strict-Transport-Security: max-age=31536000`.
+  - It is sent **only** when `NODE_ENV=production` **and** `BETTER_AUTH_URL` is `https://`, so local and rehearsal HTTP servers never send it.
+  - It is set once, on every response; tests check for exactly one header.
+  - Deliberately no `includeSubDomains` and no `preload`.
+  - After the Phase 3 deploy, confirm that `curl.exe -sI https://hidden-tennessee.onrender.com/` shows it exactly once.
 - **Compression:** Render's proxy is expected to compress responses (Brotli or gzip). The application adds no compression dependency. Record what was observed.
 - **Caching** (one policy in `backend/src/static-cache-policy.ts`, used by `backend/src/app.ts` and the e2e update server):
   - Only content-hashed files under `/assets/` get `Cache-Control: public, max-age=31536000, immutable`.

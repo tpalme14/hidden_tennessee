@@ -17,6 +17,7 @@ backend/*.dump
 *.dump
 *.dump.enc
 *.dump.enc.sha256
+*.dump.enc.meta.json
 HiddenTennesseeBackups/
 # OAuth client files and tokens must never be committed (M07-T05 Increment 1c).
 # Keep them outside the repository; scripts/gmail-authorize.mjs refuses a

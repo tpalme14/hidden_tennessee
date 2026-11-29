@@ -1,3 +1,4 @@
+import { CLIENT_IP_HEADER_VARIABLE, resolveClientIpHeader } from "./client-ip-source.js";
 import { REGISTRATION_ENABLED_VARIABLE, resolveRegistrationEnabled } from "./registration.js";
 import { TRIP_SHARING_ENABLED_VARIABLE, resolveTripSharingEnabled } from "./trip-sharing.js";
 
@@ -76,6 +77,13 @@ export const env = {
     // the deployed proxy chain has been verified — see
     // src/auth/client-ip.ts. An over-count trusts client-supplied entries.
     trustedProxyHops: nonNegativeInteger("AUTH_TRUSTED_PROXY_HOPS"),
+    // M07-T05 Phase 2: optional header that carries the client address
+    // (`cf-connecting-ip` behind Render's Cloudflare edge). Requires hops 0;
+    // unsupported values fail at startup (src/config/client-ip-source.ts).
+    clientIpHeader: resolveClientIpHeader(
+      process.env[CLIENT_IP_HEADER_VARIABLE],
+      nonNegativeInteger("AUTH_TRUSTED_PROXY_HOPS"),
+    ),
     // M07-T05 Increment 1b: new-account registration — off by default in
     // production, on elsewhere (src/config/registration.ts). A release gate's
     // enforcement mechanism, not an approval to open registration.

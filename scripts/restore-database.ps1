@@ -21,6 +21,14 @@
     contains any tables, so it cannot overwrite live data. Afterwards, point
     the application's DATABASE_URL at the new database (see DEPLOYMENT.md).
 
+  Version guard (M07-T05 Phase 2): before anything is restored, the source
+  version is read from the DECRYPTED ARCHIVE's own header ("Dumped from
+  database version") and compared with the target server; an older target is
+  refused (TARGET_TOO_OLD) instead of failing table by table. This works for
+  every backup, including those made before metadata files existed. A
+  <file>.meta.json next to the backup, when present, is shown for information
+  only. The default image is pinned to PostgreSQL 17.12 / PostGIS 3.7.0.
+
   Secrets are read only from environment variables and never printed:
     HT_BACKUP_PASSPHRASE    the passphrase the backup was encrypted with
     HT_RESTORE_TARGET_URL   (Target mode only) the empty target database
@@ -47,7 +55,8 @@ param(
   [Parameter(Mandatory = $true, ParameterSetName = "Cleanup")]
   [switch]$Cleanup,
 
-  [string]$Image = "postgis/postgis:17-3.5"
+  # Pinned, patched target (M07-T05 Phase 2): PostgreSQL 17.12 / PostGIS 3.7.0.
+  [string]$Image = "postgis/postgis:17-3.7@sha256:29619efaa36ece13e4e5abf69fe03f49b4f27f64ef01fc4c3f20b4f2228f7418"
 )
 
 $ErrorActionPreference = "Stop"
@@ -86,6 +95,33 @@ if (Test-Path $checksumFile) {
 } else {
   Write-Host "No .sha256 file next to the backup; skipping the checksum check." -ForegroundColor Yellow
 }
+
+# Metadata (informational only; the version guard reads the archive itself).
+$metaFile = "$($backupItem.FullName).meta.json"
+if (Test-Path $metaFile) {
+  $meta = Get-Content $metaFile -Raw | ConvertFrom-Json
+  Write-Host "Metadata: source server $($meta.source_server_version), pg_dump $($meta.pg_dump_version), $($meta.table_data_entries) table-data entries."
+} else {
+  Write-Host "No metadata file (a backup made before metadata existed); the version is read from the archive header."
+}
+
+# Shared by both modes: the source version from the decrypted archive header,
+# compared with the target server BEFORE anything is restored.
+$versionGuard = @'
+ver_num() { local m n; m=$(printf '%s' "$1" | sed -nE 's/^([0-9]+)\.([0-9]+).*/\1/p'); n=$(printf '%s' "$1" | sed -nE 's/^([0-9]+)\.([0-9]+).*/\2/p'); [ -n "$m" ] && [ -n "$n" ] && echo $(( m * 10000 + n )); }
+check_versions() {
+  local src tgt_ver tgt_num src_num
+  src=$(pg_restore --list "$1" | sed -nE 's/^;[[:space:]]*Dumped from database version: (.*)$/\1/p' | head -n 1)
+  src_num=$(ver_num "$src") || { echo "VERSION_UNKNOWN: the backup header does not state its source version" >&2; return 7; }
+  tgt_ver=$(psql "${@:2}" -At -c "SHOW server_version") || { echo "TARGET_UNREACHABLE" >&2; return 5; }
+  tgt_num=$(psql "${@:2}" -At -c "SHOW server_version_num") || { echo "TARGET_UNREACHABLE" >&2; return 5; }
+  echo "Versions: backup source $src; target $tgt_ver"
+  if [ "$tgt_num" -lt "$src_num" ]; then
+    echo "TARGET_TOO_OLD: the backup was dumped from PostgreSQL $src; the target runs $tgt_ver. Restore into $src or newer (e.g. the default -Image)." >&2
+    return 8
+  fi
+}
+'@
 
 # Validation queries run against the restored copy.
 $validation = @'
@@ -134,7 +170,9 @@ if ($Mode -eq "Rehearsal") {
 
   $restoreScript = @'
 set -uo pipefail
+trap 'rm -f /tmp/restore.dump' EXIT
 openssl enc -d -aes-256-cbc -pbkdf2 -iter 600000 -pass env:HT_BACKUP_PASSPHRASE -in "/backup/$HT_FILE" -out /tmp/restore.dump || { echo "DECRYPT_FAILED (wrong passphrase or damaged file)" >&2; exit 3; }
+check_versions /tmp/restore.dump -U postgres -d "$POSTGRES_DB" || exit $?
 # --exit-on-error is not used: the image pre-creates the postgis extension and
 # its comment, which a dump may also contain; real problems surface in the
 # validation queries below instead.
@@ -144,7 +182,7 @@ rm -f /tmp/restore.dump
 grep -v -E 'extension "postgis" already exists|COMMENT ON EXTENSION|must be owner of extension|errors ignored on restore' /tmp/restore.err | grep -E 'ERROR' && { echo "RESTORE_FAILED: unexpected errors above" >&2; exit 4; }
 psql -v ON_ERROR_STOP=1 -U postgres -d "$POSTGRES_DB" -At -F ' = ' -c "$HT_VALIDATION"
 '@
-  $restorePath = Write-ContainerScript "restore.sh" $restoreScript
+  $restorePath = Write-ContainerScript "restore.sh" ($versionGuard + "`n" + $restoreScript)
   docker cp $restorePath "${container}:/tmp/restore.sh" | Out-Null
   docker exec -e HT_BACKUP_PASSPHRASE -e HT_FILE -e HT_VALIDATION $container bash /tmp/restore.sh
   $code = $LASTEXITCODE
@@ -174,15 +212,17 @@ if ($env:HT_RESTORE_TARGET_URL -match '-pooler\.') {
 
 $targetScript = @'
 set -uo pipefail
+trap 'rm -f /tmp/restore.dump' EXIT
 tables=$(psql "$HT_RESTORE_TARGET_URL" -At -c "SELECT count(*) FROM information_schema.tables WHERE table_schema = 'public' AND table_type = 'BASE TABLE' AND table_name <> 'spatial_ref_sys'") || { echo "TARGET_UNREACHABLE" >&2; exit 5; }
 if [ "$tables" != "0" ]; then echo "TARGET_NOT_EMPTY: the target already has $tables table(s); refusing to restore over existing data" >&2; exit 6; fi
 openssl enc -d -aes-256-cbc -pbkdf2 -iter 600000 -pass env:HT_BACKUP_PASSPHRASE -in "/backup/$HT_FILE" -out /tmp/restore.dump || { echo "DECRYPT_FAILED" >&2; exit 3; }
+check_versions /tmp/restore.dump "$HT_RESTORE_TARGET_URL" || exit $?
 pg_restore --no-owner --no-privileges -d "$HT_RESTORE_TARGET_URL" /tmp/restore.dump 2>/tmp/restore.err
 rm -f /tmp/restore.dump
 grep -v -E 'extension "postgis" already exists|COMMENT ON EXTENSION|must be owner of extension|errors ignored on restore' /tmp/restore.err | grep -E 'ERROR' && { echo "RESTORE_FAILED: unexpected errors above" >&2; exit 4; }
 psql -v ON_ERROR_STOP=1 "$HT_RESTORE_TARGET_URL" -At -F ' = ' -c "$HT_VALIDATION"
 '@
-Write-ContainerScript "target.sh" $targetScript | Out-Null
+Write-ContainerScript "target.sh" ($versionGuard + "`n" + $targetScript) | Out-Null
 docker run --rm `
   -e HT_BACKUP_PASSPHRASE -e HT_FILE -e HT_VALIDATION -e HT_RESTORE_TARGET_URL `
   -v "${backupDir}:/backup:ro" -v "${scriptDirectory}:/scripts:ro" `

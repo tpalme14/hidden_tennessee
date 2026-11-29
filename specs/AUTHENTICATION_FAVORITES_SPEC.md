@@ -155,6 +155,11 @@ Application-owned favorites endpoints:
 ### 9.1 Security controls
 
 - Use HTTPS in production, Secure and HttpOnly cookies, and an appropriate SameSite policy.
+  - *Clarification (November 28, 2026, M07-T05 Phase 2; ADR-008 amendment):* production over HTTPS also sends `Strict-Transport-Security: max-age=31536000` (no `includeSubDomains`, no `preload`, never over local HTTP).
+  - *Clarification (November 28, 2026, M07-T05 Phase 2; ADR-008 amendment):* rate limits key on a client address that clients cannot choose.
+    - **Production:** the address comes from Cloudflare's `CF-Connecting-IP`, used only as one valid IP. Otherwise all such requests share one fail-safe bucket. Forwarding headers are never trusted.
+    - **Verification:** spoofing resistance is verified on the deployed service.
+    - **Gate:** registration is not opened before that verification.
 - **Explicit CSRF protection is required** for cookie-authenticated state-changing requests. In production, require an exact allowed-origin match for `Origin` on state-changing requests, reject mismatches and `Origin: null`, and use a validated same-origin `Referer` fallback only where appropriate. Reject requests lacking trustworthy origin evidence unless a verified Better Auth-specific CSRF mechanism explicitly handles the route. Configure session cookies `Secure`, `HttpOnly`, and `SameSite=Lax` (or `Strict` if compatible). Apply compatible protections to Better Auth mutation routes and test their actual behavior; cookie flags alone are insufficient.
 - Enforce login and registration rate limits/brute-force protections; verify that the selected storage mechanism behaves appropriately in the deployed environment.
 - Do not expose password hashes, session tokens, authentication secrets, or database credentials in API responses, logs, error messages, or client-side persistence.

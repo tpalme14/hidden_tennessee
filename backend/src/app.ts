@@ -102,19 +102,54 @@ export function securityHeaders(_req: Request, res: Response, next: () => void) 
   next();
 }
 
-export function createApp(options: { frontendDistPath?: string } = {}) {
+/**
+ * HTTP Strict Transport Security (M07-T05 Phase 2, developer decision Z6;
+ * ADR-008 amendment 2026-11-28). Render does not send it (verified on the
+ * deployed service), so the application does — production only, and only
+ * when the public origin is HTTPS, so local and rehearsal HTTP servers never
+ * send it. One year; deliberately no `includeSubDomains` and no `preload`.
+ */
+export const HSTS_VALUE = "max-age=31536000";
+
+export function strictTransportSecurityFor(nodeEnv: string, baseUrl: string): string | null {
+  return nodeEnv === "production" && baseUrl.startsWith("https://") ? HSTS_VALUE : null;
+}
+
+export function createApp(
+  options: {
+    frontendDistPath?: string;
+    /** Test override of the computed HSTS value; production derives it from the environment. */
+    strictTransportSecurity?: string | null;
+  } = {},
+) {
   const distPath = options.frontendDistPath ?? frontendDistPath;
+  const hsts =
+    options.strictTransportSecurity !== undefined
+      ? options.strictTransportSecurity
+      : strictTransportSecurityFor(env.nodeEnv, env.auth.baseUrl);
   const app = express();
   // SEC-2: do not advertise the framework.
   app.disable("x-powered-by");
   app.use(securityHeaders);
+  if (hsts) {
+    // Set once, on every response, before any route; nothing else sets it.
+    app.use(function strictTransportSecurity(_req: Request, res: Response, next: () => void) {
+      res.setHeader("Strict-Transport-Security", hsts);
+      next();
+    });
+  }
 
   // 0. Client address (M03-T02 Increment 5): Express resolves it through the
   //    configured trusted-proxy hop count (default 0 = the socket peer), and
   //    the middleware hands the validated result to Better Auth through a
   //    private header — the library never reads X-Forwarded-For itself.
   app.set("trust proxy", env.auth.trustedProxyHops);
-  app.use(createClientIpMiddleware({ trustedProxyHops: env.auth.trustedProxyHops }));
+  app.use(
+    createClientIpMiddleware({
+      trustedProxyHops: env.auth.trustedProxyHops,
+      clientIpHeader: env.auth.clientIpHeader,
+    }),
+  );
 
   // 1. /api/auth/* — Better Auth (M03-T02). Mounted BEFORE express.json():
   //    the handler reads the raw request body itself, and a body parser
