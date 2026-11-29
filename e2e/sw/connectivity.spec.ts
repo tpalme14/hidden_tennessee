@@ -46,7 +46,9 @@ const TEXT = {
 };
 
 async function noMapTiles(page: Page) {
-  await page.route(/tile\.openstreetmap\.org/, (route) => route.fulfill({ status: 204 }));
+  await page.route(/tile\.openstreetmap\.org|basemap\.nationalmap\.gov/, (route) =>
+    route.fulfill({ status: 204 }),
+  );
 }
 
 /** Aborts discovery's API reads as a refused connection, counting what was actually intercepted. */

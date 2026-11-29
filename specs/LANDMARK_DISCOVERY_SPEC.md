@@ -50,9 +50,10 @@ These are binding requirements for this draft. They must not be silently changed
 - Users can pan and zoom using supported pointer and keyboard interactions.
 - *Clarification (November 29, 2026, M07-MAP, decisions MAP-3 to MAP-5; approved by the developer):*
   - **Wheel zoom:** on the **discovery map only**, the mouse wheel zooms toward the cursor while the pointer is over the map. Outside the map the page scrolls normally. Keyboard controls, zoom buttons, and touch gestures are unchanged. The other maps keep wheel zoom off.
-  - **Basemap selector:** a compact, keyboard- and screen-reader-operable "Map style" control offers **Street** (the default), **Satellite / Aerial**, and **Topographic** (ADR-004 amendment, 2026-11-29). Only the selected basemap is loaded.
+  - **Basemap selector:** a compact, keyboard- and screen-reader-operable "Map style" control offers **Street**, **Satellite / Aerial**, and **Topographic** (ADR-004 amendment, 2026-11-29). Topographic is the default (developer refinement, 2026-11-29). Only the selected basemap is loaded.
   - **Switching keeps everything:** the map position, zoom, markers, filters, results, pending-area state, and focus behaviour are unchanged.
-  - **URL:** the choice is kept in the URL as `basemap=imagery|topo`, with Street omitted (§9.6). An unknown value is normalized to Street.
+  - **URL:** the choice is kept in the URL as `basemap=street|imagery`, with the Topographic default omitted (§9.6). An unknown value is normalized to Topographic.
+  - **Profile map:** the landmark profile map shows the USGS Topographic layer with its attribution (refinement 2026-11-29); it has no selector.
   - **Attribution:** the attribution follows the selected provider.
   - **Map movement:** switching never triggers a search.
 - After a meaningful map extent change, show **“Search this area”**. Until activated, preserve the currently loaded results and make clear they reflect the previously searched area.

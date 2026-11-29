@@ -169,7 +169,7 @@ async function expectNoOverflow(page: Page, label: string) {
 }
 
 test.beforeEach(async ({ page }) => {
-  await page.route(/tile\.openstreetmap\.org/, (route) =>
+  await page.route(/tile\.openstreetmap\.org|basemap\.nationalmap\.gov/, (route) =>
     route.fulfill({ status: 200, contentType: "image/png", body: TRANSPARENT_PNG }),
   );
 });
@@ -196,7 +196,7 @@ test("[real] trip detail: sign-in return, owner view, redaction, numbering, dist
   // Signed out (a fresh context): the sign-in link returns to this trip.
   const anonymous = await browser.newContext();
   const anon = await anonymous.newPage();
-  await anon.route(/tile\.openstreetmap\.org/, (r) =>
+  await anon.route(/tile\.openstreetmap\.org|basemap\.nationalmap\.gov/, (r) =>
     r.fulfill({ status: 200, contentType: "image/png", body: TRANSPARENT_PNG }),
   );
   await anon.goto(`/trips/${tripId}`);
@@ -404,7 +404,7 @@ test("[real] version conflict across two tabs: re-read, exact message, Stops hea
   await openTrip(page, tripId);
 
   const other = await context.newPage();
-  await other.route(/tile\.openstreetmap\.org/, (r) =>
+  await other.route(/tile\.openstreetmap\.org|basemap\.nationalmap\.gov/, (r) =>
     r.fulfill({ status: 200, contentType: "image/png", body: TRANSPARENT_PNG }),
   );
   await openTrip(other, tripId);

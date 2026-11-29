@@ -166,7 +166,9 @@ test.describe("PWA manifest and build foundation", () => {
     const pageErrors: string[] = [];
     page.on("pageerror", (error) => pageErrors.push(error.message));
     // Map tiles are external and irrelevant here (same approach as the other specs).
-    await page.route(/tile\.openstreetmap\.org/, (route) => route.fulfill({ status: 204 }));
+    await page.route(/tile\.openstreetmap\.org|basemap\.nationalmap\.gov/, (route) =>
+      route.fulfill({ status: 204 }),
+    );
 
     await page.goto("/");
     await expect(page.getByRole("heading", { name: "Hidden Tennessee", level: 1 })).toBeVisible();

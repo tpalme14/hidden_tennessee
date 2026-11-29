@@ -46,13 +46,22 @@ vi.mock("react-leaflet", () => ({
 }));
 
 describe("LandmarkMap", () => {
-  it("configures the discovery map with the Tennessee bounds, mouse-wheel zoom (M07-MAP), and the Street tiles by default", () => {
+  it("configures the discovery map with the Tennessee bounds, mouse-wheel zoom (M07-MAP), and the USGS Topographic tiles by default", () => {
     render(<LandmarkMap />);
 
     const mapContainer = screen.getByTestId("map-container");
     expect(mapContainer).toHaveAttribute("data-bounds", JSON.stringify(TENNESSEE_BOUNDS));
     expect(mapContainer).toHaveAttribute("data-scroll-wheel-zoom", "true");
 
+    const tileLayer = screen.getByTestId("tile-layer");
+    expect(tileLayer).toHaveAttribute("data-url", USGS_TOPO_URL);
+    expect(tileLayer).toHaveAttribute("data-attribution", USGS_TOPO_ATTRIBUTION);
+    expect(tileLayer).toHaveAttribute("data-max-native-zoom", "16");
+    expect(tileLayer).toHaveAttribute("data-max-zoom", "18");
+  });
+
+  it("an explicit Street basemap uses the configured Street tiles, without a native-zoom cap", () => {
+    render(<LandmarkMap basemap="street" />);
     const tileLayer = screen.getByTestId("tile-layer");
     expect(tileLayer).toHaveAttribute("data-url", TILE_URL);
     expect(tileLayer).toHaveAttribute("data-attribution", TILE_ATTRIBUTION);

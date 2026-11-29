@@ -106,12 +106,16 @@ describe("useDiscoveryUrlState — push vs. replace (spec §9.6)", () => {
     await waitFor(() => expect(latestState!.q).toBe("Coal"));
   });
 
-  it("M07-MAP: selectBasemap uses replaceState, keeps every query, viewport, and geo param, and omits Street", async () => {
+  it("M07-MAP: selectBasemap uses replaceState, keeps every query, viewport, and geo param, writes Street explicitly, and omits the Topographic default", async () => {
     const router = setup(
       "/?q=Coal&categories=falls&mode=bbox&bbox=-85,35,-84,36&lat=35.9&lng=-85.1&zoom=9",
     );
-    act(() => latestActions!.selectBasemap("topo"));
-    await waitFor(() => expect(latestState!.basemap).toBe("topo"));
+    expect(latestState!.basemap).toBe("topo"); // the default with no parameter
+    act(() => latestActions!.selectBasemap("street"));
+    await waitFor(() => expect(latestState!.basemap).toBe("street"));
+    expect(new URLSearchParams(router.state.location.search).get("basemap")).toBe("street");
+    act(() => latestActions!.selectBasemap("imagery"));
+    await waitFor(() => expect(latestState!.basemap).toBe("imagery"));
     expect(router.state.historyAction).toBe("REPLACE");
     expect(latestState!).toMatchObject({
       q: "Coal",
@@ -123,10 +127,10 @@ describe("useDiscoveryUrlState — push vs. replace (spec §9.6)", () => {
     // A later viewport write keeps the basemap.
     act(() => latestActions!.updateViewport([36, -85], 10));
     await waitFor(() => expect(latestState!.viewport).toEqual({ center: [36, -85], zoom: 10 }));
-    expect(latestState!.basemap).toBe("topo");
-    act(() => latestActions!.selectBasemap("street"));
+    expect(latestState!.basemap).toBe("imagery");
+    act(() => latestActions!.selectBasemap("topo"));
     await waitFor(() => expect(router.state.location.search).not.toContain("basemap"));
-    expect(latestState!.basemap).toBe("street");
+    expect(latestState!.basemap).toBe("topo");
   });
 });
 

@@ -167,7 +167,7 @@ async function expectNoOverflow(page: Page, label: string) {
 }
 
 test.beforeEach(async ({ page }) => {
-  await page.route(/tile\.openstreetmap\.org/, (route) =>
+  await page.route(/tile\.openstreetmap\.org|basemap\.nationalmap\.gov/, (route) =>
     route.fulfill({ status: 200, contentType: "image/png", body: TRANSPARENT_PNG }),
   );
 });
@@ -496,7 +496,7 @@ test("[real] two tabs: a stale rename gets TRIP_VERSION_CONFLICT, the trip is re
   await trips.signUpAndIn(page.request);
   const tripId = await createTrip(page.request, "Shared draft");
   const tabB = await context.newPage();
-  await tabB.route(/tile\.openstreetmap\.org/, (r) =>
+  await tabB.route(/tile\.openstreetmap\.org|basemap\.nationalmap\.gov/, (r) =>
     r.fulfill({ status: 200, contentType: "image/png", body: TRANSPARENT_PNG }),
   );
   await page.goto(`/trips/${tripId}`);

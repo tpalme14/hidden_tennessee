@@ -128,7 +128,7 @@ test.describe("reset-token security", () => {
     await instrument(page);
     const requests = recordRequests(page);
     const consoleMessages = recordConsole(page);
-    await page.route(/tile\.openstreetmap\.org/, (route) =>
+    await page.route(/tile\.openstreetmap\.org|basemap\.nationalmap\.gov/, (route) =>
       route.fulfill({ status: 200, contentType: "image/png", body: PNG }),
     );
 
@@ -167,9 +167,15 @@ test.describe("reset-token security", () => {
       .getByRole("link", { name: "Discover" })
       .click();
     await expect
-      .poll(() => requests.filter((r) => /tile\.openstreetmap\.org/.test(r.url())).length)
+      .poll(
+        () =>
+          requests.filter((r) => /tile\.openstreetmap\.org|basemap\.nationalmap\.gov/.test(r.url()))
+            .length,
+      )
       .toBeGreaterThan(0);
-    for (const tile of requests.filter((r) => /tile\.openstreetmap\.org/.test(r.url()))) {
+    for (const tile of requests.filter((r) =>
+      /tile\.openstreetmap\.org|basemap\.nationalmap\.gov/.test(r.url()),
+    )) {
       expect(await tile.headerValue("referer")).toBe(ORIGIN_REFERER);
     }
 
@@ -268,7 +274,7 @@ test.describe("reset-token security", () => {
       completions++;
       return route.fulfill({ status: 200, json: { status: true } });
     });
-    await page.route(/tile\.openstreetmap\.org/, (route) =>
+    await page.route(/tile\.openstreetmap\.org|basemap\.nationalmap\.gov/, (route) =>
       route.fulfill({ status: 200, contentType: "image/png", body: PNG }),
     );
 

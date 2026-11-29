@@ -76,7 +76,7 @@ const linkField = (page: Page) => page.getByLabel("Share link");
 const markers = (page: Page) => page.locator(".leaflet-marker-icon");
 
 async function stubExternal(page: Page) {
-  await page.route(/tile\.openstreetmap\.org/, (route) =>
+  await page.route(/tile\.openstreetmap\.org|basemap\.nationalmap\.gov/, (route) =>
     route.fulfill({ status: 200, contentType: "image/png", body: TRANSPARENT_PNG }),
   );
   await page.route(/www\.openstreetmap\.org/, (route) =>

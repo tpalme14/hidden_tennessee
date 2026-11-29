@@ -35,7 +35,7 @@ const TRANSPARENT_PNG = Buffer.from(
 // ---------------------------------------------------------------------------
 
 async function stubTiles(page: Page) {
-  await page.route(/tile\.openstreetmap\.org/, (route) =>
+  await page.route(/tile\.openstreetmap\.org|basemap\.nationalmap\.gov/, (route) =>
     route.fulfill({ status: 200, contentType: "image/png", body: TRANSPARENT_PNG }),
   );
 }

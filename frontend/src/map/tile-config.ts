@@ -121,7 +121,7 @@ export interface Basemap {
   maxNativeZoom?: number;
 }
 
-/** Street stays the default and keeps the build-time configuration above (Z9). */
+/** Street keeps the build-time configuration above (Z9). */
 export const BASEMAPS: Readonly<Record<BasemapId, Basemap>> = {
   street: { id: "street", label: "Street", url: TILE_URL, attribution: TILE_ATTRIBUTION },
   imagery: {
@@ -142,7 +142,14 @@ export const BASEMAPS: Readonly<Record<BasemapId, Basemap>> = {
 
 export const BASEMAP_ORDER: readonly BasemapId[] = ["street", "imagery", "topo"];
 
-/** The URL `basemap` parameter: `imagery` or `topo`; anything else (or absent) is Street. */
+/**
+ * The discovery map's basemap when the URL names none (developer refinement
+ * 2026-11-29, after the hosted M07-MAP review): Topographic. It is never
+ * written to the URL; Street and Satellite / Aerial are written explicitly.
+ */
+export const DEFAULT_BASEMAP: BasemapId = "topo";
+
+/** The URL `basemap` parameter: `street`, `imagery`, or `topo`; anything else (or absent) is the default. */
 export function parseBasemap(raw: string | null): BasemapId {
-  return raw === "imagery" || raw === "topo" ? raw : "street";
+  return raw === "street" || raw === "imagery" || raw === "topo" ? raw : DEFAULT_BASEMAP;
 }

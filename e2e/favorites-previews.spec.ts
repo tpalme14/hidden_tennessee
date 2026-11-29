@@ -27,7 +27,7 @@ const TILE_PATH = /\/12\/\d+\/\d+\.png$/;
 
 function countTiles(page: Page): string[] {
   const urls: string[] = [];
-  void page.route(/tile\.openstreetmap\.org/, (route) => {
+  void page.route(/tile\.openstreetmap\.org|basemap\.nationalmap\.gov/, (route) => {
     urls.push(route.request().url());
     return route.fulfill({ status: 200, contentType: "image/png", body: PNG });
   });

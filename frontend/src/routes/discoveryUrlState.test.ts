@@ -20,13 +20,14 @@ describe("parseDiscoveryParams", () => {
     expect(state.wasNormalized).toBe(false);
   });
 
-  it("M07-MAP: basemap is imagery or topo; absent or unknown values are Street, without a normalization notice", () => {
-    expect(parseDiscoveryParams(params({})).basemap).toBe("street");
+  it("M07-MAP: an explicit street, imagery, or topo is kept; absent or unknown values are the Topographic default, without a normalization notice", () => {
+    expect(parseDiscoveryParams(params({})).basemap).toBe("topo");
+    expect(parseDiscoveryParams(params({ basemap: "street" })).basemap).toBe("street");
     expect(parseDiscoveryParams(params({ basemap: "imagery" })).basemap).toBe("imagery");
     expect(parseDiscoveryParams(params({ basemap: "topo" })).basemap).toBe("topo");
-    for (const value of ["street", "TOPO", "satellite", "", "osm"]) {
+    for (const value of ["STREET", "TOPO", "satellite", "", "osm"]) {
       const state = parseDiscoveryParams(params({ basemap: value }));
-      expect(state.basemap).toBe("street");
+      expect(state.basemap).toBe("topo");
       expect(state.wasNormalized).toBe(false);
     }
   });

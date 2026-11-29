@@ -289,11 +289,11 @@ Offline map downloads are expected to target **user-selected, bounded regions** 
 - No paid subscription or payment method.
 
 **Amendment (2026-11-29, M07-MAP; developer decisions MAP-1 to MAP-6; approved by the developer 2026-11-29):** selectable basemaps and static topographic overview images. FR-14 (offline map regions) **remains deferred**.
-- **Basemaps (discovery map only, MAP-4):** "Street" is the OSM standard service above, unchanged and still the default.
+- **Basemaps (discovery map only, MAP-4):** "Street" is the OSM standard service above, unchanged. *Refinement (developer, 2026-11-29, after the hosted review):* "Topographic" is the default when the URL names no basemap, and the landmark profile map uses `USGSTopo` (see below).
   - **"Satellite / Aerial"** is USGS The National Map `USGSImageryOnly`. It is mostly 1 m NAIP aerial photography, credited as USGS aerial imagery.
   - **"Topographic"** is USGS The National Map `USGSTopo`, with contours visible from about zoom 12.
   - Only the selected layer is requested. The USGS layers are capped at their native zoom 16 and upscaled beyond it. The selection is kept in the URL (MAP-5).
-  - The profile, trip, Nearby, and favorite maps stay on Street.
+  - The profile map uses `USGSTopo` with its attribution and native-zoom cap (refinement 2026-11-29). The trip, Nearby, and favorite maps stay on Street.
 - **USGS terms (verified 2026-11-29):** "free and in the public domain"; "There are no restrictions"; attribution is requested. There is no key, account, or payment.
   - Tiles return `Access-Control-Allow-Origin: *` (observed, not documented). There is no published rate limit and no availability guarantee.
 - **Static overview images (MAP-1):**

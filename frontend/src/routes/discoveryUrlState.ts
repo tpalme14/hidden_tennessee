@@ -34,8 +34,9 @@ export interface DiscoveryUrlState {
   /** `null` means "no explicit camera position" — the map falls back to its default Tennessee-bounds fit. */
   viewport: DiscoveryViewport | null;
   /**
-   * The selected basemap (M07-MAP, MAP-5): `basemap=imagery|topo`; absent or
-   * unknown values are Street. Display only — it never affects a query, and an
+   * The selected basemap (M07-MAP, MAP-5): `basemap=street|imagery|topo`;
+   * absent or unknown values are the default, Topographic (refinement
+   * 2026-11-29). Display only — it never affects a query, and an
    * unknown value is not a "normalized query setting" notice.
    */
   basemap: BasemapId;

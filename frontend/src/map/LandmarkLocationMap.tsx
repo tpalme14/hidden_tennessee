@@ -2,8 +2,16 @@ import { CircleMarker, MapContainer, TileLayer } from "react-leaflet";
 import "leaflet/dist/leaflet.css";
 import "./leaflet-overrides.css";
 import { categoryColor } from "./categoryMarkerStyle";
-import { TILE_ATTRIBUTION, TILE_URL } from "./tile-config";
+import { BASEMAPS } from "./tile-config";
 import styles from "./LandmarkLocationMap.module.css";
+
+/**
+ * The profile map uses the USGS topographic layer (developer refinement
+ * 2026-11-29), with its attribution and native-zoom limit; Leaflet upscales
+ * its zoom-16 tiles if the map is zoomed further.
+ */
+const PROFILE_LAYER = BASEMAPS.topo;
+const MAX_ZOOM = 18;
 
 export interface LandmarkLocationMapProps {
   latitude: number;
@@ -39,7 +47,12 @@ export function LandmarkLocationMap({
         scrollWheelZoom={false}
         className={styles.mapContainer}
       >
-        <TileLayer url={TILE_URL} attribution={TILE_ATTRIBUTION} />
+        <TileLayer
+          url={PROFILE_LAYER.url}
+          attribution={PROFILE_LAYER.attribution}
+          maxZoom={MAX_ZOOM}
+          maxNativeZoom={PROFILE_LAYER.maxNativeZoom}
+        />
         <CircleMarker
           center={[latitude, longitude]}
           radius={8}

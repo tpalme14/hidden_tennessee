@@ -13,7 +13,7 @@ import {
   type GeoBbox,
   type GeoOrigin,
 } from "../map/geo";
-import type { BasemapId } from "../map/tile-config";
+import { DEFAULT_BASEMAP, type BasemapId } from "../map/tile-config";
 import { parseDiscoveryParams, type DiscoveryUrlState } from "./discoveryUrlState";
 
 export interface DiscoveryUrlActions {
@@ -207,7 +207,7 @@ export function useDiscoveryUrlState(): [DiscoveryUrlState, DiscoveryUrlActions]
       setSearchParams(
         (prev) => {
           const next = new URLSearchParams(prev);
-          if (basemap === "street") next.delete("basemap");
+          if (basemap === DEFAULT_BASEMAP) next.delete("basemap");
           else next.set("basemap", basemap);
           return next;
         },

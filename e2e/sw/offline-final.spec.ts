@@ -30,7 +30,7 @@ test("(g6) AC-27 [real]: after saving, refreshing, and reading offline, the serv
   trips,
 }) => {
   const page = await context.newPage();
-  await page.route(/tile\.openstreetmap\.org/, (route) =>
+  await page.route(/tile\.openstreetmap\.org|basemap\.nationalmap\.gov/, (route) =>
     route.fulfill({ status: 200, contentType: "image/png", body: TRANSPARENT_PNG }),
   );
   const email = await trips.signUpAndIn(page.request);

@@ -66,15 +66,18 @@ async function solidTilePng(page: Page): Promise<Buffer> {
 
 interface TileLog {
   osm: string[];
+  /** Every USGSTopo request (interactive map tiles and overview-image fetches). */
   topo: string[];
   imagery: string[];
+  /** USGSTopo requests made by `fetch()` — the overview-image generator only (map tiles are `<img>`). */
+  snapshot: string[];
 }
 
 /** Answers every tile request locally; `usgsStatus` lets a test fail the USGS service. */
 async function interceptTiles(page: Page, options: { usgsStatus?: number } = {}): Promise<TileLog> {
   await page.goto("about:blank");
   const png = await solidTilePng(page);
-  const log: TileLog = { osm: [], topo: [], imagery: [] };
+  const log: TileLog = { osm: [], topo: [], imagery: [], snapshot: [] };
   await page.route(/tile\.openstreetmap\.org/, (route) => {
     log.osm.push(route.request().url());
     return route.fulfill({ status: 200, contentType: "image/png", body: png });
@@ -83,6 +86,9 @@ async function interceptTiles(page: Page, options: { usgsStatus?: number } = {})
     const url = route.request().url();
     if (url.includes("/USGSTopo/")) log.topo.push(url);
     else log.imagery.push(url);
+    if (url.includes("/USGSTopo/") && route.request().resourceType() === "fetch") {
+      log.snapshot.push(url);
+    }
     if (options.usgsStatus !== undefined) {
       return route.fulfill({ status: options.usgsStatus, body: "unavailable" });
     }
@@ -166,21 +172,29 @@ test("switching basemaps keeps position, zoom, markers, and filters; loads only 
   await page.goto("/?categories=falls&lat=35.90000&lng=-85.10000&zoom=9");
   await expect(page.locator(".leaflet-marker-icon")).toHaveCount(3);
   const selector = page.getByRole("group", { name: "Map style" });
-  await expect(selector.getByRole("radio", { name: "Street" })).toBeChecked();
-  await expect.poll(() => tiles.osm.length).toBeGreaterThan(0);
-  expect(tiles.topo).toEqual([]);
+  // Topographic is the default with no basemap parameter (refinement 2026-11-29).
+  await expect(selector.getByRole("radio", { name: "Topographic" })).toBeChecked();
+  expect(urlParam(page, "basemap")).toBeNull();
+  await expect.poll(() => tiles.topo.length).toBeGreaterThan(0);
+  await expect(page.locator(".leaflet-tile-pane img").first()).toHaveAttribute("src", /USGSTopo/);
+  await expect(page.locator(".leaflet-control-attribution")).toContainText(
+    "U.S. Geological Survey, The National Map",
+  );
+  expect(tiles.osm).toEqual([]); // only the selected basemap is requested
   expect(tiles.imagery).toEqual([]);
-  const searchesBefore = api.geographicRequests();
+  for (const url of tiles.topo) expect(url).toMatch(/\/USGSTopo\/MapServer\/tile\/\d+\/\d+\/\d+$/);
+  let searchesBefore = api.geographicRequests();
   const before = {
     lat: urlParam(page, "lat"),
     lng: urlParam(page, "lng"),
     zoom: urlParam(page, "zoom"),
   };
 
-  await selector.getByRole("radio", { name: "Topographic" }).check();
-  await expect.poll(() => urlParam(page, "basemap")).toBe("topo");
-  await expect.poll(() => tiles.topo.length).toBeGreaterThan(0);
-  const osmAtSwitch = tiles.osm.length;
+  // An explicit Street choice is written to the URL.
+  await selector.getByRole("radio", { name: "Street" }).check();
+  await expect.poll(() => urlParam(page, "basemap")).toBe("street");
+  await expect.poll(() => tiles.osm.length).toBeGreaterThan(0);
+  const topoAtSwitch = tiles.topo.length;
   expect({
     lat: urlParam(page, "lat"),
     lng: urlParam(page, "lng"),
@@ -188,22 +202,23 @@ test("switching basemaps keeps position, zoom, markers, and filters; loads only 
   }).toEqual(before);
   expect(urlParam(page, "categories")).toBe("falls");
   await expect(page.locator(".leaflet-marker-icon")).toHaveCount(3);
-  await expect(page.locator(".leaflet-tile-pane img").first()).toHaveAttribute("src", /USGSTopo/);
-  await expect(page.locator(".leaflet-control-attribution")).toContainText(
-    "U.S. Geological Survey, The National Map",
-  );
-  expect(tiles.imagery).toEqual([]); // only the selected basemap is requested
-  for (const url of tiles.topo) expect(url).toMatch(/\/USGSTopo\/MapServer\/tile\/\d+\/\d+\/\d+$/);
+  await expect(page.locator(".leaflet-control-attribution")).toContainText("OpenStreetMap");
+  expect(api.geographicRequests(), "switching never searches").toBe(searchesBefore);
+  await page.reload();
+  await expect(selector.getByRole("radio", { name: "Street" })).toBeChecked();
+  await expect(page.locator(".leaflet-marker-icon")).toHaveCount(3);
+  await page.waitForLoadState("networkidle");
+  searchesBefore = api.geographicRequests(); // the reload's own search, then no more
 
   // Keyboard: arrow keys move the choice (one Tab stop).
-  await selector.getByRole("radio", { name: "Topographic" }).focus();
-  await page.keyboard.press("ArrowLeft");
+  await selector.getByRole("radio", { name: "Street" }).focus();
+  await page.keyboard.press("ArrowRight");
   await expect(selector.getByRole("radio", { name: "Satellite / Aerial" })).toBeChecked();
   await expect.poll(() => urlParam(page, "basemap")).toBe("imagery");
   await expect.poll(() => tiles.imagery.length).toBeGreaterThan(0);
   await expect(page.locator(".leaflet-control-attribution")).toContainText("Aerial imagery");
   await page.waitForLoadState("networkidle");
-  expect(tiles.osm.length, "no Street tiles after switching away").toBe(osmAtSwitch);
+  expect(tiles.topo.length, "no Topographic tiles after switching away").toBe(topoAtSwitch);
   expect(api.geographicRequests(), "switching never searches").toBe(searchesBefore);
 
   // Accessibility of the state with the selector (serious/critical fail).
@@ -221,11 +236,33 @@ test("switching basemaps keeps position, zoom, markers, and filters; loads only 
     [],
   );
 
-  // The choice survives a reload; an unknown value falls back to Street.
+  // The choice survives a reload; choosing the default removes the parameter;
+  // an unknown value falls back to the Topographic default.
   await page.reload();
   await expect(page.getByRole("radio", { name: "Satellite / Aerial" })).toBeChecked();
+  await page.getByRole("radio", { name: "Topographic" }).check();
+  await expect.poll(() => urlParam(page, "basemap")).toBeNull();
   await page.goto("/?basemap=bogus");
-  await expect(page.getByRole("radio", { name: "Street" })).toBeChecked();
+  await expect(page.getByRole("radio", { name: "Topographic" })).toBeChecked();
+});
+
+test("[real] the landmark profile map uses USGS Topographic tiles and attribution, with no Map style selector", async ({
+  page,
+  trips,
+}) => {
+  const tiles = await interceptTiles(page);
+  await page.goto(`/landmarks/${trips.public.id}`);
+  const map = page.getByRole("region", {
+    name: `Map showing the location of ${trips.public.displayName}`,
+  });
+  await expect(map).toBeVisible();
+  await expect(map.locator(".leaflet-tile-pane img").first()).toHaveAttribute("src", /USGSTopo/);
+  await expect(map.locator(".leaflet-control-attribution")).toContainText(
+    "U.S. Geological Survey, The National Map",
+  );
+  await expect(page.getByRole("group", { name: "Map style" })).toHaveCount(0);
+  expect(tiles.osm).toEqual([]);
+  expect(tiles.imagery).toEqual([]);
 });
 
 // ---------------------------------------------------------------------------
@@ -371,11 +408,14 @@ test("[real] saving a landmark composes ONE USGSTopo overview image with its mar
   expect(image!.counts.marker).toBeGreaterThan(100);
   expect(image!.counts.stripLight).toBeGreaterThan(5000);
   expect(image!.counts.stripDark).toBeGreaterThan(50);
-  // Only USGSTopo at zoom 14, at most 12 tiles; never imagery.
+  // The image fetched only USGSTopo at zoom 14, at most 12 tiles; never imagery.
+  // (The profile page's own map also shows USGSTopo tiles, as <img> requests.)
   expect(tiles.imagery).toEqual([]);
-  expect(tiles.topo.length).toBeGreaterThan(0);
-  expect(tiles.topo.length).toBeLessThanOrEqual(12);
-  for (const url of tiles.topo) expect(url).toMatch(/\/USGSTopo\/MapServer\/tile\/14\/\d+\/\d+$/);
+  expect(tiles.snapshot.length).toBeGreaterThan(0);
+  expect(tiles.snapshot.length).toBeLessThanOrEqual(12);
+  for (const url of tiles.snapshot) {
+    expect(url).toMatch(/\/USGSTopo\/MapServer\/tile\/14\/\d+\/\d+$/);
+  }
 
   await page.goto(`/offline/landmarks/${trips.public.id}`);
   const img = page.getByRole("img", {
@@ -444,7 +484,7 @@ test("[real] when USGS fails, saving still succeeds and the copy says no overvie
   const email = await trips.signUpAndIn(page.request);
   await openSignedIn(page, email);
   await saveCopy(page, `/landmarks/${trips.public.id}`, trips.public.displayName);
-  await expect.poll(() => tiles.topo.length).toBeGreaterThan(0); // it was attempted
+  await expect.poll(() => tiles.snapshot.length).toBeGreaterThan(0); // it was attempted
   await page.goto(`/offline/landmarks/${trips.public.id}`);
   await expect(page.getByRole("heading", { name: trips.public.displayName })).toBeVisible();
   await expect(page.getByText(/Latitude/)).toBeVisible();

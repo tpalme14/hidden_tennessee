@@ -3,7 +3,7 @@ import { MapContainer, TileLayer, useMap } from "react-leaflet";
 import "leaflet/dist/leaflet.css";
 import "./leaflet-overrides.css";
 import { BasemapSelector } from "./BasemapSelector";
-import { BASEMAPS, TENNESSEE_BOUNDS, type BasemapId } from "./tile-config";
+import { BASEMAPS, DEFAULT_BASEMAP, TENNESSEE_BOUNDS, type BasemapId } from "./tile-config";
 import { useTileLoadStatus } from "./useTileLoadStatus";
 
 /** Leaflet's TileLayer default, kept for every basemap (USGS tiles are upscaled above 16). */
@@ -25,7 +25,7 @@ export interface LandmarkMapProps {
    * never on the markers or popups inside it.
    */
   describedById?: string;
-  /** The selected basemap (M07-MAP); Street when omitted. */
+  /** The selected basemap (M07-MAP); Topographic (`DEFAULT_BASEMAP`) when omitted. */
   basemap?: BasemapId;
   /** When provided, the "Map style" selector is shown over the map (discovery only). */
   onBasemapChange?: (basemap: BasemapId) => void;
@@ -68,7 +68,7 @@ export function LandmarkMap({
   initialViewport,
   showCenterCrosshair,
   describedById,
-  basemap = "street",
+  basemap = DEFAULT_BASEMAP,
   onBasemapChange,
 }: LandmarkMapProps) {
   const { degraded, onTileError } = useTileLoadStatus();

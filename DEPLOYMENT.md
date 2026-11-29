@@ -546,7 +546,8 @@ If the script reports no refresh token, remove the app at https://myaccount.goog
 
   `frontend/src/map/tile-config.ts` rejects non-HTTPS URLs, unknown placeholders, and attribution without OpenStreetMap credit, and falls back to OSM if either value is rejected. The fallback affects only the Street layer.
 
-- **Satellite / Aerial and Topographic** (discovery map only; ADR-004 amendment 2026-11-29): USGS The National Map `USGSImageryOnly` and `USGSTopo` (`https://basemap.nationalmap.gov/arcgis/rest/services/<service>/MapServer/tile/{z}/{y}/{x}`).
+- **Satellite / Aerial and Topographic** (discovery map; ADR-004 amendment 2026-11-29): USGS The National Map `USGSImageryOnly` and `USGSTopo` (`https://basemap.nationalmap.gov/arcgis/rest/services/<service>/MapServer/tile/{z}/{y}/{x}`).
+  - **Defaults (refinement 2026-11-29):** Topographic is the discovery default, and the landmark profile map always uses `USGSTopo`. Street (the OSM layer above) remains selectable on discovery and is used by the trip, Nearby, and favorite maps.
   - **Terms:** public domain, with no key, account, or payment. There is no published rate limit and no availability guarantee.
   - **Zoom:** tiles exist to zoom 16 and are upscaled beyond it.
   - **Configuration:** none.

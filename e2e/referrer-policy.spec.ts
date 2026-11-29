@@ -25,15 +25,18 @@ const PNG = Buffer.from(
 
 test("tile and API requests send only the application origin as the Referer", async ({ page }) => {
   const tileRequests: Request[] = [];
-  await page.route(/tile\.openstreetmap\.org/, (route) => {
+  await page.route(/tile\.openstreetmap\.org|basemap\.nationalmap\.gov/, (route) => {
     tileRequests.push(route.request());
     return route.fulfill({ status: 200, contentType: "image/png", body: PNG });
   });
   const apiRequest = page.waitForRequest((r) => new URL(r.url()).pathname.startsWith("/api/v1/"));
 
-  // A path and a query string that must never appear in any Referer.
-  await page.goto("/?q=Falls&secret=do-not-leak");
+  // A path and a query string that must never appear in any Referer. The
+  // explicit Street basemap keeps OpenStreetMap tiles in this check (the
+  // discovery default is USGS Topographic since the 2026-11-29 refinement).
+  await page.goto("/?q=Falls&secret=do-not-leak&basemap=street");
   await expect.poll(() => tileRequests.length).toBeGreaterThan(0);
+  expect(tileRequests.some((r) => r.url().includes("tile.openstreetmap.org"))).toBe(true);
 
   for (const request of tileRequests) {
     expect(await request.headerValue("referer")).toBe(ORIGIN_REFERER);

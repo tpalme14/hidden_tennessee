@@ -12060,6 +12060,33 @@ The isolated local restore rehearsal follows, under separate authorization, befo
   - Firefox and Safari generally;
   - contour visibility on real zoomed-out trips.
 
+**Hosted verification of `ac465b2` (developer-run, 2026-11-29; no functional failures observed):**
+- **Passed:**
+  - the deployment and environment variables; the Neon category and source-file counts; the restore cleanup and the removal of the session secrets;
+  - landmark markers, name search, category filtering, **Search this area**, profile source attribution, returning from a profile with the discovery state kept, and Nearby discovery;
+  - all three wheel-zoom checks (discovery zooms; the page scrolls outside it; the profile map does not zoom);
+  - all three basemaps render with the right attribution; switching keeps the markers, filters, and position without a search; the choice persists across a reload;
+  - on a physical iPhone: pinch zoom, all three basemaps, the selector's placement, and no horizontal overflow;
+  - the hosted PWA update notice appeared, and accepting it loaded the new features.
+- **Not manually verified:** contour visibility around zoom 13 in the Smokies; keyboard operation of the selector; tile enlargement beyond zoom 16; the browser console for USGS tile or CORS errors. (The first three are covered by automated tests with intercepted tiles; the live console is not.)
+- **Deferred:** authenticated overview-image checks, until accounts are available.
+
+**Refinement (developer-requested and authorized 2026-11-29, after the hosted review; no separate deployment cycle):**
+- **Topographic is the discovery default** when the URL names no basemap. `DEFAULT_BASEMAP = "topo"` in `tile-config.ts`; it is never written to the URL. Explicit `basemap=street` and `basemap=imagery` are written and kept; an unknown value falls back to Topographic. Street and Satellite / Aerial stay selectable.
+- **The landmark profile map uses USGS Topographic** (`BASEMAPS.topo`: its URL, attribution, `maxNativeZoom` 16, `maxZoom` 18). It keeps wheel zoom off and has no selector. The trip, Nearby, and favorite maps stay on Street.
+- **Effect on existing links:** a discovery URL without `basemap` (including any shared before this change) now opens on Topographic.
+- **Tests:**
+  - unit: `LandmarkMap` (topo default; explicit Street keeps OSM without a native-zoom cap), `LandmarkLocationMap` (one USGSTopo layer, attribution, native zoom 16, wheel zoom off, no selector), `discoveryUrlState` (explicit `street` kept; absent or unknown → topo), `useDiscoveryUrlState` (Street written explicitly; Topographic omitted);
+  - Playwright `map-features.spec.ts`: the basemap journey now starts on Topographic, writes `basemap=street`, survives a reload, and removes the parameter for Topographic; a new **[real] profile-map test** (USGSTopo tiles and attribution, no selector, no OSM or imagery requests); the overview-image tests now count only `fetch()` requests, since the profile page's own map also shows USGSTopo tiles;
+  - every other spec's local tile stub now also answers `basemap.nationalmap.gov`, so no test contacts USGS; `referrer-policy.spec.ts` uses `basemap=street` to keep checking the OSM Referer.
+- **Documentation:** Specification 2 §3.2 clarification, the ADR-004 amendment, and `DEPLOYMENT.md` §12 updated.
+- **Verification (local, 2026-11-29):**
+  - Prettier, ESLint (root, frontend), frontend `tsc` and build: passed.
+  - Frontend Vitest **3,222/3,222** (+2).
+  - Playwright full run: 262 of 263 passed. The one failure was a defect in the new test itself: it reloaded inside the "switching never searches" window, and a reload legitimately searches. The test now re-baselines after the reload. `map-features`, `referrer-policy`, and `password-reset` then passed **54/54** (`chromium`, 3 repeats).
+  - Backend unchanged and not re-run. `LandmarkSearch.tsx` unchanged (`c4511e4666e3dc4d`); nothing staged.
+  - **Not verified:** the full Playwright suite was not re-run after the test correction; the live USGS layers on the profile map in the deployed app.
+
 ### M07-T06: Finalize Documentation
 
 **Status:** Proposed
@@ -12277,7 +12304,11 @@ If a conflict exists between this plan and another approved project document, fo
 **Current Task:** **M07-T05 — Prepare Deployment: In Progress.**
 - **M07-MAP (wheel zoom, selectable basemaps, static USGS topographic overview images) was implemented and verified locally 2026-11-29 and awaits review.**
   - All gates passed: 4,942 executions.
-  - Commit, push, and deployment are pending review, together with the import record and the `render.yaml` correction.
+  - **Accepted 2026-11-29.** Commit `ac465b2` was pushed: the M07-MAP changes, the import and hosted-verification records, and the `render.yaml` safe fallback; `LandmarkSearch.tsx`, the import previews, and test artifacts were excluded after a scope and secrets review.
+  - Remote CI run 46295563204 passed: `quality` **success** and `regression` **success**, each verified individually.
+  - **Hosted verification passed 2026-11-29** (developer-run; no functional failures; four checks not manually verified; record under M07-MAP).
+  - **Refinement implemented 2026-11-29, uncommitted:** Topographic is the discovery default, and the profile map uses USGS Topographic. It ships with the next commit; no separate deployment cycle.
+  - Authenticated overview-image verification is deferred until accounts are available. Registration and trip sharing stay disabled.
 - **Phase 3 checkpoint (2026-11-28):**
   - Phase 2 was accepted.
   - Commit `26a2671` was pushed to `main`, excluding `LandmarkSearch.tsx`; the scope, privacy and secrets review passed.

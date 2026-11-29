@@ -44,7 +44,7 @@ const COORDINATE_TEXT = /160\.[0-9]|0\.5[0-9]?\b|latitude|longitude/i;
 // ---------------------------------------------------------------------------
 
 async function stubTiles(page: Page) {
-  await page.route(/tile\.openstreetmap\.org/, (route) =>
+  await page.route(/tile\.openstreetmap\.org|basemap\.nationalmap\.gov/, (route) =>
     route.fulfill({ status: 200, contentType: "image/png", body: TRANSPARENT_PNG }),
   );
 }
