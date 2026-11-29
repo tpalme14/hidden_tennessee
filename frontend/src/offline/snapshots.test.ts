@@ -8,6 +8,7 @@ import {
 } from "./db";
 import { SAFETY_LOCK_KEY } from "./safetyLock";
 import type { SecurityDeps } from "./securityState";
+import type { GeneratedMapImage, MapImageGenerator } from "./mapSnapshot";
 import type { LandmarkResponse, SnapshotNetwork, TripResponse } from "./snapshotNetwork";
 import {
   createSnapshotOperations,
@@ -153,6 +154,7 @@ function makeTab(
     identity?: SnapshotIdentity | null;
     overrides?: Partial<SecurityDeps>;
     persist?: () => Promise<boolean>;
+    mapImages?: MapImageGenerator;
   } = {},
 ): Tab {
   const deps = createOfflineTestTab(world, options.overrides);
@@ -166,6 +168,7 @@ function makeTab(
       sessionChecks += 1;
     },
     persist: options.persist ?? (() => Promise.resolve(true)),
+    ...(options.mapImages ? { mapImages: options.mapImages } : {}),
     view,
   });
   return { ops, deps, view };
@@ -1047,5 +1050,191 @@ describe("3e — view publication during suppression (defect found in 3e browser
     expect(view.getSnapshot().landmarks.has(L1)).toBe(false); // hidden while suppressed
     view.unsuppress([L1], []);
     expect(view.getSnapshot().landmarks.get(L1)).toEqual(entry);
+  });
+});
+
+// ---------------------------------------------------------------------------
+// M07-MAP — static overview images (Specification 6 §7.5, AC-42 to AC-45).
+// SYNTHETIC: the generator is a stub returning a tiny JPEG-signed buffer; the
+// real canvas composition is verified in the browser (Playwright).
+// ---------------------------------------------------------------------------
+
+const jpeg = (): GeneratedMapImage => ({
+  bytes: new Uint8Array([0xff, 0xd8, 0xff, 0xe0, 0x00, 0x10]).buffer,
+  width: 640,
+  height: 400,
+});
+const landmarkImage = (id: string) => getData("map_images", [ACCOUNT, LIFECYCLE, "landmark", id]);
+const tripImage = (id: string) => getData("map_images", [ACCOUNT, LIFECYCLE, "trip", id]);
+
+/** A generator whose every call is held until released. */
+function heldGenerator() {
+  const gates: ReturnType<typeof deferred<GeneratedMapImage | null>>[] = [];
+  const generate = vi.fn<MapImageGenerator>(() => {
+    const gate = deferred<GeneratedMapImage | null>();
+    gates.push(gate);
+    return gate.promise;
+  });
+  return { generate, gates };
+}
+
+describe("M07-MAP — overview images", () => {
+  it("AC-42: a save stores ONE image bound to the copy's revision and coordinates; the result is unchanged", async () => {
+    const generate = vi.fn<MapImageGenerator>(() => Promise.resolve(jpeg()));
+    const tab = makeTab({ mapImages: generate });
+    landmarkResponse({ kind: "available", body: profile(L1) });
+    expect(await tab.ops.saveLandmark(L1)).toEqual({ kind: "saved", persistence: "granted" });
+    await tab.ops.settleMapImages();
+    expect(generate).toHaveBeenCalledTimes(1);
+    expect(generate.mock.calls[0]![0]).toMatchObject({ landmark_id: L1, latitude: 36.1 });
+    const stored = await landmarkImage(L1);
+    expect(stored).toMatchObject({
+      schema_version: 1,
+      account_id: ACCOUNT,
+      lifecycle_id: LIFECYCLE,
+      kind: "landmark",
+      item_id: L1,
+      revision: 1,
+      fingerprint: "L|36.1,-84.1",
+      provider: "usgs-topo",
+      media_type: "image/jpeg",
+      width: 640,
+      height: 400,
+    });
+    const image = await tab.ops.getMapImage("landmark", L1);
+    expect(image).not.toBeNull();
+    expect(new Uint8Array(image!.bytes)[0]).toBe(0xff);
+    expect(await allData("map_images")).toHaveLength(1);
+  });
+
+  it("AC-43: generation is never awaited by the save, and a failed or throwing generator leaves a complete copy without an image", async () => {
+    const held = heldGenerator();
+    const tab = makeTab({ mapImages: held.generate });
+    await saveLandmarkNow(tab, L1); // resolves while the image is still pending
+    expect(held.generate).toHaveBeenCalledTimes(1);
+    expect(await landmark(L1)).toMatchObject({ status: "available" });
+    held.gates[0]!.resolve(null);
+    await tab.ops.settleMapImages();
+    expect(await landmarkImage(L1)).toBeUndefined();
+    expect(await tab.ops.getMapImage("landmark", L1)).toBeNull();
+
+    const throwing = makeTab({ mapImages: () => Promise.reject(new Error("tile failed")) });
+    await saveLandmarkNow(throwing, L2);
+    await throwing.ops.settleMapImages();
+    expect(await landmark(L2)).toMatchObject({ status: "available" });
+    expect(await allData("map_images")).toHaveLength(0);
+  });
+
+  it("AC-44: a removal while the image is being generated leaves no image and does not recreate the copy", async () => {
+    const held = heldGenerator();
+    const tab = makeTab({ mapImages: held.generate });
+    await saveLandmarkNow(tab, L1);
+    expect(await tab.ops.removeLandmark(L1)).toEqual({ kind: "removed" });
+    held.gates[0]!.resolve(jpeg());
+    await tab.ops.settleMapImages();
+    expect(await landmark(L1)).toBeUndefined();
+    expect(await allData("map_images")).toHaveLength(0);
+  });
+
+  it("AC-44: unavailability recorded while generating leaves no image, and the marker is not undone", async () => {
+    const held = heldGenerator();
+    const tab = makeTab({ mapImages: held.generate });
+    await saveLandmarkNow(tab, L1);
+    landmarkResponse({ kind: "unavailable", evidence: "not-found" });
+    expect(await tab.ops.refreshLandmark(L1)).toEqual({ kind: "unavailable", marker: true });
+    held.gates[0]!.resolve(jpeg());
+    await tab.ops.settleMapImages();
+    expect(await landmark(L1)).toMatchObject({ status: "unavailable" });
+    expect(await allData("map_images")).toHaveLength(0);
+  });
+
+  it("AC-44: a lifecycle change (sign-out elsewhere) while generating leaves no image", async () => {
+    const held = heldGenerator();
+    const tab = makeTab({ mapImages: held.generate });
+    await saveLandmarkNow(tab, L1);
+    await putData("meta", marker(ACCOUNT, OLD_LIFECYCLE));
+    held.gates[0]!.resolve(jpeg());
+    await tab.ops.settleMapImages();
+    expect(await allData("map_images")).toHaveLength(0);
+  });
+
+  it("AC-45: a trip's image is deleted in the same commit that invalidates one of its stops, and the landmark's own image goes too", async () => {
+    const generate = vi.fn<MapImageGenerator>(() => Promise.resolve(jpeg()));
+    const tab = makeTab({ mapImages: generate });
+    await saveLandmarkNow(tab, L1);
+    await saveTripNow(tab, TRIP_A, [{ landmark: L2 }, { landmark: L1, miles: 1 }]);
+    await tab.ops.settleMapImages();
+    expect(await tripImage(TRIP_A)).toMatchObject({ kind: "trip", revision: 1 });
+    expect(await landmarkImage(L1)).toBeDefined();
+    // The trip's image was framed on its AVAILABLE stops (numbered markers).
+    const tripRecord = generate.mock.calls.map((c) => c[0]).find((r) => "trip_id" in r);
+    expect(tripRecord).toMatchObject({ trip_id: TRIP_A });
+
+    landmarkResponse({ kind: "unavailable", evidence: "not-found" });
+    expect(await tab.ops.refreshLandmark(L1)).toEqual({ kind: "unavailable", marker: true });
+    expect(await trip(TRIP_A)).toMatchObject({ distance_summary_state: "invalidated" });
+    expect(await tripImage(TRIP_A)).toBeUndefined();
+    expect(await landmarkImage(L1)).toBeUndefined();
+    expect(await tab.ops.getMapImage("trip", TRIP_A)).toBeNull();
+  });
+
+  it("AC-44: a trip stop invalidated while the trip's image is generating leaves no trip image", async () => {
+    const held = heldGenerator();
+    const tab = makeTab({ mapImages: held.generate });
+    await saveLandmarkNow(tab, L1); // gate 0
+    await saveTripNow(tab, TRIP_A, [{ landmark: L2 }, { landmark: L1, miles: 1 }]); // gate 1
+    landmarkResponse({ kind: "unavailable", evidence: "not-found" });
+    await tab.ops.refreshLandmark(L1);
+    held.gates[0]!.resolve(jpeg());
+    held.gates[1]!.resolve(jpeg());
+    await tab.ops.settleMapImages();
+    expect(await allData("map_images")).toHaveLength(0);
+  });
+
+  it("a refresh replaces the image atomically: the old one is gone at once, and a failed regeneration leaves none", async () => {
+    let next: GeneratedMapImage | null = jpeg();
+    const tab = makeTab({ mapImages: () => Promise.resolve(next) });
+    await saveLandmarkNow(tab, L1);
+    await tab.ops.settleMapImages();
+    expect(await landmarkImage(L1)).toMatchObject({ revision: 1 });
+    next = null;
+    landmarkResponse({ kind: "available", body: profile(L1) });
+    expect(await tab.ops.refreshLandmark(L1)).toEqual({ kind: "refreshed" });
+    await tab.ops.settleMapImages();
+    expect(await landmark(L1)).toMatchObject({ revision: 2 });
+    expect(await landmarkImage(L1)).toBeUndefined();
+  });
+
+  it("an image is shown only for the CURRENT record: a stale revision, moved coordinates, or another account's image is never returned", async () => {
+    const tab = makeTab({ mapImages: () => Promise.resolve(jpeg()) });
+    await saveLandmarkNow(tab, L1);
+    await tab.ops.settleMapImages();
+    const good = (await landmarkImage(L1))!;
+    await putData("map_images", { ...good, revision: 7 });
+    expect(await tab.ops.getMapImage("landmark", L1)).toBeNull();
+    await putData("map_images", { ...good, fingerprint: "L|35,-85" });
+    expect(await tab.ops.getMapImage("landmark", L1)).toBeNull();
+    await putData("map_images", { ...good, bytes: new Uint8Array([1, 2, 3]).buffer });
+    expect(await tab.ops.getMapImage("landmark", L1)).toBeNull(); // not a JPEG
+    await putData("map_images", good);
+    expect(await tab.ops.getMapImage("landmark", L1)).not.toBeNull();
+    const other = makeTab({ identity: { accountId: OTHER_ACCOUNT, lifecycleId: LIFECYCLE } });
+    expect(await other.ops.getMapImage("landmark", L1)).toBeNull();
+  });
+
+  it("removing a copy removes its image in the same commit", async () => {
+    const tab = makeTab({ mapImages: () => Promise.resolve(jpeg()) });
+    await saveTripNow(tab, TRIP_A, [{ landmark: L1 }]);
+    await tab.ops.settleMapImages();
+    expect(await tripImage(TRIP_A)).toBeDefined();
+    expect(await tab.ops.removeTrip(TRIP_A)).toEqual({ kind: "removed" });
+    expect(await tripImage(TRIP_A)).toBeUndefined();
+  });
+
+  it("without a generator (existing behavior), saves store no image and request nothing extra", async () => {
+    const tab = makeTab();
+    await saveLandmarkNow(tab, L1);
+    await tab.ops.settleMapImages();
+    expect(await allData("map_images")).toHaveLength(0);
   });
 });

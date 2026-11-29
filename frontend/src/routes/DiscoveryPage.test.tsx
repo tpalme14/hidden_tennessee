@@ -74,6 +74,7 @@ function defaultUrlState(overrides = {}) {
     near: null,
     radius: null,
     viewport: null,
+    basemap: "street" as const,
     wasNormalized: false,
     ...overrides,
   };

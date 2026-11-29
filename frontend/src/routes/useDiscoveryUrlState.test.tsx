@@ -105,6 +105,29 @@ describe("useDiscoveryUrlState — push vs. replace (spec §9.6)", () => {
     act(() => latestActions!.commitText("Coal"));
     await waitFor(() => expect(latestState!.q).toBe("Coal"));
   });
+
+  it("M07-MAP: selectBasemap uses replaceState, keeps every query, viewport, and geo param, and omits Street", async () => {
+    const router = setup(
+      "/?q=Coal&categories=falls&mode=bbox&bbox=-85,35,-84,36&lat=35.9&lng=-85.1&zoom=9",
+    );
+    act(() => latestActions!.selectBasemap("topo"));
+    await waitFor(() => expect(latestState!.basemap).toBe("topo"));
+    expect(router.state.historyAction).toBe("REPLACE");
+    expect(latestState!).toMatchObject({
+      q: "Coal",
+      categories: ["falls"],
+      mode: "bbox",
+      bbox: { minLng: -85, minLat: 35, maxLng: -84, maxLat: 36 },
+      viewport: { center: [35.9, -85.1], zoom: 9 },
+    });
+    // A later viewport write keeps the basemap.
+    act(() => latestActions!.updateViewport([36, -85], 10));
+    await waitFor(() => expect(latestState!.viewport).toEqual({ center: [36, -85], zoom: 10 }));
+    expect(latestState!.basemap).toBe("topo");
+    act(() => latestActions!.selectBasemap("street"));
+    await waitFor(() => expect(router.state.location.search).not.toContain("basemap"));
+    expect(latestState!.basemap).toBe("street");
+  });
 });
 
 /**

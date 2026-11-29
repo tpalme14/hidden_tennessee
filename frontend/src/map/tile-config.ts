@@ -88,3 +88,61 @@ const resolved = resolveTileConfig(
 );
 export const TILE_URL = resolved.url;
 export const TILE_ATTRIBUTION = resolved.attribution;
+
+// ---------------------------------------------------------------------------
+// Selectable basemaps (M07-MAP; ADR-004 amendment 2026-11-29, MAP-2 to MAP-5)
+// ---------------------------------------------------------------------------
+
+/**
+ * USGS The National Map tile services: public domain ("There are no
+ * restrictions"; attribution requested), no key or account, and
+ * `Access-Control-Allow-Origin: *` (observed). Note the `{y}/{x}` order.
+ * Tiles exist to zoom 16 in Tennessee; Leaflet upscales them beyond that.
+ */
+const USGS_TILE_ROOT = "https://basemap.nationalmap.gov/arcgis/rest/services";
+export const USGS_TOPO_URL = `${USGS_TILE_ROOT}/USGSTopo/MapServer/tile/{z}/{y}/{x}`;
+export const USGS_IMAGERY_URL = `${USGS_TILE_ROOT}/USGSImageryOnly/MapServer/tile/{z}/{y}/{x}`;
+export const USGS_MAX_NATIVE_ZOOM = 16;
+const USGS_LINK = "https://www.usgs.gov/programs/national-geospatial-program/national-map";
+export const USGS_TOPO_ATTRIBUTION = `Map: <a href="${USGS_LINK}">U.S. Geological Survey, The National Map</a>`;
+export const USGS_IMAGERY_ATTRIBUTION = `Aerial imagery: <a href="${USGS_LINK}">U.S. Geological Survey, The National Map</a> (USDA NAIP)`;
+/** Plain-text USGS credit for places that cannot render links (the stored overview image). */
+export const USGS_TOPO_CREDIT = "Map: U.S. Geological Survey, The National Map";
+
+export type BasemapId = "street" | "imagery" | "topo";
+
+export interface Basemap {
+  id: BasemapId;
+  /** The selector's visible label. */
+  label: string;
+  url: string;
+  attribution: string;
+  /** The provider's highest zoom with real tiles; absent means Leaflet's default. */
+  maxNativeZoom?: number;
+}
+
+/** Street stays the default and keeps the build-time configuration above (Z9). */
+export const BASEMAPS: Readonly<Record<BasemapId, Basemap>> = {
+  street: { id: "street", label: "Street", url: TILE_URL, attribution: TILE_ATTRIBUTION },
+  imagery: {
+    id: "imagery",
+    label: "Satellite / Aerial",
+    url: USGS_IMAGERY_URL,
+    attribution: USGS_IMAGERY_ATTRIBUTION,
+    maxNativeZoom: USGS_MAX_NATIVE_ZOOM,
+  },
+  topo: {
+    id: "topo",
+    label: "Topographic",
+    url: USGS_TOPO_URL,
+    attribution: USGS_TOPO_ATTRIBUTION,
+    maxNativeZoom: USGS_MAX_NATIVE_ZOOM,
+  },
+};
+
+export const BASEMAP_ORDER: readonly BasemapId[] = ["street", "imagery", "topo"];
+
+/** The URL `basemap` parameter: `imagery` or `topo`; anything else (or absent) is Street. */
+export function parseBasemap(raw: string | null): BasemapId {
+  return raw === "imagery" || raw === "topo" ? raw : "street";
+}

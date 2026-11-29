@@ -37,14 +37,14 @@ services:
       # header source below (startup error otherwise).
       - key: AUTH_TRUSTED_PROXY_HOPS
         value: "0"
-      # Client address for rate limiting from Cloudflare's CF-Connecting-IP
-      # (M07-T05 Phase 2; DEPLOYMENT.md §9). Used only when exactly one valid
-      # address is present; otherwise one shared bucket (fail safe). Must be
-      # verified on the deployed service (Cloudflare's refusal of spoofed
-      # values cannot be tested locally). To revert, set it to "" — a Render
-      # environment change takes effect only after a restart/redeploy.
+      # Client address for rate limiting (M07-T05 Phase 2; DEPLOYMENT.md §9).
+      # EMPTY = the safe fallback: one shared rate-limit bucket. Hosted
+      # verification of "cf-connecting-ip" did NOT pass on 2026-11-28 (the
+      # expected per-client bucket was not established), so the opt-in mode is
+      # off; per-client rate limiting is unresolved and registration stays
+      # closed. A Render environment change applies only after a redeploy.
       - key: AUTH_CLIENT_IP_HEADER
-        value: "cf-connecting-ip"
+        value: ""
       # Trip sharing stays OFF until the access-log review and a separate
       # developer approval (ADR-014 decision 10).
       - key: TRIP_SHARING_ENABLED

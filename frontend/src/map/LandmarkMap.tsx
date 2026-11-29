@@ -2,8 +2,12 @@ import { useEffect, type ReactNode } from "react";
 import { MapContainer, TileLayer, useMap } from "react-leaflet";
 import "leaflet/dist/leaflet.css";
 import "./leaflet-overrides.css";
-import { TILE_ATTRIBUTION, TILE_URL, TENNESSEE_BOUNDS } from "./tile-config";
+import { BasemapSelector } from "./BasemapSelector";
+import { BASEMAPS, TENNESSEE_BOUNDS, type BasemapId } from "./tile-config";
 import { useTileLoadStatus } from "./useTileLoadStatus";
+
+/** Leaflet's TileLayer default, kept for every basemap (USGS tiles are upscaled above 16). */
+const MAX_ZOOM = 18;
 import styles from "./LandmarkMap.module.css";
 
 export interface LandmarkMapProps {
@@ -21,6 +25,10 @@ export interface LandmarkMapProps {
    * never on the markers or popups inside it.
    */
   describedById?: string;
+  /** The selected basemap (M07-MAP); Street when omitted. */
+  basemap?: BasemapId;
+  /** When provided, the "Map style" selector is shown over the map (discovery only). */
+  onBasemapChange?: (basemap: BasemapId) => void;
 }
 
 /**
@@ -47,14 +55,24 @@ function MapContainerDescription({ describedById }: { describedById: string }) {
  * (M02-T07). `bounds`/`center`+`zoom` only set the INITIAL view
  * responsively; neither is a hard restriction, so panning outside Tennessee
  * remains possible.
+ *
+ * M07-MAP: this is the DISCOVERY map only, so it alone zooms with the mouse
+ * wheel (toward the cursor, Leaflet's default) while the pointer is over it;
+ * the page scrolls normally elsewhere, and keyboard, buttons, and touch are
+ * unchanged. Exactly one TileLayer is rendered, keyed by basemap, so only the
+ * selected provider is requested; the MapContainer (and so the position,
+ * zoom, and markers) is never re-created by a switch.
  */
 export function LandmarkMap({
   children,
   initialViewport,
   showCenterCrosshair,
   describedById,
+  basemap = "street",
+  onBasemapChange,
 }: LandmarkMapProps) {
   const { degraded, onTileError } = useTileLoadStatus();
+  const layer = BASEMAPS[basemap];
 
   return (
     <div
@@ -68,16 +86,20 @@ export function LandmarkMap({
         </p>
       ) : null}
       <div className={styles.mapPositioner}>
+        {onBasemapChange ? <BasemapSelector value={basemap} onChange={onBasemapChange} /> : null}
         <MapContainer
           {...(initialViewport
             ? { center: initialViewport.center, zoom: initialViewport.zoom }
             : { bounds: TENNESSEE_BOUNDS })}
-          scrollWheelZoom={false}
+          scrollWheelZoom={true}
           className={styles.mapContainer}
         >
           <TileLayer
-            url={TILE_URL}
-            attribution={TILE_ATTRIBUTION}
+            key={layer.id}
+            url={layer.url}
+            attribution={layer.attribution}
+            maxZoom={MAX_ZOOM}
+            {...(layer.maxNativeZoom !== undefined ? { maxNativeZoom: layer.maxNativeZoom } : {})}
             eventHandlers={{ tileerror: onTileError }}
           />
           {describedById ? <MapContainerDescription describedById={describedById} /> : null}

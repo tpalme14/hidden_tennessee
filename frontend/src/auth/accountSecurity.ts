@@ -15,6 +15,7 @@ import {
   type CleanupResult,
   type DeletionProgress,
 } from "../offline/cleanup";
+import { createBrowserMapImageGenerator, type MapImageGenerator } from "../offline/mapSnapshot";
 import { recoverLocalFailure, type LocalRecoveryRefusal } from "../offline/recovery";
 import { browserSnapshotNetwork, type SnapshotNetwork } from "../offline/snapshotNetwork";
 import {
@@ -225,6 +226,8 @@ export interface AccountSecurityOptions {
   network?: SnapshotNetwork;
   /** 3d: best-effort persistent-storage request; absent when unsupported. */
   persist?: () => Promise<boolean>;
+  /** M07-MAP: overview-image generator; absent means copies are saved without images. */
+  mapImages?: MapImageGenerator;
 }
 
 export interface AccountSecurity {
@@ -345,6 +348,7 @@ export function createAccountSecurity(options: AccountSecurityOptions): AccountS
       for (const listener of sessionCheckListeners) listener();
     },
     persist: options.persist,
+    ...(options.mapImages !== undefined ? { mapImages: options.mapImages } : {}),
     view: createSnapshotView(),
   });
   /** Ends snapshot eligibility in this tab and withdraws published content at once. */
@@ -882,6 +886,8 @@ export function createBrowserAccountSecurity(): AccountSecurity {
       typeof navigator !== "undefined" && typeof navigator.storage?.persist === "function"
         ? () => navigator.storage.persist()
         : undefined,
+    // M07-MAP: undefined where the browser lacks the needed capabilities.
+    mapImages: createBrowserMapImageGenerator(),
   });
 }
 
@@ -1055,6 +1061,8 @@ export function createInertSnapshots(): SnapshotOperations {
     listTrips: refused,
     revalidateView: () => Promise.resolve(),
     clearView: () => view.clear(),
+    getMapImage: () => Promise.resolve(null),
+    settleMapImages: () => Promise.resolve(),
   };
 }
 

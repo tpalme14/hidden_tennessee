@@ -162,6 +162,8 @@ export function DiscoveryPage() {
               initialViewport={urlState.viewport ?? undefined}
               showCenterCrosshair={geo.effectiveGeo.mode === "bbox"}
               describedById={MAP_KEYBOARD_HELP_ID}
+              basemap={urlState.basemap}
+              onBasemapChange={urlActions.selectBasemap}
             >
               <MapViewportTracker onViewportChange={geo.onViewportChange} />
               {markerStatus.kind === "success" || isShowingPrevious ? (

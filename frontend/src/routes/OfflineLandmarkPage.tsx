@@ -5,6 +5,7 @@ import { useAccountSecurity } from "../auth/accountSecurity";
 import { LandmarkSourceNotice } from "../components/LandmarkSourceNotice";
 import { categoryLabel } from "../map/categoryMarkerStyle";
 import { OfflineCopyControl } from "../offline/OfflineCopyControl";
+import { OfflineMapImage } from "../offline/OfflineMapImage";
 import {
   COORDINATE_DISCLAIMER,
   lastSyncedText,
@@ -18,8 +19,9 @@ import styles from "./OfflineLibrary.module.css";
 
 /**
  * A saved landmark (M06-T03 Increment 3e; Specification 6 §3.4, OFF-UX-3/4,
- * OFF-SNAP-2/3/7). No map: coordinates are text, with the Specification 2
- * statement. Every view shows its last-synced time and the may-be-outdated
+ * OFF-SNAP-2/3/7). No interactive map: coordinates are text, with the
+ * Specification 2 statement, plus (M07-MAP, §7.5) an optional static
+ * topographic overview image. Every view shows its last-synced time and the may-be-outdated
  * warning; a marker shows only that the landmark is no longer available.
  * Rendered ONLY from the authorized view store (DR-3).
  */
@@ -77,6 +79,12 @@ export function OfflineLandmarkPage() {
           Latitude {record.latitude}, longitude {record.longitude}
         </p>
         <p>{COORDINATE_DISCLAIMER}</p>
+        <OfflineMapImage
+          kind="landmark"
+          id={itemId}
+          entry={entry}
+          alt={`Topographic overview of the area around ${record.display_name}, with its saved location marked.`}
+        />
         {record.source_description ? <p>{record.source_description}</p> : null}
         {record.source_access_label ? <p>{record.source_access_label}</p> : null}
         {safeUrl ? (

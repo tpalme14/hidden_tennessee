@@ -31,8 +31,13 @@ import {
 
 export const DATA_DB_NAME = "tnle-offline-data";
 export const STATE_DB_NAME = "tnle-offline-state";
-/** IndexedDB versions equal the schema version (`OFFLINE_SCHEMA_VERSION`). */
-export const DATA_DB_VERSION = 1;
+/**
+ * IndexedDB versions. Version 1 equalled the record schema version
+ * (`OFFLINE_SCHEMA_VERSION`, still 1). Version 2 of the data database
+ * (M07-MAP; Specification 6 §7.5) only ADDS the `map_images` store: every
+ * version 1 store, record, and record shape is unchanged.
+ */
+export const DATA_DB_VERSION = 2;
 export const STATE_DB_VERSION = 1;
 
 type LifecycleKey = [account_id: string, lifecycle_id: string];
@@ -60,7 +65,26 @@ export interface OfflineDataSchema extends DBSchema {
     value: unknown;
     indexes: { by_lifecycle: LifecycleKey };
   };
+  /** Version 2 (M07-MAP): one static overview image per saved copy. */
+  map_images: {
+    key: [account_id: string, lifecycle_id: string, kind: string, item_id: string];
+    value: unknown;
+    indexes: { by_lifecycle: LifecycleKey };
+  };
 }
+
+/**
+ * Every account-scoped data store (keys start with [account_id, lifecycle_id]
+ * and each has a `by_lifecycle` index): what cleanup clears, residual detection
+ * inspects, and recovery removes.
+ */
+export const DATA_SCOPED_STORES = [
+  "landmarks",
+  "trips",
+  "invalidations",
+  "deletions",
+  "map_images",
+] as const;
 
 export interface OfflineStateSchema extends DBSchema {
   /** `signout_intent` and `failure` records, keyed by their `key` field. */
@@ -87,6 +111,17 @@ export const DATA_DB_V1_STORES = {
     indexes: { by_lifecycle: { keyPath: ["account_id", "lifecycle_id"], unique: false } },
   },
 } as const;
+
+/** The store added by version 2 (M07-MAP). */
+export const DATA_DB_V2_ADDED_STORES = {
+  map_images: {
+    keyPath: ["account_id", "lifecycle_id", "kind", "item_id"],
+    indexes: { by_lifecycle: { keyPath: ["account_id", "lifecycle_id"], unique: false } },
+  },
+} as const;
+
+/** The exact v2 store and index inventory. */
+export const DATA_DB_V2_STORES = { ...DATA_DB_V1_STORES, ...DATA_DB_V2_ADDED_STORES } as const;
 
 export const STATE_DB_V1_STORES = {
   state: { keyPath: "key", indexes: {} },
@@ -123,6 +158,8 @@ export function upgradeDataDatabase(
   >,
 ): void {
   if (oldVersion < 1) createStores(db, DATA_DB_V1_STORES);
+  // Version 2 only adds a store; existing records are untouched (AC-46).
+  if (oldVersion < 2) createStores(db, DATA_DB_V2_ADDED_STORES);
   // Future schema versions add their own `if (oldVersion < N)` steps here.
 }
 
@@ -288,7 +325,14 @@ export function probeWith<S extends DBSchema>(
   name: string,
   expectedVersion: number,
   expectedStores: Record<string, StoreDefinition>,
+  /**
+   * Older versions that are also readable as they are (M07-MAP: a version 1
+   * data database, which the next real open upgrades). Each must match ITS
+   * exact inventory; any other version stays `unsupported-version`.
+   */
+  olderAccepted: readonly { version: number; stores: Record<string, StoreDefinition> }[] = [],
 ): Promise<ProbeResult<S>> {
+  const accepted = [{ version: expectedVersion, stores: expectedStores }, ...olderAccepted];
   if (!indexedDbAvailable()) return Promise.resolve({ kind: "unavailable" });
   return new Promise<ProbeResult<S>>((resolve) => {
     let request: IDBOpenDBRequest;
@@ -322,14 +366,15 @@ export function probeWith<S extends DBSchema>(
         resolve({ kind: "indeterminate" });
         return;
       }
-      if (db.version !== expectedVersion) {
+      const match = accepted.find((candidate) => candidate.version === db.version);
+      if (match === undefined) {
         db.close();
         resolve({ kind: "unsupported-version", version: db.version });
         return;
       }
       let matches: boolean;
       try {
-        matches = inventoryMatches(db, expectedStores);
+        matches = inventoryMatches(db, match.stores);
       } catch {
         db.close();
         resolve({ kind: "failed" });
@@ -355,7 +400,9 @@ export function probeWith<S extends DBSchema>(
 
 /** Probes `tnle-offline-data` without creating it. Explicit call only. */
 export function probeOfflineDataDatabase(): Promise<ProbeResult<OfflineDataSchema>> {
-  return probeWith<OfflineDataSchema>(DATA_DB_NAME, DATA_DB_VERSION, DATA_DB_V1_STORES);
+  return probeWith<OfflineDataSchema>(DATA_DB_NAME, DATA_DB_VERSION, DATA_DB_V2_STORES, [
+    { version: 1, stores: DATA_DB_V1_STORES },
+  ]);
 }
 
 /** Probes `tnle-offline-state` without creating it. Explicit call only. */

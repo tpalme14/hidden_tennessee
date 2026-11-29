@@ -1,0 +1,58 @@
+/* M07-MAP: a compact overlay in the map's bottom-right corner, just above
+   Leaflet's attribution. Top-left holds the zoom control; on wide screens the
+   discovery page's proximity panel uses top-right, its prompt top-centre, and
+   its actions bottom-left. */
+.selector {
+  position: absolute;
+  bottom: 1.75rem;
+  right: 0.5rem;
+  z-index: 1000; /* above Leaflet panes, as the crosshair */
+  margin: 0;
+  padding: 0.25rem 0.5rem 0.375rem;
+  border: 1px solid var(--ht-color-border-strong);
+  border-radius: var(--ht-radius-sm);
+  background: var(--ht-color-surface);
+  color: var(--ht-color-text);
+  font-size: var(--ht-text-sm);
+  box-shadow: 0 1px 4px rgb(0 0 0 / 0.2);
+}
+
+.legend {
+  padding: 0;
+  font-size: var(--ht-text-xs);
+  font-weight: 600;
+  color: var(--ht-color-heading);
+}
+
+.options {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.125rem 0.625rem;
+}
+
+.option {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  min-height: 24px; /* WCAG 2.2 SC 2.5.8 target size */
+  cursor: pointer;
+}
+
+.input {
+  width: 1rem;
+  height: 1rem;
+  margin: 0;
+  accent-color: var(--ht-forest-700);
+}
+
+.input:focus-visible {
+  outline: 3px solid var(--ht-color-focus);
+  outline-offset: 2px;
+}
+
+/* Narrow screens: stack the choices so the overlay stays small. */
+@media (max-width: 30rem) {
+  .options {
+    flex-direction: column;
+  }
+}

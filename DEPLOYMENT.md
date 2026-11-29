@@ -158,7 +158,66 @@ The production database gets **only** the GPX-derived landmarks. It gets no deve
    - `near` and `bbox` queries return the same results as locally;
    - source attribution appears on landmark profiles.
 
-The exact commands, including how the importer's process gets its required environment without the repository's `.env`, are written up and rehearsed against a local database as part of that authorization.
+### Exact procedure (developer-run; all secrets stay in your session)
+
+Run from the repository root in **one** PowerShell window, with Docker Desktop running. The importer is started with `tsx` directly, **not** `npm run import:gpx`, so `backend\.env` (the development database) is never loaded. The application's configuration module needs `BETTER_AUTH_SECRET` and `BETTER_AUTH_URL` to be present; the importer uses neither, so placeholders are used.
+
+```powershell
+# A. Session secrets (from your password manager)
+$env:HT_BACKUP_DATABASE_URL = "<Neon DIRECT url, sslmode=require>"
+$env:HT_BACKUP_PASSPHRASE   = "<backup passphrase>"
+$env:DATABASE_URL           = $env:HT_BACKUP_DATABASE_URL
+$env:BETTER_AUTH_SECRET     = "import-process-placeholder-not-used-0000"
+$env:BETTER_AUTH_URL        = "http://localhost"
+
+# B. Identity and migration state: expect your Neon host, database neondb, 5 migrations, none pending.
+cd backend; node ..\node_modules\prisma\build\index.js migrate status; cd ..
+
+# C. Pre-import backup: expect versions 17.12/17.12 and a .meta.json file.
+.\scripts\backup-database.ps1 -Label pre-import
+
+# D. Preflight (read-only): writes backend\import-previews\<file>.json and prints the summary.
+cd backend; node ..\node_modules\tsx\dist\cli.mjs src\import\cli.ts
+```
+
+- **Check the preflight:** 1,692 insertions, **0 retirements**, 0 updates. Note the `--approve-*` flags it says are required (on an empty table, expect `insertions`). **If anything else appears, stop and report it.**
+
+```powershell
+# E. Apply, with ONLY the approval flags the preflight printed.
+node ..\node_modules\tsx\dist\cli.mjs src\import\cli.ts --apply --preview=<path printed by D> --approve-insertions
+cd ..
+
+# F. Post-import backup.
+.\scripts\backup-database.ps1 -Label post-import
+
+# G. Restore rehearsal of the post-import backup into a throwaway local container.
+.\scripts\restore-database.ps1 -BackupFile "$HOME\Documents\HiddenTennesseeBackups\<post-import file>.dump.enc"
+#    Expect: migrations_applied 5; landmarks_total, landmarks_public_active, landmarks_with_location all 1692.
+.\scripts\restore-database.ps1 -Cleanup
+
+# H. Clear secrets.
+Remove-Item Env:DATABASE_URL, Env:HT_BACKUP_DATABASE_URL, Env:HT_BACKUP_PASSPHRASE, Env:BETTER_AUTH_SECRET, Env:BETTER_AUTH_URL
+```
+
+**Verify in the Neon SQL Editor (read-only):**
+
+```sql
+SELECT count(*) AS total,
+       count(*) FILTER (WHERE is_active) AS active,
+       count(*) FILTER (WHERE sensitivity_status = 'PUBLIC') AS public,
+       count(*) FILTER (WHERE location IS NOT NULL) AS located
+FROM landmarks;                                             -- expect 1692 in all four
+SELECT category, count(*) FROM landmarks GROUP BY 1 ORDER BY 1;     -- compare with the preview
+SELECT source_file, count(*) FROM landmarks GROUP BY 1 ORDER BY 1;  -- 8 source files
+```
+
+**Smoke test on the deployed site** (no redeploy is needed for a data-only change): the map shows markers; search and the category filters return results; a landmark profile shows its source attribution; "Nearby" returns results.
+
+**If something fails:**
+
+- **Preflight is unexpected, or apply errors:** stop and report the message. Do not add approval flags beyond those printed.
+- **Verification is wrong after apply:** stop and report. The pre-import backup (C) is the recovery point (§8, Target mode).
+- **Steps F–G fail:** the import itself still stands. Report it; a verified post-import backup is required before any further change.
 
 ---
 
@@ -284,6 +343,14 @@ The chain is undocumented and its intermediate addresses change, so no hop count
 4. **From a second network** (a phone hotspot), the request gets a **separate** key.
 5. **The runtime log** shows no `AUTH_CLIENT_IP_HEADER_UNAVAILABLE` for these requests.
 
+**Hosted result (2026-11-28, commit `26a2671`): NOT PASSED.**
+
+- `/health` returned 200. The plain request returned 200, the spoofed `CF-Connecting-IP` request **403** (Cloudflare), and the spoofed `X-Forwarded-For` request 200.
+- The database inspection **did not establish** the expected per-client bucket with count 2. The spoofed address was absent.
+- Step 4 (a second network) was skipped.
+- `AUTH_CLIENT_IP_HEADER` was **reverted to empty** in Render and redeployed. `render.yaml` now keeps it empty.
+- Per-client rate limiting is **unresolved and recorded as future work**. All clients share one fail-safe bucket, and registration stays closed.
+
 If step 2 reaches the app, or any result is inconclusive: set `AUTH_CLIENT_IP_HEADER` to `""` (shared bucket) and report. **Registration stays closed until this passes** (Z10). The landmark import does not depend on it.
 
 Reading the production `rate_limits` table is production database access, covered by the Increment 2 authorization. Test rows are not deleted.
@@ -343,7 +410,7 @@ curl.exe -sI https://<service>.onrender.com/api/v1/landmarks?limit=1
   - It is sent **only** when `NODE_ENV=production` **and** `BETTER_AUTH_URL` is `https://`, so local and rehearsal HTTP servers never send it.
   - It is set once, on every response; tests check for exactly one header.
   - Deliberately no `includeSubDomains` and no `preload`.
-  - After the Phase 3 deploy, confirm that `curl.exe -sI https://hidden-tennessee.onrender.com/` shows it exactly once.
+  - **Hosted result (2026-11-28, commit `26a2671`): ABSENT** on both HEAD and GET, although the local tests pass. The cause has not been investigated. **Unresolved; recorded as future work** under the scope freeze. It does not block the landmark import or the application's functionality.
 - **Compression:** Render's proxy is expected to compress responses (Brotli or gzip). The application adds no compression dependency. Record what was observed.
 - **Caching** (one policy in `backend/src/static-cache-policy.ts`, used by `backend/src/app.ts` and the e2e update server):
   - Only content-hashed files under `/assets/` get `Cache-Control: public, max-age=31536000, immutable`.
@@ -477,7 +544,14 @@ If the script reports no refresh token, remove the app at https://myaccount.goog
   - `VITE_TILE_URL`, for example `https://tiles.stadiamaps.com/tiles/osm_bright/{z}/{x}/{y}{r}.png`;
   - `VITE_TILE_ATTRIBUTION`, which must credit Stadia, OpenMapTiles, and OpenStreetMap.
 
-  `frontend/src/map/tile-config.ts` rejects non-HTTPS URLs, unknown placeholders, and attribution without OpenStreetMap credit, and falls back to OSM if either value is rejected.
+  `frontend/src/map/tile-config.ts` rejects non-HTTPS URLs, unknown placeholders, and attribution without OpenStreetMap credit, and falls back to OSM if either value is rejected. The fallback affects only the Street layer.
+
+- **Satellite / Aerial and Topographic** (discovery map only; ADR-004 amendment 2026-11-29): USGS The National Map `USGSImageryOnly` and `USGSTopo` (`https://basemap.nationalmap.gov/arcgis/rest/services/<service>/MapServer/tile/{z}/{y}/{x}`).
+  - **Terms:** public domain, with no key, account, or payment. There is no published rate limit and no availability guarantee.
+  - **Zoom:** tiles exist to zoom 16 and are upscaled beyond it.
+  - **Configuration:** none.
+  - **If USGS is unavailable:** those layers show the existing "Map tiles are having trouble loading" notice, and Street keeps working.
+- **Saved-copy overview images:** an explicit save or refresh composes one static `USGSTopo` image of up to 12 tiles in the browser and stores it in IndexedDB with the copy (Specification 6 §7.5). No tile is cached. If USGS fails, the copy is saved without an image.
 
 ---
 

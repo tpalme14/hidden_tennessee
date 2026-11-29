@@ -163,6 +163,27 @@ export interface StoredDeletion extends Ownership {
   seq: number;
 }
 
+/**
+ * M07-MAP (Specification 6 §7.5, OFF-IMG-1–4) — `map_images`: one static
+ * overview image of a saved copy, bound to the copy's revision and to a
+ * fingerprint of the coordinates it depicts. The bytes are an `ArrayBuffer`
+ * (not a Blob, which some browsers have stored unreliably in IndexedDB).
+ */
+export interface StoredMapImage extends Ownership {
+  kind: "landmark" | "trip";
+  item_id: string;
+  /** The saved copy's revision this image belongs to. */
+  revision: number;
+  /** Coordinates depicted (see `mapImageFingerprint`); shown only on an exact match. */
+  fingerprint: string;
+  provider: "usgs-topo";
+  media_type: "image/jpeg";
+  width: number;
+  height: number;
+  created_at: string;
+  bytes: ArrayBuffer;
+}
+
 /** OFF-OUT-2 — `tnle-offline-state`, key "signout_intent": a pending state and its creation time only. */
 export interface StoredSignOutIntent {
   key: "signout_intent";
@@ -535,6 +556,75 @@ export function validateStoredDeletion(value: unknown): Validation<StoredDeletio
   if (!isUuid(value.item_id)) return fail("identifier");
   if (!isRevision(value.seq)) return fail("value");
   return { ok: true, record: value as unknown as StoredDeletion };
+}
+
+// ---------------------------------------------------------------------------
+// Overview images (M07-MAP)
+// ---------------------------------------------------------------------------
+
+/** The stored image's fixed size (MAP-6) and an upper bound on its bytes. */
+export const MAP_IMAGE_WIDTH = 640;
+export const MAP_IMAGE_HEIGHT = 400;
+export const MAP_IMAGE_MAX_BYTES = 1_000_000;
+const MAP_IMAGE_KEYS = [
+  ...OWNERSHIP_KEYS,
+  "kind",
+  "item_id",
+  "revision",
+  "fingerprint",
+  "provider",
+  "media_type",
+  "width",
+  "height",
+  "created_at",
+  "bytes",
+] as const;
+
+function isArrayBuffer(value: unknown): value is ArrayBuffer {
+  // Realm-independent (a structured clone may come from another realm).
+  return Object.prototype.toString.call(value) === "[object ArrayBuffer]";
+}
+
+/**
+ * The coordinates an image depicts: a landmark's own, or a trip's AVAILABLE
+ * stops in order (unavailable stops have none). Any change — a moved
+ * landmark, a stop invalidated, reordered, added, or removed — changes it.
+ */
+export function mapImageFingerprint(record: StoredLandmark | StoredTrip): string | null {
+  if (record.status !== "available") return null;
+  if ("landmark_id" in record) return `L|${record.latitude},${record.longitude}`;
+  const stops = record.stops
+    .filter((s): s is StoredAvailableStop => s.is_available)
+    .map((s) => `${s.position}:${s.landmark.id}@${s.landmark.latitude},${s.landmark.longitude}`);
+  return stops.length === 0 ? null : `T|${stops.join("|")}`;
+}
+
+export function validateStoredMapImage(value: unknown): Validation<StoredMapImage> {
+  if (!isPlainRecord(value)) return fail("not-object");
+  if (!hasAllowedKeys(value, MAP_IMAGE_KEYS)) return fail("unknown-or-missing-field");
+  const ownership = checkOwnership(value);
+  if (ownership) return fail(ownership);
+  if (value.kind !== "landmark" && value.kind !== "trip") return fail("status");
+  if (!isUuid(value.item_id)) return fail("identifier");
+  if (!isRevision(value.revision)) return fail("revision");
+  if (!isIsoTimestamp(value.created_at)) return fail("timestamp");
+  if (
+    typeof value.fingerprint !== "string" ||
+    value.fingerprint.length === 0 ||
+    value.provider !== "usgs-topo" ||
+    value.media_type !== "image/jpeg" ||
+    value.width !== MAP_IMAGE_WIDTH ||
+    value.height !== MAP_IMAGE_HEIGHT
+  ) {
+    return fail("value");
+  }
+  const bytes = value.bytes;
+  if (!isArrayBuffer(bytes) || bytes.byteLength < 3 || bytes.byteLength > MAP_IMAGE_MAX_BYTES) {
+    return fail("value");
+  }
+  const head = new Uint8Array(bytes, 0, 3); // JPEG signature FF D8 FF
+  if (head[0] !== 0xff || head[1] !== 0xd8 || head[2] !== 0xff) return fail("value");
+  return { ok: true, record: value as unknown as StoredMapImage };
 }
 
 export function validateStoredSignOutIntent(value: unknown): Validation<StoredSignOutIntent> {

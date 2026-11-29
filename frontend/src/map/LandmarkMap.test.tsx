@@ -2,7 +2,15 @@ import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type { MapContainerProps, TileLayerProps } from "react-leaflet";
 import { describe, expect, it, vi } from "vitest";
-import { TILE_ATTRIBUTION, TILE_URL, TENNESSEE_BOUNDS } from "./tile-config";
+import {
+  TILE_ATTRIBUTION,
+  TILE_URL,
+  TENNESSEE_BOUNDS,
+  USGS_IMAGERY_ATTRIBUTION,
+  USGS_IMAGERY_URL,
+  USGS_TOPO_ATTRIBUTION,
+  USGS_TOPO_URL,
+} from "./tile-config";
 import { LandmarkMap } from "./LandmarkMap";
 
 // react-leaflet's real MapContainer/TileLayer need actual DOM layout
@@ -23,7 +31,13 @@ vi.mock("react-leaflet", () => ({
     </div>
   ),
   TileLayer: (props: TileLayerProps) => (
-    <div data-testid="tile-layer" data-url={props.url} data-attribution={props.attribution}>
+    <div
+      data-testid="tile-layer"
+      data-url={props.url}
+      data-attribution={props.attribution}
+      data-max-native-zoom={String(props.maxNativeZoom)}
+      data-max-zoom={String(props.maxZoom)}
+    >
       <button type="button" onClick={() => props.eventHandlers?.tileerror?.(null as never)}>
         simulate tile error
       </button>
@@ -32,16 +46,54 @@ vi.mock("react-leaflet", () => ({
 }));
 
 describe("LandmarkMap", () => {
-  it("configures the map with the Tennessee bounds, disabled scroll-wheel zoom, and the temporary tile source", () => {
+  it("configures the discovery map with the Tennessee bounds, mouse-wheel zoom (M07-MAP), and the Street tiles by default", () => {
     render(<LandmarkMap />);
 
     const mapContainer = screen.getByTestId("map-container");
     expect(mapContainer).toHaveAttribute("data-bounds", JSON.stringify(TENNESSEE_BOUNDS));
-    expect(mapContainer).toHaveAttribute("data-scroll-wheel-zoom", "false");
+    expect(mapContainer).toHaveAttribute("data-scroll-wheel-zoom", "true");
 
     const tileLayer = screen.getByTestId("tile-layer");
     expect(tileLayer).toHaveAttribute("data-url", TILE_URL);
     expect(tileLayer).toHaveAttribute("data-attribution", TILE_ATTRIBUTION);
+    expect(tileLayer).toHaveAttribute("data-max-native-zoom", "undefined");
+    expect(tileLayer).toHaveAttribute("data-max-zoom", "18");
+  });
+
+  it.each([
+    ["imagery", USGS_IMAGERY_URL, USGS_IMAGERY_ATTRIBUTION],
+    ["topo", USGS_TOPO_URL, USGS_TOPO_ATTRIBUTION],
+  ] as const)(
+    "renders exactly ONE tile layer for the %s basemap, with its own attribution and native zoom 16",
+    (basemap, url, attribution) => {
+      render(<LandmarkMap basemap={basemap} />);
+      const layers = screen.getAllByTestId("tile-layer");
+      expect(layers).toHaveLength(1);
+      expect(layers[0]).toHaveAttribute("data-url", url);
+      expect(layers[0]).toHaveAttribute("data-attribution", attribution);
+      expect(layers[0]).toHaveAttribute("data-max-native-zoom", "16");
+      expect(layers[0]).toHaveAttribute("data-max-zoom", "18");
+    },
+  );
+
+  it("shows the Map style selector only when a change handler is given, and reports the choice", async () => {
+    const { rerender } = render(<LandmarkMap />);
+    expect(screen.queryByRole("group", { name: "Map style" })).not.toBeInTheDocument();
+
+    const onBasemapChange = vi.fn();
+    rerender(<LandmarkMap basemap="street" onBasemapChange={onBasemapChange} />);
+    const group = screen.getByRole("group", { name: "Map style" });
+    expect(screen.getByRole("radio", { name: "Street" })).toBeChecked();
+    expect(group).toHaveTextContent("Satellite / Aerial");
+    await userEvent.click(screen.getByRole("radio", { name: "Topographic" }));
+    expect(onBasemapChange).toHaveBeenCalledWith("topo");
+
+    // Switching re-renders the SAME map container (position and markers are kept).
+    const container = screen.getByTestId("map-container");
+    rerender(<LandmarkMap basemap="topo" onBasemapChange={onBasemapChange} />);
+    expect(screen.getByTestId("map-container")).toBe(container);
+    expect(screen.getByRole("radio", { name: "Topographic" })).toBeChecked();
+    expect(screen.getByTestId("tile-layer")).toHaveAttribute("data-url", USGS_TOPO_URL);
   });
 
   it("exposes an accessible region name for the map, without an application role", () => {

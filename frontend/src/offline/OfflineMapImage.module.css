@@ -1,0 +1,23 @@
+.figure {
+  margin: 0;
+  max-width: 640px;
+}
+
+.image {
+  display: block;
+  width: 100%;
+  height: auto;
+  border: 1px solid var(--ht-color-border-strong);
+  border-radius: var(--ht-radius-sm);
+}
+
+.caption {
+  margin-top: 0.25rem;
+  font-size: var(--ht-text-xs);
+  color: var(--ht-color-text-muted);
+}
+
+.none {
+  font-size: var(--ht-text-sm);
+  color: var(--ht-color-text-muted);
+}

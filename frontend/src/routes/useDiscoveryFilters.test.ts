@@ -13,6 +13,7 @@ function urlState(overrides: Partial<DiscoveryUrlState> = {}): DiscoveryUrlState
     near: null,
     radius: null,
     viewport: null,
+    basemap: "street",
     wasNormalized: false,
     ...overrides,
   };
@@ -27,6 +28,7 @@ function urlActions(overrides: Partial<DiscoveryUrlActions> = {}): DiscoveryUrlA
     commitRadius: vi.fn(),
     exitProximity: vi.fn(),
     updateViewport: vi.fn(),
+    selectBasemap: vi.fn(),
     ...overrides,
   };
 }

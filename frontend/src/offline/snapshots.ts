@@ -10,18 +10,23 @@ import {
   projectUnavailableLandmark,
   projectUnavailableTrip,
 } from "./projection";
+import type { MapImageGenerator } from "./mapSnapshot";
 import {
   isUuid,
   LANDMARK_SNAPSHOT_LIMIT,
+  mapImageFingerprint,
   OFFLINE_SCHEMA_VERSION,
   TRIP_SNAPSHOT_LIMIT,
   validateStoredDeletion,
   validateStoredInvalidation,
   validateStoredLandmark,
+  validateStoredMapImage,
   validateStoredMarker,
   validateStoredSequence,
   validateStoredTrip,
+  type StoredAvailableLandmark,
   type StoredAvailableTrip,
+  type StoredMapImage,
   type StoredDeletion,
   type StoredInvalidation,
   type StoredLandmark,
@@ -69,6 +74,17 @@ import type { SnapshotNetwork } from "./snapshotNetwork";
  * shared-lock callback, after the transaction has completed and after a final
  * generation check, so no exclusive security transition can run between the
  * check and the publication. Rendering is 3e.
+ *
+ * M07-MAP (Specification 6 §7.5, OFF-IMG-1–4). Every transaction also covers
+ * `map_images`. An item's image is deleted in the SAME transaction as every
+ * rewrite of its record (save, refresh, marker, trip partial invalidation),
+ * its removal, and fallback deletion. After a successful save or refresh, an
+ * image is generated in the background (never awaited by the operation, so it
+ * cannot delay or block it) and attached by a SEPARATE commit that re-checks,
+ * inside its transaction, the marker, the tab generation, every deletion and
+ * invalidation since the operation started, and that the item is still
+ * available at the committed revision with the same coordinates. A late image
+ * can therefore never recreate or re-show removed or invalidated content.
  */
 
 // ---------------------------------------------------------------------------
@@ -279,7 +295,17 @@ export interface SnapshotDeps {
   onSessionCheckRequired: () => void;
   /** Best-effort persistent-storage request (OFF-STORE-6); absent when unsupported. */
   persist?: () => Promise<boolean>;
+  /** M07-MAP: composes a saved copy's overview image; absent means no images. */
+  mapImages?: MapImageGenerator;
   view: ViewControl;
+}
+
+/** A validated overview image, ready to display (M07-MAP). */
+export interface MapImageView {
+  bytes: ArrayBuffer;
+  mediaType: "image/jpeg";
+  width: number;
+  height: number;
 }
 
 export interface SnapshotOperations {
@@ -302,10 +328,18 @@ export interface SnapshotOperations {
   revalidateView(): Promise<void>;
   /** Clears the published view (on any local block). */
   clearView(): void;
+  /**
+   * M07-MAP: the item's overview image, only when it matches the CURRENT
+   * available record (revision and coordinates); otherwise `null`. Runs the
+   * same gates as every read.
+   */
+  getMapImage(kind: "landmark" | "trip", id: string): Promise<MapImageView | null>;
+  /** M07-MAP: resolves once every background image attachment has settled (tests). */
+  settleMapImages(): Promise<void>;
 }
 
 type Kind = "landmark" | "trip";
-const STORES = ["meta", "landmarks", "trips", "invalidations", "deletions"] as const;
+const STORES = ["meta", "landmarks", "trips", "invalidations", "deletions", "map_images"] as const;
 type WriteTx = IDBPTransaction<OfflineDataSchema, (typeof STORES)[number][], "readwrite">;
 type ReadTx = IDBPTransaction<OfflineDataSchema, (typeof STORES)[number][], "readonly">;
 
@@ -334,6 +368,11 @@ const recordKey = (identity: SnapshotIdentity, id: string): [string, string, str
   id,
 ];
 const storeOf = (kind: Kind) => (kind === "landmark" ? "landmarks" : "trips");
+const imageKey = (
+  identity: SnapshotIdentity,
+  kind: Kind,
+  id: string,
+): [string, string, string, string] => [identity.accountId, identity.lifecycleId, kind, id];
 
 const entryFor = <R extends StoredLandmark | StoredTrip>(record: R) =>
   ({ status: "ok", record, lastSyncedAt: lastSyncedAt(record) }) as const;
@@ -622,6 +661,8 @@ export function createSnapshotOperations(deps: SnapshotDeps): SnapshotOperations
       };
       if (!validateStoredInvalidation(invalidation).ok) throw new Error("invalidation invalid");
       await tx.objectStore("invalidations").put(invalidation);
+      // OFF-IMG-4: an invalidated landmark keeps no image, whatever its record's state.
+      await tx.objectStore("map_images").delete(imageKey(identity, "landmark", id));
       const raw: unknown = await tx.objectStore("landmarks").get(recordKey(identity, id));
       const current = raw === undefined ? null : validLandmark(raw, identity);
       if (current !== null && current.status === "available") {
@@ -648,6 +689,8 @@ export function createSnapshotOperations(deps: SnapshotDeps): SnapshotOperations
       if (trip === null || trip.status !== "available" || trip.trip_id === skipTripId) continue;
       const next = invalidateTripStops(trip as StoredAvailableTrip, ids, now, trip.revision + 1);
       if (next === null) continue;
+      // OFF-IMG-4 / AC-45: the trip's image showed the now-restricted stop.
+      await tx.objectStore("map_images").delete(imageKey(identity, "trip", next.trip_id));
       await tx.objectStore("trips").put(next);
       changes.trips!.push([next.trip_id, entryFor(next)]);
     }
@@ -677,8 +720,12 @@ export function createSnapshotOperations(deps: SnapshotDeps): SnapshotOperations
           const ids = new Set(landmarkIds);
           for (const id of landmarkIds) {
             await tx.objectStore("landmarks").delete(recordKey(identity, id));
+            await tx.objectStore("map_images").delete(imageKey(identity, "landmark", id));
           }
-          for (const id of tripIds) await tx.objectStore("trips").delete(recordKey(identity, id));
+          for (const id of tripIds) {
+            await tx.objectStore("trips").delete(recordKey(identity, id));
+            await tx.objectStore("map_images").delete(imageKey(identity, "trip", id));
+          }
           const trips: unknown[] = await tx
             .objectStore("trips")
             .index("by_lifecycle")
@@ -691,6 +738,7 @@ export function createSnapshotOperations(deps: SnapshotDeps): SnapshotOperations
               trip.stops.some((s) => s.is_available && ids.has(s.landmark.id))
             ) {
               await tx.objectStore("trips").delete(recordKey(identity, trip.trip_id));
+              await tx.objectStore("map_images").delete(imageKey(identity, "trip", trip.trip_id));
             }
           }
           await tx.done;
@@ -749,6 +797,173 @@ export function createSnapshotOperations(deps: SnapshotDeps): SnapshotOperations
   // Operations
   // -------------------------------------------------------------------------
 
+  // -------------------------------------------------------------------------
+  // Overview images (M07-MAP; Specification 6 §7.5, OFF-IMG-1–4)
+  // -------------------------------------------------------------------------
+
+  const pendingImages = new Set<Promise<void>>();
+
+  /**
+   * Generates `record`'s image in the background and attaches it with a
+   * separate, fully re-checked commit. Never awaited by the operation that
+   * stored `record` (OFF-IMG-2); every failure simply leaves no image.
+   */
+  function scheduleImage(kind: Kind, record: StoredLandmark | StoredTrip, start: Start): void {
+    const generate = deps.mapImages;
+    const fingerprint = mapImageFingerprint(record);
+    if (generate === undefined || fingerprint === null || record.status !== "available") return;
+    const task = (async () => {
+      const image = await generate(record as StoredAvailableLandmark | StoredAvailableTrip).catch(
+        () => null,
+      );
+      if (image === null) return;
+      const hold = deps.safety.acquireHold(); // DR-5: no write while an update holds the gate
+      if (hold === null) return;
+      try {
+        await attachImage(kind, record, fingerprint, image, start);
+      } finally {
+        hold.release();
+      }
+    })().catch(() => undefined);
+    pendingImages.add(task);
+    void task.finally(() => pendingImages.delete(task));
+  }
+
+  async function attachImage(
+    kind: Kind,
+    record: StoredLandmark | StoredTrip,
+    fingerprint: string,
+    image: { bytes: ArrayBuffer; width: number; height: number },
+    start: Start,
+  ): Promise<void> {
+    const identity = start.identity;
+    const id = recordId(record);
+    // `commit` re-checks the tab generation, D22, and the marker INSIDE the transaction.
+    await commit(start, async (tx, now): Promise<Decision<SnapshotResult>> => {
+      const skip: Decision<SnapshotResult> = { write: false, result: { kind: "not-saved" } };
+      // AC-44: nothing removed or invalidated since the operation started.
+      if ((await seqOf(tx, "deletions", deletionKey(identity, kind, id))) > start.startSeq) {
+        return skip;
+      }
+      const depicted =
+        "landmark_id" in record
+          ? [record.landmark_id]
+          : record.status === "available"
+            ? record.stops.filter((s) => s.is_available).map((s) => s.landmark.id)
+            : [];
+      for (const landmarkId of depicted) {
+        const seq = await seqOf(tx, "invalidations", recordKey(identity, landmarkId));
+        if (seq > start.startSeq) return skip;
+      }
+      // Still available, at the committed revision, depicting the same coordinates.
+      const raw: unknown = await tx.objectStore(storeOf(kind)).get(recordKey(identity, id));
+      const current = raw === undefined ? null : validRecord(kind, raw, identity);
+      if (
+        current === null ||
+        current.status !== "available" ||
+        current.revision !== record.revision ||
+        mapImageFingerprint(current) !== fingerprint
+      ) {
+        return skip;
+      }
+      const stored: StoredMapImage = {
+        ...owner(identity),
+        kind,
+        item_id: id,
+        revision: current.revision,
+        fingerprint,
+        provider: "usgs-topo",
+        media_type: "image/jpeg",
+        width: image.width,
+        height: image.height,
+        created_at: now,
+        bytes: image.bytes,
+      };
+      if (!validateStoredMapImage(stored).ok) return skip;
+      await tx.objectStore("map_images").put(stored);
+      // Re-publish the same entry (a new object) so views read the image.
+      const entry = entryFor(current);
+      return {
+        write: true,
+        publish:
+          kind === "landmark"
+            ? { landmarks: [[id, entry as LandmarkEntry]] }
+            : { trips: [[id, entry as TripEntry]] },
+        result: { kind: "refreshed" },
+      };
+    });
+  }
+
+  async function readImage(kind: Kind, rawId: string): Promise<MapImageView | null> {
+    const id = rawId.toLowerCase();
+    const start = await begin(null, null, "read");
+    if (!("identity" in start)) return null;
+    const identity = start.identity;
+    const locked = await security.coordinator.withLock(
+      createLockScope(),
+      SECURITY_LOCK,
+      "shared",
+      async (): Promise<MapImageView | null> => {
+        if (!security.generation.isCurrent(start.snapshot)) return null;
+        if (security.safetyLock.read() !== "absent") return null;
+        const db = await openDataDatabase(security);
+        if (db === null) return null;
+        let found: MapImageView;
+        try {
+          const tx: ReadTx = db.transaction([...STORES], "readonly");
+          const marker = validateStoredMarker(await tx.objectStore("meta").get("marker"));
+          const rawRecord: unknown = await tx
+            .objectStore(storeOf(kind))
+            .get(recordKey(identity, id));
+          const rawImage: unknown = await tx
+            .objectStore("map_images")
+            .get(imageKey(identity, kind, id));
+          await tx.done;
+          if (
+            !marker.ok ||
+            marker.record.account_id !== identity.accountId ||
+            marker.record.lifecycle_id !== identity.lifecycleId ||
+            rawRecord === undefined ||
+            rawImage === undefined
+          ) {
+            return null;
+          }
+          const current = validRecord(kind, rawRecord, identity);
+          const checked = validateStoredMapImage(rawImage);
+          if (current === null || current.status !== "available" || !checked.ok) return null;
+          const image = checked.record;
+          if (
+            image.account_id !== identity.accountId ||
+            image.lifecycle_id !== identity.lifecycleId ||
+            image.kind !== kind ||
+            image.item_id !== id ||
+            image.revision !== current.revision ||
+            image.fingerprint !== mapImageFingerprint(current)
+          ) {
+            return null;
+          }
+          found = {
+            bytes: image.bytes,
+            mediaType: image.media_type,
+            width: image.width,
+            height: image.height,
+          };
+        } catch {
+          return null;
+        } finally {
+          db.close();
+        }
+        // DR-3: nothing is handed out after a security transition.
+        return security.generation.isCurrent(start.snapshot) ? found : null;
+      },
+    );
+    return locked.kind === "done" ? locked.value : null;
+  }
+
+  async function settleMapImages(): Promise<void> {
+    while (pendingImages.size > 0) await Promise.allSettled([...pendingImages]);
+  }
+
   async function withHold<T>(run: () => Promise<T>): Promise<T | { kind: "updating" }> {
     const hold = deps.safety.acquireHold(); // DR-5: refused while an update holds the gate
     if (hold === null) return { kind: "updating" };
@@ -803,6 +1018,7 @@ export function createSnapshotOperations(deps: SnapshotDeps): SnapshotOperations
         });
       }
 
+      let written: StoredLandmark | null = null;
       const result = await commit(start, async (tx, now): Promise<Decision<SnapshotResult>> => {
         const stop = (result: SnapshotResult): Decision<SnapshotResult> => ({
           write: false,
@@ -841,7 +1057,10 @@ export function createSnapshotOperations(deps: SnapshotDeps): SnapshotOperations
           ...(mode === "refresh" ? { refreshed_at: now } : {}),
         });
         if (record === null) return stop({ kind: "stale", reason: "invalid" });
+        // OFF-IMG-4: an earlier image never outlives a rewrite of its record.
+        await tx.objectStore("map_images").delete(imageKey(identity, "landmark", id));
         await tx.objectStore("landmarks").put(record);
+        written = record;
         return {
           write: true,
           publish: { landmarks: [[id, entryFor(record)]] },
@@ -853,6 +1072,7 @@ export function createSnapshotOperations(deps: SnapshotDeps): SnapshotOperations
                 : { kind: "refreshed" },
         };
       });
+      if (written !== null && isStored(result)) scheduleImage("landmark", written, start);
       if (result.kind === "saved" && !persistenceRequested) {
         return { kind: "saved", persistence: await requestPersistence() };
       }
@@ -896,6 +1116,7 @@ export function createSnapshotOperations(deps: SnapshotDeps): SnapshotOperations
           }
           const marker = projectUnavailableTrip(current, now, current.revision + 1);
           if (marker === null) throw new Error("trip marker projection failed");
+          await tx.objectStore("map_images").delete(imageKey(identity, "trip", id));
           await tx.objectStore("trips").put(marker);
           return {
             write: true,
@@ -907,6 +1128,7 @@ export function createSnapshotOperations(deps: SnapshotDeps): SnapshotOperations
 
       // An available trip: validated unavailable stops are authoritative landmark evidence.
       const unavailableStops = unavailableStopIds(response.body);
+      let writtenTrip: StoredTrip | null = null;
       const decide = async (tx: WriteTx, now: string): Promise<Decision<SnapshotResult>> => {
         // Authoritative unavailable stops are ALWAYS applied, even when this
         // trip's own write stops early (DR-7): the trip is not recreated, but
@@ -958,7 +1180,9 @@ export function createSnapshotOperations(deps: SnapshotDeps): SnapshotOperations
             : projected;
         // Authoritative unavailable stops propagate to the other saved copies.
         const propagated = await applyUnavailability(tx, identity, unavailableStops, now, id);
+        await tx.objectStore("map_images").delete(imageKey(identity, "trip", id));
         await tx.objectStore("trips").put(record);
+        writtenTrip = record;
         return {
           write: true,
           publish: {
@@ -977,6 +1201,7 @@ export function createSnapshotOperations(deps: SnapshotDeps): SnapshotOperations
         unavailableStops.length > 0
           ? await commitUnavailability(start, unavailableStops, [], decide)
           : await commit(start, decide);
+      if (writtenTrip !== null && isStored(result)) scheduleImage("trip", writtenTrip, start);
       if (result.kind === "saved" && !persistenceRequested) {
         return { kind: "saved", persistence: await requestPersistence() };
       }
@@ -998,6 +1223,7 @@ export function createSnapshotOperations(deps: SnapshotDeps): SnapshotOperations
         const key = recordKey(identity, id);
         const existed = (await store.get(key)) !== undefined;
         await store.delete(key);
+        await tx.objectStore("map_images").delete(imageKey(identity, kind, id)); // OFF-IMG-4
         // The removal is recorded so a late response never recreates it (DR-7).
         const seq = await nextSequence(tx, identity);
         const deletion: StoredDeletion = { ...owner(identity), kind, item_id: id, seq };
@@ -1136,11 +1362,18 @@ export function createSnapshotOperations(deps: SnapshotDeps): SnapshotOperations
       if (landmarks.size > 0) await read<LandmarkEntry>("landmark", null);
       if (trips.size > 0) await read<TripEntry>("trip", null);
     },
+    getMapImage: (kind, id) => readImage(kind, id),
+    settleMapImages,
   };
 }
 
 function recordId(record: StoredLandmark | StoredTrip): string {
   return "landmark_id" in record ? record.landmark_id : record.trip_id;
+}
+
+/** Results after which a fresh available record was committed (an image may follow). */
+function isStored(result: SnapshotResult): boolean {
+  return result.kind === "saved" || result.kind === "refreshed" || result.kind === "restored";
 }
 
 /** Landmark IDs of the VALIDATED unavailable stops of an owner-trip response (OFF-EV-2). */

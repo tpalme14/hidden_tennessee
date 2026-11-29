@@ -1,5 +1,11 @@
 import type { DBSchema, IDBPDatabase } from "idb";
-import type { OfflineDataSchema, OfflineStateSchema, OpenResult, ProbeResult } from "./db";
+import {
+  DATA_SCOPED_STORES,
+  type OfflineDataSchema,
+  type OfflineStateSchema,
+  type OpenResult,
+  type ProbeResult,
+} from "./db";
 import {
   AUTH_LOCK,
   createLockScope,
@@ -207,8 +213,6 @@ async function readStateDatabase(
   }
 }
 
-const SCOPED_STORES = ["landmarks", "trips", "invalidations", "deletions"] as const;
-
 /** True when a data-store primary key belongs to `owner` ([account_id, lifecycle_id] prefix). */
 export function isOwnedKey(key: unknown, owner: readonly [string, string] | null): boolean {
   return owner !== null && Array.isArray(key) && key[0] === owner[0] && key[1] === owner[1];
@@ -229,7 +233,11 @@ async function readDataDatabase(
   const db = await openSafely(deps.openData);
   if (db === null) return unreadable;
   try {
-    const tx = db.transaction(["meta", ...SCOPED_STORES], "readonly");
+    // M07-MAP: a version 1 database (seen only by the non-creating probe, which
+    // never upgrades) has no `map_images` store; every store it has is read.
+    const present = new Set<string>([...db.objectStoreNames]);
+    const scoped = DATA_SCOPED_STORES.filter((name) => present.has(name));
+    const tx = db.transaction(["meta", ...scoped], "readonly");
     const meta = tx.objectStore("meta");
     const marker = markerEvidence(await meta.get("marker"));
     const owner: [string, string] | null =
@@ -258,7 +266,7 @@ async function readDataDatabase(
     }
     let records = metaKeys.length;
     let saved = 0;
-    for (const name of SCOPED_STORES) {
+    for (const name of scoped) {
       const store = tx.objectStore(name);
       const total = await store.count();
       records += total;

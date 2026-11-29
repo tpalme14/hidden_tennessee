@@ -20,6 +20,17 @@ describe("parseDiscoveryParams", () => {
     expect(state.wasNormalized).toBe(false);
   });
 
+  it("M07-MAP: basemap is imagery or topo; absent or unknown values are Street, without a normalization notice", () => {
+    expect(parseDiscoveryParams(params({})).basemap).toBe("street");
+    expect(parseDiscoveryParams(params({ basemap: "imagery" })).basemap).toBe("imagery");
+    expect(parseDiscoveryParams(params({ basemap: "topo" })).basemap).toBe("topo");
+    for (const value of ["street", "TOPO", "satellite", "", "osm"]) {
+      const state = parseDiscoveryParams(params({ basemap: value }));
+      expect(state.basemap).toBe("street");
+      expect(state.wasNormalized).toBe(false);
+    }
+  });
+
   it("trims and caps q at 100 characters", () => {
     const state = parseDiscoveryParams(params({ q: `  ${"x".repeat(150)}  ` }));
     expect(state.q).toBe("x".repeat(100));

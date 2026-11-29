@@ -276,9 +276,15 @@ describe("residual cleanup (ordinary)", () => {
 });
 
 describe("full cleanup", () => {
-  it("ordinary without a valid marker: clears all five stores in ONE transaction; intent, failure record, and D22 survive", async () => {
+  it("ordinary without a valid marker: clears every data store (incl. map_images, M07-MAP) in ONE transaction; intent, failure record, and D22 survive", async () => {
     world = createOfflineTestWorld();
     await putData("landmarks", landmark(ACCOUNT_A, LIFECYCLE_1));
+    await putData("map_images", {
+      account_id: ACCOUNT_A,
+      lifecycle_id: LIFECYCLE_1,
+      kind: "landmark",
+      item_id: ITEM_1,
+    });
     await putData("trips", { ...landmark(ACCOUNT_A, LIFECYCLE_1), trip_id: ITEM_1 });
     await putData("invalidations", invalidation(ACCOUNT_A, LIFECYCLE_1));
     await putData("deletions", deletion(ACCOUNT_A, LIFECYCLE_1));
@@ -305,11 +311,27 @@ describe("full cleanup", () => {
       "deletions",
       "invalidations",
       "landmarks",
+      "map_images",
       "meta",
       "trips",
     ]);
+    expect(await withData((db) => db.count("map_images"))).toBe(0);
     expect(await stateRecords()).toEqual({ intent, failure });
     expect(world.storage.getItem(SAFETY_LOCK_KEY)).toBe("true");
+  });
+
+  it("M07-MAP: a foreign lifecycle's overview image is residual, and residual cleanup removes it", async () => {
+    world = createOfflineTestWorld();
+    await putData("meta", marker());
+    await putData("map_images", {
+      account_id: ACCOUNT_B,
+      lifecycle_id: LIFECYCLE_2,
+      kind: "trip",
+      item_id: ITEM_1,
+    });
+    const result = await cleanupResidual(createOfflineTestTab(world));
+    expect(result).toMatchObject({ kind: "cleaned", mode: "residual" });
+    expect(await withData((db) => db.count("map_images"))).toBe(0);
   });
 
   it("ordinary for a terminated lifecycle (pending intent): the surviving marker is removed", async () => {

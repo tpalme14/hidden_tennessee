@@ -13,6 +13,7 @@ import {
   type GeoBbox,
   type GeoOrigin,
 } from "../map/geo";
+import type { BasemapId } from "../map/tile-config";
 import { parseDiscoveryParams, type DiscoveryUrlState } from "./discoveryUrlState";
 
 export interface DiscoveryUrlActions {
@@ -30,6 +31,8 @@ export interface DiscoveryUrlActions {
   exitProximity: () => void;
   /** Frequent pan/zoom camera-position updates — `replaceState` (spec §9.6: "frequent viewport changes"). */
   updateViewport: (center: [number, number], zoom: number) => void;
+  /** The basemap selector (M07-MAP) — `replaceState`; display only, never a search. */
+  selectBasemap: (basemap: BasemapId) => void;
 }
 
 /**
@@ -198,6 +201,22 @@ export function useDiscoveryUrlState(): [DiscoveryUrlState, DiscoveryUrlActions]
     [setSearchParams],
   );
 
+  /** M07-MAP (MAP-5): display-only, so it replaces history and never triggers a search. */
+  const selectBasemap = useCallback(
+    (basemap: BasemapId) => {
+      setSearchParams(
+        (prev) => {
+          const next = new URLSearchParams(prev);
+          if (basemap === "street") next.delete("basemap");
+          else next.set("basemap", basemap);
+          return next;
+        },
+        { replace: true },
+      );
+    },
+    [setSearchParams],
+  );
+
   // Memoized so the returned actions object itself stays referentially
   // stable across renders whenever its (already individually memoized)
   // methods don't change — otherwise every `useDiscoveryUrlState` render
@@ -216,6 +235,7 @@ export function useDiscoveryUrlState(): [DiscoveryUrlState, DiscoveryUrlActions]
       commitRadius,
       exitProximity,
       updateViewport,
+      selectBasemap,
     }),
     [
       commitText,
@@ -225,6 +245,7 @@ export function useDiscoveryUrlState(): [DiscoveryUrlState, DiscoveryUrlActions]
       commitRadius,
       exitProximity,
       updateViewport,
+      selectBasemap,
     ],
   );
 

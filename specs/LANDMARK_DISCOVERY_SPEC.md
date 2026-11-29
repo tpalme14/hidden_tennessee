@@ -48,6 +48,13 @@ These are binding requirements for this draft. They must not be silently changed
 ### 3.2 Map Interaction
 
 - Users can pan and zoom using supported pointer and keyboard interactions.
+- *Clarification (November 29, 2026, M07-MAP, decisions MAP-3 to MAP-5; approved by the developer):*
+  - **Wheel zoom:** on the **discovery map only**, the mouse wheel zooms toward the cursor while the pointer is over the map. Outside the map the page scrolls normally. Keyboard controls, zoom buttons, and touch gestures are unchanged. The other maps keep wheel zoom off.
+  - **Basemap selector:** a compact, keyboard- and screen-reader-operable "Map style" control offers **Street** (the default), **Satellite / Aerial**, and **Topographic** (ADR-004 amendment, 2026-11-29). Only the selected basemap is loaded.
+  - **Switching keeps everything:** the map position, zoom, markers, filters, results, pending-area state, and focus behaviour are unchanged.
+  - **URL:** the choice is kept in the URL as `basemap=imagery|topo`, with Street omitted (§9.6). An unknown value is normalized to Street.
+  - **Attribution:** the attribution follows the selected provider.
+  - **Map movement:** switching never triggers a search.
 - After a meaningful map extent change, show **“Search this area”**. Until activated, preserve the currently loaded results and make clear they reflect the previously searched area.
 - Activating the action searches the current visible map extent using the existing name/category filters, updates the map and list together, and clears the pending-area indicator.
 - Changing name or category filters executes a new search against the **last committed search area**, not an uncommitted panned extent. The UI must make that distinction understandable.

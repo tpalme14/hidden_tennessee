@@ -11870,6 +11870,196 @@ The isolated local restore rehearsal follows, under separate authorization, befo
   - record what was actually tested, and record anything not tested as unverified.
 - **Firefox, Safari, and iOS compatibility verification** (assigned to M07 on 2026-11-27; open in `docs/RELEASE_CHECKLIST.md`), including iOS Safari storage eviction for saved offline copies, a documented limitation since ADR-007.
 
+### M07-MAP: Map enhancements (approved scope expansion, 2026-11-29)
+
+**Status:** Planning. The plan below **awaits developer approval** (decisions MAP-1 to MAP-6). Nothing is implemented, no dependencies are installed, and nothing is provisioned. The developer approved three features: mouse-wheel zoom on the discovery map, selectable basemaps (street, satellite, topographic), and static offline topographic snapshots. The scope freeze still applies to everything else.
+
+**Evidence (gathered 2026-11-29):**
+
+- **USGS The National Map** (`basemap.nationalmap.gov`, services `USGSTopo` and `USGSImageryOnly`):
+  - **Terms:** the USGS FAQ (https://www.usgs.gov/faqs/what-are-terms-uselicensing-map-services-and-data-national-map) says the map services and data are "free and in the public domain" and "There are no restrictions". It *requests* the acknowledgment "Map services and data available from U.S. Geological Survey, National Geospatial Program."
+  - **Access:** no key, no account, no payment. No published rate limit was found, and there is no availability guarantee.
+  - **CORS** (observed with curl, not documented): tiles return `Access-Control-Allow-Origin: *` and `Cache-Control: max-age=86400`.
+  - **Zoom:** tiles exist to **z16** in Tennessee; z17 returns 404. The URL order is `{z}/{y}/{x}`.
+  - **Contours:** visible and labelled (for example 5000 and 5500 ft) on USGSTopo tiles at z12 and z13 in the Smokies. Not checked below z12.
+  - **Imagery** is mostly 1 m NAIP **aerial** photography ("USDA, USGS The National Map: Orthoimagery").
+  - `USGSImageryTopo` was retired on 2026-11-16 (per the research). Not used.
+- **Rejected:**
+  - **Esri:** its terms allow offline use only through Esri software, forbid harvesting and redistributing tiles, and the World Imagery item says "not intended … to export tiles for offline".
+  - **OpenStreetMap (OSM) for snapshots:** the OSMF policy says "Offline use is not permitted on tile.openstreetmap.org".
+  - **OpenTopoMap:** CC-BY-SA share-alike, a volunteer server, and offline use is not addressed.
+  - **EOX Sentinel-2 cloudless:** non-commercial licence, 10 m resolution, rate-limited.
+- **Conclusion:** USGS is the only candidate that is free with no key, has CORS, and **clearly** permits storing a derived image offline. It is not documented specifically for offline use; it is permitted because the data is public domain with no restrictions.
+
+**Conflicts with approved documents.** These are resolved only by the approval of MAP-1; nothing is edited before then.
+
+- `specs/OFFLINE_PWA_SPEC.md` §7.4: "No offline tile download, prefetching, or tile caching … may be implemented, and the interface must not offer, advertise, or imply offline map downloads." §7.4 also says FR-14 reconsideration "requires a new, explicit developer decision".
+- `specs/OFFLINE_PWA_SPEC.md` AC-30: forbids the words "download", "offline map", "map region", "save map", and "tiles" on offline and profile pages.
+- `docs/DECISIONS.md` ADR-004 amendment Z9: "no offline storage, prefetching, bulk downloads, or service-worker tile caching". The OSM-only providers have no satellite or topographic layer. The ADR-007 amendment item 3 makes the FR-14 provisions inactive until an explicit decision.
+- Also affected: `specs/DEPLOYMENT_TESTING_RELEASE_SPEC.md` (lines 109 and 172–174), `docs/PROJECT_PLAN.md` (FR-14 "formally deferred"), and `DEPLOYMENT.md` §12.
+- **Proposed resolution:** a narrow amendment.
+  - **Permitted:** per saved landmark or trip, **one static image** composed in the browser from **USGS public-domain** topographic tiles, only when the user saves or refreshes it.
+  - **Still prohibited:** storing tiles, interactive offline maps, prefetching, service-worker tile caching, and any OSM tiles offline.
+  - **Wording:** the UI calls it a "topographic overview image". AC-30 is reworded so that it still forbids offering *map or tile downloads*.
+
+**Approach**
+
+1. **Mouse-wheel zoom** (`frontend/src/map/LandmarkMap.tsx`):
+   - Set `scrollWheelZoom` to `true` on the **main discovery map only**. Leaflet zooms toward the cursor by default.
+   - The other maps keep `false`: profile, trip, Nearby, and the inert favorites preview.
+   - Page scrolling outside the map is unaffected; keyboard, zoom buttons, and pinch keep their defaults.
+2. **Selectable basemaps** (discovery map):
+   - **Registry:** `map/tile-config.ts` becomes a three-entry basemap registry:
+     - `street`: the existing OSM configuration, with its build-time override and attribution rule unchanged;
+     - `imagery`: `USGSImageryOnly`;
+     - `topo`: `USGSTopo`.
+     - Each entry has its attribution and `maxNativeZoom: 16` for USGS; Leaflet upscales above z16, and the map's existing maximum zoom is unchanged.
+   - **Layer:** exactly one `<TileLayer key={basemap}>` is rendered, so **only the selected basemap loads**. `MapContainer`, markers, filters, and the viewport persist.
+   - **Selector:** a compact, native radio group ("Map style": Street / Satellite / Topographic) in a `fieldset` overlaid at the map's top right. It is keyboard and screen-reader operable, uses the existing branding tokens, and meets the 24 px target size.
+   - **State:** the selection is kept in the URL (`basemap=imagery|topo`, omitted for street) beside `lat`, `lng`, and `zoom`, so it survives reloads and sharing. Other maps stay on street.
+3. **Static offline topographic snapshots** (`frontend/src/offline/`):
+   - **Generation** (new `mapSnapshot.ts`):
+     - pure geometry: Web Mercator tile range and pixel offsets for a 640×400 image;
+     - fetch tiles with `fetch(..., {mode: "cors", credentials: "omit"})`, then `createImageBitmap`, drawn onto an `OffscreenCanvas` (or a canvas);
+     - draw the markers and an attribution strip **into** the image;
+     - encode with `toBlob` as JPEG at quality 0.8 (expected size 40–120 KB);
+     - at most 12 tile requests, an 8-second total timeout, and **always USGSTopo**.
+   - **Landmark:** centred at **z14**, about a 3.5 × 2.2 km view, with one marker.
+   - **Trip:** the bounds of the available stops, with padding, clamped between **z9 and z14**.
+     - **Numbered markers** reuse `trips/tripMapMarkers.ts`, including the grouping of co-located stops.
+     - A single stop uses z14; no available stops means no image.
+     - Contours may be faint below z12 on very large trips (a limitation).
+   - **Storage:**
+     - `tnle-offline-data` moves to version 2 with a new `map_images` store, keyed `[account_id, lifecycle_id, kind, id]`, with a `by_lifecycle` index and its own strict validator.
+     - Each record holds `{schema_version, account_id, lifecycle_id, kind, id, provider: "usgs-topo", geometry_fingerprint, created_at, width, height, image: Blob}`.
+     - **The existing landmark and trip record shapes are unchanged.**
+   - **Save and refresh flow** (explicit user action in `OfflineCopyControl` only):
+     - generate the image first, then write the record **and** the image in the existing single transaction;
+     - if generation fails or times out, save the record without an image and remove any stale image;
+     - if writing fails with quota exceeded, retry once **without** the image;
+     - a snapshot failure never blocks the save.
+   - **Display:** an image is shown only when its `geometry_fingerprint` matches the record's current coordinates and stops.
+     - Offline pages show `<img alt="Topographic overview of …">` with the visible text "Map: U.S. Geological Survey, The National Map".
+     - It is non-interactive, so there is still no `.leaflet-container`.
+   - **Isolation, deletion, and invalidation:**
+     - images follow the same account and lifecycle keys;
+     - removing a single copy, cleanup, "Delete all", sign-out cleanup, and **unavailability** (OFF-SNAP-3 and OFF-SNAP-6, where coordinates are removed) also delete the image in the same transaction;
+     - the security generation applies to image reads as it does to records.
+   - **Privacy:** the image is derived only from coordinates the app already stores (public landmarks and the user's own trip stops). The device location is never used.
+     - Tile requests reveal the tile area to USGS, as viewing the online map already does with OSM.
+     - The site's existing `Referrer-Policy: strict-origin` sends only the origin.
+   - **Service worker:** unchanged (no `runtimeCaching`). OFF-SW-3 and AC-27 stay true, because images live in IndexedDB, not Cache Storage.
+4. **Documents** (once MAP-1 is approved):
+   - `OFFLINE_PWA_SPEC` v1.2: §7.4, a new OFF-SNAP image requirement, and AC-30 reworded;
+   - `LANDMARK_DISCOVERY_SPEC`: wheel zoom and the basemap selector;
+   - ADR-004 (providers) and ADR-007 (narrow FR-14 activation);
+   - `DEPLOYMENT_TESTING_RELEASE_SPEC`, `PROJECT_PLAN` FR-14, `DEPLOYMENT.md` §12, and the README attribution.
+
+**Files** (expected): `map/tile-config.ts`, `map/LandmarkMap.tsx`, a new `map/BasemapSelector.tsx`, `routes/discoveryUrlState.ts`, `routes/DiscoveryPage.tsx`, the new `offline/mapSnapshot.ts`, `offline/db.ts`, `offline/records.ts`, `offline/snapshots.ts`, `offline/cleanup.ts`, `offline/OfflineCopyControl.tsx`, `routes/OfflineLandmarkPage.tsx`, `routes/OfflineTripPage.tsx`, the CSS, their tests, a shared e2e helper that stubs USGS tiles, and the documents above. **No new dependencies.**
+
+**Verification (focused; one full gate run at the end):**
+
+- **Unit tests:**
+  - the basemap registry and the URL state;
+  - the snapshot geometry: tile range, offsets, trip framing, zoom clamping, the 12-tile cap, and marker numbering and grouping;
+  - the `map_images` validator, the version 1 → 2 upgrade that keeps existing data, the fingerprint match, and every deletion path;
+  - failure and quota fallbacks with mocked generation.
+- **Playwright** (Chromium, with real canvas; tiles stubbed by route with `Access-Control-Allow-Origin`):
+  - the wheel over the discovery map changes the zoom while the page does not scroll; the wheel outside the map scrolls the page;
+  - switching layers keeps `lat`, `lng`, and `zoom` and the markers, and only the selected host is requested;
+  - the selector works by keyboard, and axe passes;
+  - a saved landmark and a saved trip show an image offline with attribution, the trip with numbered markers;
+  - a stubbed USGS 500 still saves and shows no image;
+  - sign-out and "Delete all" remove the images.
+- **Then:** the full gates once, and on the deployed site a manual check of each basemap and one saved snapshot (including on iPhone, in the planned PWA check).
+
+**Decisions for approval:**
+
+- **MAP-1:** approve the narrow amendments to the offline spec (§7.4 and AC-30), ADR-004 Z9, and ADR-007 (FR-14) described above.
+- **MAP-2:** providers: `USGSImageryOnly` for "Satellite" and `USGSTopo` for "Topographic" (live layer and snapshots); OSM stays "Street".
+- **MAP-3:** the selector label "Satellite" (requested) or "Aerial imagery" (accurate for NAIP). Recommended: "Satellite", with "USGS aerial imagery" in the attribution.
+- **MAP-4:** the basemap selector and wheel zoom on the **discovery map only**. Recommended: yes.
+- **MAP-5:** keep the basemap selection in the URL (`basemap=`). Recommended: yes.
+- **MAP-6:** snapshot parameters: 640×400 JPEG; landmarks at z14; trips clamped z9–z14. Recommended: yes.
+
+**Blockers:** none. **Risks:**
+
+- USGS has no availability guarantee and no documented CORS. A failure shows blank tiles online and no snapshot offline; neither blocks the app.
+- Contours appear only at z12 and above for zoomed-out trips.
+- The images add up to about 25 MB at the 200-landmark and 25-trip limits, handled by the quota fallback.
+- iOS storage eviction (ADR-007 limitation) applies to images too.
+
+**Approval (developer, 2026-11-29):**
+- M07-MAP and MAP-1 to MAP-6 were approved. MAP-3 was adjusted: the imagery layer is labelled **"Satellite / Aerial"**, with accurate USGS aerial-imagery attribution.
+- The narrow specification and ADR amendments are authorized. Interactive offline maps, persistent tile caching, bulk downloads, and prefetching remain prohibited.
+- The provider-availability, contour-visibility, and iOS-storage limitations are accepted without scope expansion.
+- Commit, push, and deployment remain subject to review.
+
+**Implementation (2026-11-29; implemented and verified locally; awaiting review):**
+- **Amendments applied:**
+  - Specification 6 §7.5 (OFF-IMG-1 to OFF-IMG-5), AC-42 to AC-46, the AC-30 note, and §11;
+  - Specification 2 §3.2 clarification;
+  - ADR-004 and ADR-007 amendments;
+  - Specification 7 §10.4.2 note; `PROJECT_PLAN` FR-14 note;
+  - `DEPLOYMENT.md` §12;
+  - the `spec-driven-development` skill guardrail, given the narrow exception.
+- **Wheel zoom:** `LandmarkMap` (the discovery map only) sets `scrollWheelZoom`. The other four maps are unchanged (`false`).
+- **Basemaps:**
+  - a `tile-config.ts` registry: Street, the existing OSM entry with its build-time override; `USGSImageryOnly`; and `USGSTopo`, both with `maxNativeZoom` 16 and `maxZoom` 18;
+  - one keyed `TileLayer`;
+  - `BasemapSelector`: a native radio `fieldset` overlaid bottom-right, showing the choice at once and then following the URL;
+  - `basemap=` URL state through `selectBasemap` (replace, never a search).
+- **Overview images:**
+  - `offline/mapSnapshot.ts`: pure geometry plus browser composition. Up to 12 `USGSTopo` tiles are fetched (CORS, credentials omitted) into a canvas, with markers numbered via `tripMapMarkers` and the attribution drawn into a 640×400 JPEG. There is an 8 s timeout, and any failure gives no image.
+  - `tnle-offline-data` version 2 adds `map_images`. The record is a validated `StoredMapImage` holding an `ArrayBuffer` with a JPEG signature check, bound to the revision and a coordinate fingerprint.
+  - `DATA_SCOPED_STORES` is shared by cleanup and inspection. The probe accepts version 1 as it is, so a previous-release database stays readable.
+  - `snapshots.ts` deletes the image in every record rewrite, removal, invalidation, trip partial invalidation, marker, and fallback deletion. After a stored save or refresh, a background task generates the image and attaches it through a separate, fully re-checked commit. A gated `getMapImage` and `settleMapImages` (for tests) were added.
+  - `OfflineMapImage` is shown on the offline landmark and trip pages. The production generator is wired in `createBrowserAccountSecurity` (undefined where capabilities are missing).
+
+**Verification (local, 2026-11-29):**
+- **New and updated unit tests:**
+  - **snapshots, 11 new:**
+    - storage and binding;
+    - non-blocking and failure behaviour;
+    - removal, unavailability, and lifecycle change during generation;
+    - a trip stop invalidated during generation;
+    - deletion of trip and landmark images with a stop's restriction;
+    - refresh replacement;
+    - the display gate (stale revision, moved coordinates, non-JPEG, other account);
+    - removal, and no generator.
+  - **mapSnapshot, 9:** projection against the standard formula; the landmark plan with ≤ 12 tiles; trip zoom 14 / fitted / clamped 9; the numbering and grouping of available stops only; the USGSTopo URL and order; the record validator and fingerprint; the capability gate.
+  - **db:** version 2 inventory; a **version 1 → 2 upgrade keeping records (AC-46)**; the probe reading version 1 without upgrading; newer versions refused.
+  - **cleanup:** `map_images` cleared in the single transaction; a foreign image removed as residual.
+  - **LandmarkMap, URL state, OfflineMapImage.**
+- **Playwright `e2e/map-features.spec.ts`** (Chromium; tiles intercepted with a solid-colour PNG and `Access-Control-Allow-Origin`): **5 tests, passed 15 of 15 across 3 repeats.**
+  - **Wheel zoom:** toward the cursor, with no page scroll; outside the map the page scrolls; the zoom buttons are unchanged.
+  - **Basemap switch:**
+    - position, zoom, categories, and markers are kept; no search is triggered;
+    - only the selected host is requested; no Street tiles load after switching;
+    - the attribution follows the layer; arrow keys operate it; it persists across a reload; an unknown value means Street;
+    - axe found **no violations**.
+  - **[real] landmark image:**
+    - one 640×400 JPEG; the tile colour is drawn, along with the marker pixels and the attribution strip;
+    - only USGSTopo z14 is requested (≤ 12 tiles), never imagery;
+    - the offline view shows the image with its alternative text and attribution, and no Leaflet container.
+  - **[real] trip image with numbered badges:** a stop made SENSITIVE and the landmark copy refreshed leave **no trip or landmark image**. The trip view says no image is stored.
+  - **[real] USGS 503:** the save succeeds, and the copy states that no image is stored.
+- **Defects found and fixed during verification:**
+  1. The radio briefly reverted while the URL update was pending (Playwright "did not change its state"). The selector now shows the choice immediately.
+  2. **A full page load during generation ends the background work, so that copy gets no image** (by design non-blocking; the next refresh creates one). The test now waits before navigating; this is recorded as a limitation.
+- **Full gates (one run, 2026-11-29, all passed):**
+  - Prettier, ESLint (root, backend, frontend), `tsc` (backend, frontend), and both builds;
+  - backend unit **587/587** and backend integration **873/873**;
+  - frontend Vitest **3,220/3,220**;
+  - Playwright **262/262** (`chromium` + `chromium-sw`).
+  - **Totals:** 4,942 executions and 4,940 unique tests (previously 4,905; +37 = 32 frontend + 5 Playwright).
+  - `LandmarkSearch.tsx` is unchanged (`c4511e4666e3dc4d`), and nothing is staged.
+- **Not verified:**
+  - the live USGS service in the deployed app, and its CORS behaviour from the production origin (only observed with curl);
+  - real iPhone Safari composition and storage;
+  - Firefox and Safari generally;
+  - contour visibility on real zoomed-out trips.
+
 ### M07-T06: Finalize Documentation
 
 **Status:** Proposed
@@ -12085,6 +12275,42 @@ If a conflict exists between this plan and another approved project document, fo
 **Current Milestone:** M01 — Landmark Data Foundation is **Complete**. M02 — Landmark Discovery: all eight tasks (M02-T01 through M02-T08) are **Complete**; the milestone's own completion criteria (below M02-T08) have **not yet been formally reviewed and ticked** — in particular "Primary discovery workflows are usable on mobile devices" has only mobile-*width* layout evidence (M02-T01/M02-T02), not touch-device verification, and "Geographic discovery satisfies its specification" and the real-`PUBLIC`-data items depend on the unresolved classification policy. Milestone closure is a developer decision to be taken explicitly. M03 — User Accounts and Favorites is **formally CLOSED (2026-11-20)**: M03-T01 (design), M03-T02 (authentication backend), M03-T03 (authentication interface, Complete 2026-11-18 with all six increments accepted), and M03-T04 (authorization infrastructure, Complete 2026-11-20) Complete; M03-T05 (favorites data model and API, Complete 2026-11-20 with all five increments accepted) Complete; M03-T06 (favorites interface) Complete 2026-11-20 (Increments 1–5 and 6A–6E accepted; committed as `c34d161`, pushed, and verified by GitHub Actions run #24). All six M03 tasks are Complete, and the developer formally closed Milestone 03 on 2026-11-20 after a read-only closure review: all five completion criteria (below M03-T06) are ticked with evidence and no milestone blocker was found. **Milestone closure is not production release readiness** — the release blockers, accepted limitations, and deferred improvements listed with the M03 completion criteria are carried forward. M04 — Ratings and Reviews is **Complete (closure approved by the developer 2026-11-23)**: M04-T01 (design) Complete 2026-11-21; M04-T02 (reviews backend) Complete 2026-11-22; M04-T03 (reviews interface) Complete 2026-11-22; M04-T04 (protection and moderation verification) Complete 2026-11-23. All five M04 completion criteria are ticked with evidence (closure record, accepted limitations, release blockers, and deferred improvements with the M04 completion criteria). M04 is committed and CI-verified: M04-T02 through M04-T04 committed as `6006978` and pushed to `origin/main` 2026-11-23; GitHub Actions run #28 success (quality and regression jobs). M05 — Trip Planning is **Complete (closure approved by the developer 2026-11-24; 6 of 6 tasks)**: M05-T01 (design) Complete 2026-11-23 (Specification 5 v1.1 approved, ADR-014 accepted); M05-T02 (trip data model) Complete 2026-11-23 (`20261123000000_trips` applied to `landmarks_test` and `landmarks_dev`); M05-T03 (trip management API) Complete 2026-11-23; M05-T04 (trip planning interface) Complete 2026-11-24; M05-T05 (nearby landmark discovery) Complete 2026-11-24; M05-T06 (saved trips) Complete 2026-11-24. All five M05 completion criteria are ticked with evidence (with the M05 completion criteria). M05 is **committed, pushed, and CI-verified**: milestone commit `0d2e535` (CI run #30 failed; diagnosed and corrected), corrective commit `89ad0ef`, GitHub Actions run #31 success (2026-11-25; record after the M05 completion criteria). Milestone completion is not production release readiness. M06 — Offline Access: not started.
 
 **Current Task:** **M07-T05 — Prepare Deployment: In Progress.**
+- **M07-MAP (wheel zoom, selectable basemaps, static USGS topographic overview images) was implemented and verified locally 2026-11-29 and awaits review.**
+  - All gates passed: 4,942 executions.
+  - Commit, push, and deployment are pending review, together with the import record and the `render.yaml` correction.
+- **Phase 3 checkpoint (2026-11-28):**
+  - Phase 2 was accepted.
+  - Commit `26a2671` was pushed to `main`, excluding `LandmarkSearch.tsx`; the scope, privacy and secrets review passed.
+  - Remote CI run 46210806923 passed: `regression` **success** and `quality` **success**, each verified individually.
+  - **Deployment:** Render's documentation says a Blueprint update redeploys affected services. Auto Sync is on, and `render.yaml` changed, so a deploy of `26a2671` is expected from the sync; the developer confirms it in Render Events before any manual deploy.
+  - **Hosted verification (developer-run, 2026-11-28):**
+    - `26a2671` deployed successfully; all expected environment variables were confirmed; health returned 200.
+    - **HSTS was absent** on HEAD and GET (cause not investigated).
+    - Client address: the plain request returned 200, the spoofed `CF-Connecting-IP` request **403**, and the spoofed `X-Forwarded-For` request 200. **The database inspection did not establish the expected per-client bucket with count 2**; the spoofed address was absent. The independent-network test was skipped.
+    - `AUTH_CLIENT_IP_HEADER` was **reverted to empty** in Render and redeployed; `render.yaml` keeps it empty, uncommitted until the next commit.
+  - **Production landmark import (developer-run, 2026-11-28; reported 2026-11-29):**
+    - The production Neon database was confirmed with all 5 migrations applied.
+    - **Pre-import backup** succeeded (PostgreSQL and `pg_dump` 17.12; 12 table-data entries; checksum and metadata).
+    - **Preflight:**
+      - 1,693 input occurrences, with 1 exact duplicate, giving **1,692 accepted unique records**;
+      - 1,692 insertions;
+      - 0 rejected, 0 updates, 0 reactivations, 0 retirements, and 0 geographic warnings.
+    - **Import:** 1,692 inserted; 0 updated, reactivated, or retired.
+    - **Post-import backup** `hidden-tennessee-20261128-205117-post-import.dump.enc` (122,304 bytes) was written with its checksum and metadata.
+    - **Post-import restore rehearsal: PASSED.** 5 migrations; 1,692 total, 1,692 `PUBLIC` and active, and 1,692 with a location; 0 users, favorites, reviews, or trips.
+    - Three encrypted backups are retained.
+    - **Live map markers were observed.**
+    - **Not yet reported, and therefore not complete:**
+      - the Neon SQL Editor checks (categories, source files);
+      - the remaining smoke tests (search and filters, profile attribution, Nearby);
+      - confirmation that the restore container was cleaned up and the session secrets cleared.
+  - **Disposition (developer, 2026-11-28):** no further hardening cycle. HSTS and per-client rate limiting are **unresolved and recorded as future work**; registration stays disabled. The backup tooling is accepted (local verification and both CI jobs). **Next: the production landmark import (DEPLOYMENT.md §7).**
+- **Scope freeze (developer directive, 2026-11-28):** the remaining work is limited to:
+  1. this checkpoint;
+  2. the production landmark import, with backups and restore verification (**next**);
+  3. enabling and verifying email, registration, trip sharing, and iPhone PWA use;
+  4. the academic documentation and submission.
+  - New tasks are only for a material security risk, data-loss risk, core functional defect, or unmet assignment requirement; non-blocking limitations become future work.
 - **Phase 2 (HSTS, backup and restore safeguards, opt-in `CF-Connecting-IP`) was implemented and verified locally 2026-11-28 and awaits review.**
   - All gates passed: 4,905 executions (4,903 unique tests).
   - Phase 3 (staging, commit, push, production configuration, deployment, and hosted verification) is **not authorized**.

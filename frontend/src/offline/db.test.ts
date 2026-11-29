@@ -92,6 +92,21 @@ function landmarkRecord(account: string, lifecycle: string) {
   })!;
 }
 
+/** Creates a store inventory in a raw versionchange (the previous release's v1 schema). */
+function createV1Stores(
+  db: IDBDatabase,
+  stores: Record<string, { keyPath: string | readonly string[]; indexes: object }>,
+) {
+  for (const [name, definition] of Object.entries(stores)) {
+    const store = db.createObjectStore(name, { keyPath: definition.keyPath as string | string[] });
+    for (const [indexName, index] of Object.entries(
+      definition.indexes as Record<string, { keyPath: readonly string[]; unique: boolean }>,
+    )) {
+      store.createIndex(indexName, index.keyPath as string[], { unique: index.unique });
+    }
+  }
+}
+
 /** Store, key-path, and index inventory of an open raw database. */
 function inventory(db: IDBDatabase) {
   const names = [...db.objectStoreNames].sort();
@@ -126,12 +141,12 @@ describe("module import", () => {
   });
 });
 
-describe("tnle-offline-data (schema v1)", () => {
-  it("creates exactly the approved stores, key paths, and indexes", async () => {
+describe("tnle-offline-data (schema v1; IndexedDB version 2 from M07-MAP)", () => {
+  it("creates exactly the approved stores, key paths, and indexes (version 2 adds map_images)", async () => {
     const { openOfflineDataDatabase, closeOfflineDatabase } = await import("./db");
     const result = await openOfflineDataDatabase();
     if (result.kind !== "open") throw new Error(`expected open, got ${result.kind}`);
-    expect(result.db.version).toBe(1);
+    expect(result.db.version).toBe(2);
     const lifecycleIndex = {
       by_lifecycle: { keyPath: ["account_id", "lifecycle_id"], unique: false, multiEntry: false },
     };
@@ -151,6 +166,11 @@ describe("tnle-offline-data (schema v1)", () => {
         autoIncrement: false,
         indexes: lifecycleIndex,
       },
+      map_images: {
+        keyPath: ["account_id", "lifecycle_id", "kind", "item_id"],
+        autoIncrement: false,
+        indexes: lifecycleIndex,
+      },
       meta: { keyPath: "key", autoIncrement: false, indexes: {} },
       trips: {
         keyPath: ["account_id", "lifecycle_id", "trip_id"],
@@ -159,6 +179,37 @@ describe("tnle-offline-data (schema v1)", () => {
       },
     });
     closeOfflineDatabase(result.db);
+  });
+
+  it("AC-46: a version 1 database with saved records upgrades to version 2 with every record intact", async () => {
+    const { DATA_DB_V1_STORES, openOfflineDataDatabase, closeOfflineDatabase } =
+      await import("./db");
+    // A version 1 database exactly as the previous release created it…
+    await rawCreate("tnle-offline-data", 1, (db) => createV1Stores(db, DATA_DB_V1_STORES));
+    // …holding a saved copy.
+    await new Promise<void>((resolve, reject) => {
+      const request = factory.open("tnle-offline-data", 1);
+      request.onsuccess = () => {
+        const db = request.result;
+        const tx = db.transaction("landmarks", "readwrite");
+        tx.objectStore("landmarks").put(landmarkRecord(ACCOUNT_A, LIFECYCLE_1));
+        tx.oncomplete = () => {
+          db.close();
+          resolve();
+        };
+        tx.onerror = () => reject(tx.error);
+      };
+      request.onerror = () => reject(request.error);
+    });
+    const upgraded = await openOfflineDataDatabase();
+    if (upgraded.kind !== "open") throw new Error(upgraded.kind);
+    expect(upgraded.db.version).toBe(2);
+    expect([...upgraded.db.objectStoreNames]).toContain("map_images");
+    const stored = await upgraded.db.get("landmarks", [ACCOUNT_A, LIFECYCLE_1, LANDMARK]);
+    expect(stored).toEqual(landmarkRecord(ACCOUNT_A, LIFECYCLE_1));
+    expect(validateStoredLandmark(stored).ok).toBe(true);
+    expect(await upgraded.db.count("map_images")).toBe(0);
+    closeOfflineDatabase(upgraded.db);
   });
 
   it("scopes records by account and lifecycle: the same landmark is a separate record per owner, and the index returns only one lifecycle", async () => {
@@ -275,7 +326,7 @@ describe("tnle-offline-data (schema v1)", () => {
 
   it("reports a newer stored version without deleting or downgrading it", async () => {
     await new Promise<void>((resolve, reject) => {
-      const request = factory.open("tnle-offline-data", 2);
+      const request = factory.open("tnle-offline-data", 3);
       request.onsuccess = () => {
         request.result.close();
         resolve();
@@ -284,7 +335,7 @@ describe("tnle-offline-data (schema v1)", () => {
     });
     const { openOfflineDataDatabase } = await import("./db");
     expect(await openOfflineDataDatabase()).toEqual({ kind: "newer-version" });
-    expect(await factory.databases()).toEqual([{ name: "tnle-offline-data", version: 2 }]);
+    expect(await factory.databases()).toEqual([{ name: "tnle-offline-data", version: 3 }]);
   });
 
   it("reports IndexedDB as unavailable when it does not exist or access is denied", async () => {
@@ -437,7 +488,7 @@ describe("3b-iii-d non-creating probe (DR-1)", () => {
     expect(await laterOpenOldVersion("tnle-offline-data")).toBe(0);
   });
 
-  it("an existing v1 database is returned at its own version with its records unchanged; the upgrade never runs", async () => {
+  it("an existing current (v2) database is returned at its own version with its records unchanged; the upgrade never runs", async () => {
     const db = await import("./db");
     const seeded = await db.openOfflineDataDatabase();
     if (seeded.kind !== "open") throw new Error(seeded.kind);
@@ -446,10 +497,21 @@ describe("3b-iii-d non-creating probe (DR-1)", () => {
     const upgrade = vi.spyOn(db, "upgradeDataDatabase");
     const probed = await db.probeOfflineDataDatabase();
     if (probed.kind !== "open") throw new Error(probed.kind);
-    expect(probed.db.version).toBe(1);
+    expect(probed.db.version).toBe(2);
     expect(await probed.db.count("landmarks")).toBe(1);
     probed.db.close();
     expect(upgrade).not.toHaveBeenCalled();
+    expect(await factory.databases()).toEqual([{ name: "tnle-offline-data", version: 2 }]);
+  });
+
+  it("M07-MAP: a previous-release v1 database is still readable by the probe at version 1, and is NOT upgraded by it", async () => {
+    const db = await import("./db");
+    await rawCreate("tnle-offline-data", 1, (raw) => createV1Stores(raw, db.DATA_DB_V1_STORES));
+    const probed = await db.probeOfflineDataDatabase();
+    if (probed.kind !== "open") throw new Error(probed.kind);
+    expect(probed.db.version).toBe(1);
+    expect([...probed.db.objectStoreNames]).not.toContain("map_images");
+    probed.db.close();
     expect(await factory.databases()).toEqual([{ name: "tnle-offline-data", version: 1 }]);
   });
 
@@ -465,10 +527,10 @@ describe("3b-iii-d non-creating probe (DR-1)", () => {
   });
 
   it("a newer stored version is reported, never upgraded, and its connection is closed", async () => {
-    await rawCreate("tnle-offline-data", 2, () => undefined);
+    await rawCreate("tnle-offline-data", 3, () => undefined);
     const { probeOfflineDataDatabase } = await import("./db");
-    expect(await probeOfflineDataDatabase()).toEqual({ kind: "unsupported-version", version: 2 });
-    expect(await factory.databases()).toEqual([{ name: "tnle-offline-data", version: 2 }]);
+    expect(await probeOfflineDataDatabase()).toEqual({ kind: "unsupported-version", version: 3 });
+    expect(await factory.databases()).toEqual([{ name: "tnle-offline-data", version: 3 }]);
     expect(await deleteOutcome("tnle-offline-data")).toBe("deleted");
   });
 

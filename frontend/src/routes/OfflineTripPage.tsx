@@ -3,6 +3,7 @@ import { Link, useParams } from "react-router";
 import { useAccountSecurity } from "../auth/accountSecurity";
 import { categoryLabel } from "../map/categoryMarkerStyle";
 import { OfflineCopyControl } from "../offline/OfflineCopyControl";
+import { OfflineMapImage } from "../offline/OfflineMapImage";
 import {
   formatSavedTime,
   lastSyncedText,
@@ -21,7 +22,9 @@ import styles from "./OfflineLibrary.module.css";
  * OFF-EV-6/7, OFF-UX-3/4). Stops in the server's order; an unavailable stop is
  * only a placeholder; distances only as stored, straight-line, never
  * recalculated; an invalidated summary says it is unavailable until the trip is
- * refreshed. No map. Rendered ONLY from the authorized view store (DR-3).
+ * refreshed. No interactive map; an optional static topographic overview image
+ * of the available stops (M07-MAP, §7.5). Rendered ONLY from the authorized
+ * view store (DR-3).
  */
 export function OfflineTripPage() {
   const { tripId = "" } = useParams<{ tripId: string }>();
@@ -102,6 +105,14 @@ export function OfflineTripPage() {
             )}
           </ol>
         )}
+        {record.stops.some((s) => s.is_available) ? (
+          <OfflineMapImage
+            kind="trip"
+            id={itemId}
+            entry={entry}
+            alt={`Topographic overview of ${record.name}, with its available stops marked by their stop numbers.`}
+          />
+        ) : null}
         {record.distance_summary_state === "server" && record.distance_summary !== null ? (
           <TripDistanceSummary summary={record.distance_summary} />
         ) : (

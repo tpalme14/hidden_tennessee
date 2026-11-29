@@ -1,4 +1,4 @@
-import { DATA_DB_NAME } from "./db";
+import { DATA_DB_NAME, DATA_SCOPED_STORES } from "./db";
 import { createLockScope, SECURITY_LOCK, type LockScope } from "./locks";
 import {
   OFFLINE_SCHEMA_VERSION,
@@ -37,7 +37,7 @@ import { advise, escalate } from "./signOutIntent";
  *   sequence. Removes foreign-owner records and a foreign (or, without a
  *   marker, any) sequence. Unknown meta keys and an invalid sequence beside a
  *   valid marker are `unreadable` and refuse ordinary cleanup.
- * - `cleanupAll`: clears all five data stores in ONE transaction, then verifies
+ * - `cleanupAll`: clears all data stores (six from version 2) in ONE transaction, then verifies
  *   emptiness by a separate inspection. Ordinary only when no valid marker
  *   exists or its lifecycle is terminated (a pending intent). Removing an
  *   otherwise valid lifecycle (or a malformed or unreadable marker) requires
@@ -55,7 +55,8 @@ import { advise, escalate } from "./signOutIntent";
  * lifecycle, or implies a server sign-out or verified recovery.
  */
 
-const SCOPED_STORES = ["landmarks", "trips", "invalidations", "deletions"] as const;
+/** Every account-scoped data store, including `map_images` from version 2 (M07-MAP). */
+const SCOPED_STORES = DATA_SCOPED_STORES;
 
 // ---------------------------------------------------------------------------
 // Failure recording (join, never replace)
@@ -290,7 +291,7 @@ async function clearDataStores(deps: SecurityDeps): Promise<boolean> {
   }
 }
 
-/** Full cleanup of the five data stores; `destructive` is required to remove a valid, non-terminated lifecycle. */
+/** Full cleanup of the data stores (six from version 2); `destructive` is required to remove a valid, non-terminated lifecycle. */
 /**
  * The body of full cleanup (3b-iii-c2 extraction; behavior unchanged): call only
  * inside a held EXCLUSIVE `tnle-offline-security` callback, passing its scope.

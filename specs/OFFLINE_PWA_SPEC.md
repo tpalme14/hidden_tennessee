@@ -2,7 +2,7 @@
 ## Specification 6: Offline Access and Progressive Web App
 
 **Status:** Approved — October 29, 2026, for FR-13 (installable PWA; explicit offline saves). FR-14 (offline map downloads) remains conditional on M00-T06 feasibility, by design (§7, §9.7). Sensitive-location classification criteria and initial dataset classification remain unresolved and release-blocking (see §9.8). **FR-14 deferral clarification (November 25, 2026; accepted by the developer November 25, 2026 — see §7.4 and §11):** the M00-T06 gate was resolved on October 30, 2026 by the developer's decision to **defer FR-14** for this phase; no tile provider is selected. FR-13 remains approved and in Milestone 06 scope. **Version 1.1 — Approved November 25, 2026 (M06-T01; §12):** Version 1.1 is the governing offline-access specification. It amends Version 1.0 (approved October 29, 2026). Where §12 refines, narrows, or supersedes a v1.0 provision (listed in §12.16), §12 takes precedence; every other v1.0 provision remains in force. The v1.0 text in §1–§10 is preserved unchanged as the amended baseline, and the amendment history is in §11.  
-**Version:** 1.1 — November 25, 2026 (approved; amends 1.0 — October 29, 2026; §12). Version 1.0 — October 29, 2026, with the FR-14 deferral clarification accepted November 25, 2026 (§11). Clarification of §3.1 installation guidance approved November 26, 2026 (§11, §12.17); not a new version. Clarification of OFF-OUT-7 (absent coordination facility) approved November 26, 2026 (§11, §12.4 OFF-OUT-7); not a new version. Clarification and narrow amendment of OFF-FAIL-3, OFF-FAIL-5, and OFF-LIFE-9 (recovery and discard authorization) approved November 26, 2026 (§11, §12.3, §12.6, §12.14 AC-40); not a new version. Requirements amendment for the authentication and recovery policy (Web Locks required; the OFF-OUT-7 fallback clarification superseded; OFF-OUT-11 and §12.18 added; AC-41 added) approved November 26, 2026 (§11); not a new version. Clarification of OFF-OUT-1 and OFF-FAIL-6 (accepted interrupted-sign-out limitation) approved November 28, 2026 (§11, §12.4); not a new version.  
+**Version:** 1.1 — November 25, 2026 (approved; amends 1.0 — October 29, 2026; §12). Version 1.0 — October 29, 2026, with the FR-14 deferral clarification accepted November 25, 2026 (§11). Clarification of §3.1 installation guidance approved November 26, 2026 (§11, §12.17); not a new version. Clarification of OFF-OUT-7 (absent coordination facility) approved November 26, 2026 (§11, §12.4 OFF-OUT-7); not a new version. Clarification and narrow amendment of OFF-FAIL-3, OFF-FAIL-5, and OFF-LIFE-9 (recovery and discard authorization) approved November 26, 2026 (§11, §12.3, §12.6, §12.14 AC-40); not a new version. Requirements amendment for the authentication and recovery policy (Web Locks required; the OFF-OUT-7 fallback clarification superseded; OFF-OUT-11 and §12.18 added; AC-41 added) approved November 26, 2026 (§11); not a new version. Clarification of OFF-OUT-1 and OFF-FAIL-6 (accepted interrupted-sign-out limitation) approved November 28, 2026 (§11, §12.4); not a new version. Narrow amendment permitting static USGS topographic overview images (§7.5, AC-42 to AC-46; FR-14 still deferred) approved November 29, 2026 (§11); not a new version.  
 **Requirements:** FR-13 (saved offline data), FR-14 (conditional offline maps — deferred October 30, 2026; §7.4)  
 **Architecture:** ADR-004 (Leaflet/tile-provider constraints), ADR-007 (PWA/IndexedDB), ADR-008 (same-origin deployment), ADR-009 (testing)
 
@@ -153,6 +153,49 @@ This subsection records an existing developer decision; §7.1–§7.3 are preser
 - **Unaffected:** FR-13 — the installable PWA, offline application shell, and explicitly saved landmark and owned-trip snapshots — remains approved and in Milestone 06 scope. Offline snapshot views do not depend on map tiles.
 - **Reconsideration:** reconsidering FR-14, contacting or selecting a tile provider, or amending ADR-004 for this purpose each requires a new, explicit developer decision. FR-14 itself (`docs/PROJECT_PLAN.md`) is preserved unchanged as a deferred requirement.
 
+### 7.5 Static Topographic Overview Images *(narrow amendment, November 29, 2026 — M07-MAP, decisions MAP-1 and MAP-6; approved by the developer November 29, 2026)*
+
+This subsection narrowly amends §7.4's **Effect**. It does **not** reactivate FR-14 or §7.2: map-region downloads stay deferred, and §7.1–§7.3 are preserved unchanged.
+
+- **Permitted:**
+  - **One static, non-interactive image per saved copy**: a landmark, or an owned trip.
+  - **Composed in the browser** from the **USGS The National Map `USGSTopo`** service (public domain; the USGS terms state "There are no restrictions"). It is **always** that service, whatever basemap is selected online.
+  - **Created only** when the user **explicitly** saves or refreshes that copy.
+- **Still prohibited:**
+  - storing individual tiles;
+  - interactive offline maps;
+  - offline map regions;
+  - tile prefetching or bulk downloads;
+  - service-worker or Cache Storage tile caching (OFF-SW-3 unchanged);
+  - any OpenStreetMap tile, or any other provider's, in a stored image;
+  - any interface element offering or implying map or tile downloads.
+- **OFF-IMG-1 (content):**
+  - **Landmark:** centred on the saved coordinates at zoom 14, with a marker.
+  - **Trip:** framed on the **available** stops, at zoom 9–14, with markers numbered exactly as the online trip map numbers them (shared locations grouped). Unavailable stops are never drawn. Stops outside the zoom-9 frame are not drawn; the stop list stays authoritative.
+  - **Image:** 640×400 JPEG, from at most 12 tiles.
+  - **Attribution:** the USGS attribution is drawn **into** the image and also shown as text beside it.
+- **OFF-IMG-2 (non-blocking):**
+  - Image creation runs **after** the save or refresh has committed.
+  - A failure, timeout, unavailable browser capability, or storage quota never blocks, delays, or reverses saving or refreshing the underlying offline information.
+  - A copy without an image is complete; it shows that no overview image is stored.
+- **OFF-IMG-3 (isolation and ordering):**
+  - Images are account- and lifecycle-scoped exactly like snapshots (OFF-SNAP-1, §12.2), and are bound to the snapshot revision and to a fingerprint of the coordinates they depict.
+  - An image is attached only in a separate commit that re-verifies the following, inside one transaction under the shared security lock:
+    - the lifecycle marker and the tab generation;
+    - that no deletion or invalidation of the item or any depicted stop was committed after the operation started;
+    - that the item is available, at the expected revision, with a matching fingerprint.
+  - Late image creation can therefore never recreate, restore, or re-show removed or invalidated content.
+- **OFF-IMG-4 (deletion and invalidation):** the item's image is deleted in the **same transaction** as each of the following:
+  - every rewrite of its record (save, refresh, marker);
+  - user removal;
+  - fallback deletion;
+  - the invalidation of a landmark;
+  - the partial invalidation of a trip that contains a restricted or unavailable stop.
+  - Cleanup, Delete all, and sign-out clear images with all other account data.
+  - An image is displayed only when its revision and fingerprint match the current available record.
+- **OFF-IMG-5 (privacy):** an image depicts only coordinates the application already stores (public landmarks; the user's own trip stops). The device location is never used. Tile requests reveal the tile area to USGS, as online map viewing already does with the online tile provider. Only the origin is sent as the referrer.
+- **Storage:** `tnle-offline-data` becomes IndexedDB **version 2**, adding the `map_images` store, with an upgrade that keeps every version 1 record. Record `schema_version` stays 1. Copies saved before the upgrade remain fully usable without an image, and gain one on their next explicit refresh.
+
 ## 8. Security, Privacy, and Accessibility
 
 - Keep all private offline data partitioned by account; enforce ownership online before saving.
@@ -245,6 +288,18 @@ If FR-14 is approved: tests verify license-compatible provider configuration, re
 *Applicable branch (clarification, November 25, 2026):* FR-14 is deferred (§7.4), so the deferral branch applies: verification confirms the recorded deferral and that no interface element offers or implies offline map downloads.
 
 ## 11. Amendment Record
+
+### Narrow amendment — November 29, 2026 (M07-MAP, decisions MAP-1 and MAP-6): static topographic overview images — *approved by the developer November 29, 2026*
+
+- **Changed:**
+  - **Added:** §7.5 (OFF-IMG-1 to OFF-IMG-5, `tnle-offline-data` version 2); AC-42 to AC-46.
+  - **Amended:** the AC-30 note.
+- **Not changed:**
+  - FR-14 and its deferral;
+  - §7.1–§7.3, §7.4's remaining prohibitions, and OFF-SW-3;
+  - snapshot record shapes, `schema_version` 1, and the 200/25 limits;
+  - every other requirement and acceptance criterion.
+- **Basis:** the USGS public-domain terms, verified November 29, 2026 (`docs/IMPLEMENTATION_PLAN.md` M07-MAP). Esri and OpenStreetMap were rejected, because their terms exclude offline use.
 
 ### Clarification — November 28, 2026 (M07-T05 Increment 1c corrective follow-up): accepted interrupted-sign-out limitation — *approved by the developer November 28, 2026*
 
@@ -701,7 +756,7 @@ The verification key (§12.15) is: **U** = unit or component test; **B-R** = reg
 - **AC-27:** The shell loads offline after one online visit. `/api/*`, `/api/auth/*`, `/api/v1/shared/*`, tile, and external requests never appear in service-worker caches. `/shared/trips/*` navigations reach the server and receive its headers. An update shows a reload prompt.
 - **AC-28:** Offline snapshot views show no map, show last-synced time and the stale warning, and disable online-only actions with a reason.
 - **AC-29:** Keyboard and screen-reader users can save, remove, refresh, browse, and recover. Automated axe scans report zero violations, and the manual accessibility review is recorded separately.
-- **AC-30:** No interface element offers or implies offline map downloads (FR-14 deferred).
+- **AC-30:** No interface element offers or implies offline map downloads (FR-14 deferred). *Amendment (November 29, 2026, §7.5):* a stored static topographic overview image is permitted. It is described as an "overview image", never as a map download, offline map, map region, or tiles.
 
 *Final refinements (added 2026-11-25)*
 
@@ -720,6 +775,11 @@ The verification key (§12.15) is: **U** = unit or component test; **B-R** = reg
 - **AC-39 (freshness labels):** markers show when unavailability was recorded, never "refreshed" or "synced". A propagated redaction leaves `last_synced_at` unchanged.
 - **AC-40 (local failure-record recovery; added November 26, 2026):** With a durable failure record present, reliably readable applicable storage, and neither a sign-out intent nor a safety lock present, explicit local recovery makes no server request. It removes all records from the application's offline data database in this browser, across all five data stores, and verifies their absence before removing the failure record and verifying that removal. Where saved offline copies, a current lifecycle, a malformed lifecycle marker, or unrecognized stored data would be discarded, recovery proceeds only after explicit authorization; without it, no durable records are removed. If a sign-out intent or safety lock is present or cannot be reliably inspected at the initial inspection, local recovery is refused without durable modification. If a safety lock is established before the final failure-record removal gate, the failure record is retained. If a safety lock is established during or after failure-record removal, it remains in place and the operation does not report overall security recovery. Local failure-record recovery never clears a sign-out intent or safety lock, never implies server sign-out confirmation, and never releases the application's local block. Subsequent authorization requires fresh durable-state inspection, and offline access resumes only through verified identity and an applicable new lifecycle.
 - **AC-41 (unsupported recovery and explanations; added November 26, 2026):** For each unsupported recovery state (safety lock present; safety lock unreadable; unreadable sign-out intent, failure record, or offline database; coordination unavailable), offline-library access stays blocked, nothing is cleared, and an explanation names the unavailable function, the reason, and the available actions. Any mention of site-data removal states that it is destructive, removes saved offline copies, does not confirm server sign-out, and is not verified recovery. The explanations are reachable by keyboard and announced to screen readers.
+- **AC-42 (overview image; added November 29, 2026, §7.5):** an explicit save or refresh of a landmark or trip stores one 640×400 JPEG overview image composed **only** from `USGSTopo`, with the USGS attribution drawn into it and shown beside it. A trip image carries the stop numbers of its available stops. No tile, Cache Storage entry, or service-worker cache is created. The offline view shows the image as non-interactive content with a text alternative.
+- **AC-43 (non-blocking):** when image creation fails (a tile error, timeout, unsupported browser, or quota), the save or refresh still succeeds with the same result and record as without images. The view states that no overview image is stored.
+- **AC-44 (ordering):** a removal, landmark invalidation, trip-stop invalidation, unavailability marker, sign-out, or lifecycle change committed while an image is being created leaves no image for that item, and no removed or invalidated content is restored or shown.
+- **AC-45 (invalidation and cleanup):** when a stop of a saved trip becomes restricted or unavailable, the trip's image is deleted in the same transaction as the trip's partial invalidation, and likewise for a landmark marker. Cleanup, Delete all, and sign-out remove every image together with the rest of the account's offline data. *(AC-40's "all five data stores" means every data store, including `map_images` from version 2.)*
+- **AC-46 (upgrade):** a version 1 `tnle-offline-data` database with saved copies upgrades to version 2 with every record intact. Those copies remain readable, refreshable, and removable, and show no image until refreshed.
 
 ### 12.15 Traceability (v1.1, approved November 25, 2026)
 

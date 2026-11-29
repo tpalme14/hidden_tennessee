@@ -1,3 +1,4 @@
+import { parseBasemap, type BasemapId } from "../map/tile-config";
 import {
   DEFAULT_BBOX,
   isValidLatitude,
@@ -32,6 +33,12 @@ export interface DiscoveryUrlState {
   radius: AllowedRadiusMiles | null;
   /** `null` means "no explicit camera position" — the map falls back to its default Tennessee-bounds fit. */
   viewport: DiscoveryViewport | null;
+  /**
+   * The selected basemap (M07-MAP, MAP-5): `basemap=imagery|topo`; absent or
+   * unknown values are Street. Display only — it never affects a query, and an
+   * unknown value is not a "normalized query setting" notice.
+   */
+  basemap: BasemapId;
   /**
    * True only when a query-affecting param (`mode`/`bbox`/`near`/`radius`) was
    * PRESENT but invalid and had to be corrected to a safe default — never
@@ -108,6 +115,7 @@ export function parseDiscoveryParams(params: URLSearchParams): DiscoveryUrlState
     near,
     radius,
     viewport,
+    basemap: parseBasemap(params.get("basemap")),
     wasNormalized: bboxWasInvalid || nearWasInvalid,
   };
 }
