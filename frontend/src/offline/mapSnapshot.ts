@@ -33,9 +33,10 @@ export const LANDMARK_ZOOM = 16;
 export const TRIP_MIN_ZOOM = 9;
 export const TRIP_MAX_ZOOM = 16;
 /**
- * Space kept around a trip's markers when choosing its zoom: more than half of
- * the widest numbered badge ("10,11 +14", 25 stops at most) plus its outline,
- * so a marker inside the fitted frame is never clipped by the image edge.
+ * The minimum space kept around a trip's markers when choosing its zoom. The
+ * browser generator widens it to the trip's actual widest badge as measured
+ * in the device's font (`markerPadding`), so a marker inside the fitted frame
+ * is never clipped by the image edge, whatever the font's width.
  */
 export const TRIP_PADDING = 40;
 export const MAX_TILES = 12;
@@ -105,13 +106,16 @@ function centredFrame(center: WorldPoint, zoom: number): Frame {
 
 /**
  * The zoom for a set of points: the largest in [9, 16] at which they all fit
- * inside the image with `TRIP_PADDING` on every side and clear of the
+ * inside the image with `padding` on every side and clear of the
  * attribution strip; zoom 9 when even that is too small (points outside the
  * frame are then simply not drawn — the stop list is authoritative). A single
  * point, or points at identical coordinates, use zoom 16. Very close points
  * also get zoom 16 and their markers may overlap (accepted limitation).
  */
-export function tripZoom(points: readonly { latitude: number; longitude: number }[]): number {
+export function tripZoom(
+  points: readonly { latitude: number; longitude: number }[],
+  padding: number = TRIP_PADDING,
+): number {
   for (let zoom = TRIP_MAX_ZOOM; zoom > TRIP_MIN_ZOOM; zoom--) {
     const projected = points.map((p) => project(p.latitude, p.longitude, zoom));
     const xs = projected.map((p) => p.x);
@@ -119,8 +123,8 @@ export function tripZoom(points: readonly { latitude: number; longitude: number 
     const width = Math.max(...xs) - Math.min(...xs);
     const height = Math.max(...ys) - Math.min(...ys);
     if (
-      width + 2 * TRIP_PADDING <= MAP_IMAGE_WIDTH &&
-      height + 2 * TRIP_PADDING <= MAP_IMAGE_HEIGHT - ATTRIBUTION_STRIP
+      width + 2 * padding <= MAP_IMAGE_WIDTH &&
+      height + 2 * padding <= MAP_IMAGE_HEIGHT - ATTRIBUTION_STRIP
     ) {
       return zoom;
     }
@@ -193,8 +197,32 @@ export function tripMarkerSpecs(trip: StoredAvailableTrip): MarkerSpec[] {
   }));
 }
 
+/** A badge's width as `drawMarker` draws it, for a text width in pixels. */
+export function badgeWidth(textWidth: number): number {
+  return Math.max(22, textWidth + 12);
+}
+
+/**
+ * The padding that keeps every one of `labels` fully inside the image: half
+ * the widest badge plus its outline and a 2 px margin, never less than
+ * `TRIP_PADDING`. `measure` returns a label's text width in the badge font.
+ */
+export function markerPadding(
+  labels: readonly (string | null)[],
+  measure: (text: string) => number,
+): number {
+  let widest = 0;
+  for (const label of labels) {
+    if (label !== null) widest = Math.max(widest, badgeWidth(measure(label)));
+  }
+  return Math.max(TRIP_PADDING, Math.ceil(widest / 2 + BADGE_OUTLINE / 2 + 2));
+}
+
 /** The plan for a saved copy, or `null` when there is nothing to depict. */
-export function planFor(record: StoredAvailableLandmark | StoredAvailableTrip): ImagePlan | null {
+export function planFor(
+  record: StoredAvailableLandmark | StoredAvailableTrip,
+  padding: number = TRIP_PADDING,
+): ImagePlan | null {
   if ("landmark_id" in record) {
     return planImage(
       [{ latitude: record.latitude, longitude: record.longitude, label: null }],
@@ -203,7 +231,7 @@ export function planFor(record: StoredAvailableLandmark | StoredAvailableTrip): 
   }
   const markers = tripMarkerSpecs(record);
   if (markers.length === 0) return null;
-  return planImage(markers, markers.length === 1 ? TRIP_MAX_ZOOM : tripZoom(markers));
+  return planImage(markers, markers.length === 1 ? TRIP_MAX_ZOOM : tripZoom(markers, padding));
 }
 
 // ---------------------------------------------------------------------------
@@ -226,7 +254,7 @@ function drawMarker(ctx: CanvasRenderingContext2D, x: number, y: number, label: 
     return;
   }
   ctx.font = BADGE_FONT;
-  const width = Math.max(22, ctx.measureText(label).width + 12);
+  const width = badgeWidth(ctx.measureText(label).width);
   const height = 22;
   ctx.beginPath();
   ctx.roundRect(x - width / 2, y - height / 2, width, height, 11);
@@ -285,13 +313,22 @@ export function createBrowserMapImageGenerator(
     const timer = setTimeout(() => controller.abort(), timeoutMs);
     const bitmaps: ImageBitmap[] = [];
     try {
-      const plan = planFor(record);
-      if (plan === null) return null;
       const canvas = document.createElement("canvas");
       canvas.width = MAP_IMAGE_WIDTH;
       canvas.height = MAP_IMAGE_HEIGHT;
       const ctx = canvas.getContext("2d");
       if (ctx === null || typeof ctx.roundRect !== "function") return null;
+      // The margin follows this device's font, measured before the zoom is chosen.
+      ctx.font = BADGE_FONT;
+      const padding =
+        "landmark_id" in record
+          ? TRIP_PADDING
+          : markerPadding(
+              tripMarkerSpecs(record).map((m) => m.label),
+              (text) => ctx.measureText(text).width,
+            );
+      const plan = planFor(record, padding);
+      if (plan === null) return null;
       ctx.fillStyle = "#e9ecdb";
       ctx.fillRect(0, 0, MAP_IMAGE_WIDTH, MAP_IMAGE_HEIGHT);
       const loaded = await Promise.all(

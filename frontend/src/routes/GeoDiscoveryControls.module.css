@@ -110,9 +110,13 @@
     white-space: nowrap;
   }
 
+  /* The map's bottom-right corner holds the "Map style" selector (at most
+     about 11rem wide with wide fonts). The actions keep clear of it and wrap
+     onto a second row on a narrow map instead of covering it. */
   .actions {
     left: var(--ht-space-3);
     bottom: var(--ht-space-5);
+    max-width: calc(100% - 2 * var(--ht-space-3) - 12rem);
   }
 
   .error {

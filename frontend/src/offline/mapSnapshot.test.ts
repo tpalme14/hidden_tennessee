@@ -3,6 +3,7 @@ import {
   ATTRIBUTION_STRIP,
   createBrowserMapImageGenerator,
   LANDMARK_ZOOM,
+  markerPadding,
   MAX_TILES,
   planFor,
   planImage,
@@ -181,6 +182,30 @@ describe("geometry", () => {
       if (fits(points, zoom)) expectPadded(planImage(points.map(labelled), zoom));
       else expect(zoom).toBe(TRIP_MIN_ZOOM);
     }
+  });
+
+  it("the marker margin follows the device font: 40 px for narrow fonts, wider for wide fonts, so badges are never clipped", () => {
+    // Narrow font (about Segoe UI bold 13 px: "10,11 +14" ≈ 61 px): the 40 px minimum applies.
+    expect(markerPadding(["1", "10,11 +14"], (t) => t.length * 6.5)).toBe(40);
+    // Wide font (about DejaVu Sans / Verdana bold 13 px: ≈ 76–82 px): half of 94 + 1.5 + 2 → 51.
+    const wide = markerPadding(["1", "10,11 +14"], (t) => t.length * 9.1);
+    expect(wide).toBe(Math.ceil((9 * 9.1 + 12) / 2 + 1.5 + 2));
+    expect(wide).toBeGreaterThan(40);
+    // A landmark-style null label never widens the margin.
+    expect(markerPadding([null], () => 500)).toBe(40);
+    // With the wider margin, the chosen zoom keeps every badge's full width inside the image.
+    const pair = [
+      { latitude: 35.6, longitude: -83.5 },
+      { latitude: 35.6, longitude: -83.4925 },
+    ];
+    const zoom = tripZoom(pair, wide);
+    const plan = planImage(pair.map(labelled), zoom);
+    const halfBadge = (9 * 9.1 + 12) / 2 + 1.5;
+    for (const m of plan.markers) {
+      expect(m.x - halfBadge).toBeGreaterThanOrEqual(0);
+      expect(m.x + halfBadge).toBeLessThanOrEqual(640);
+    }
+    expect(zoom).toBeLessThanOrEqual(tripZoom(pair)); // a wider margin never zooms in further
   });
 
   it("widely dispersed stops (across the state) are clamped to zoom 9 within the tile limit", () => {

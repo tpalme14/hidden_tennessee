@@ -12153,6 +12153,24 @@ The isolated local restore rehearsal follows, under separate authorization, befo
 - **Retained observation:** the earlier `TripDetailPage.map.test.tsx` single failure under parallel load stays recorded, not investigated, unless it recurs.
 - **Accepted by the developer 2026-11-30**, including the selector contrast and layout corrections. A consolidated commit and push was authorized together with the map-consistency changes, the production configuration, and the hosted verification records.
 
+**Commit `b2bd567` and its CI failure (2026-11-30):**
+- **Result:** pushed `b2bd567`; CI run 46438828853 **failed in both jobs**.
+  - `quality` failed at "Smoke tests"; `regression` failed at "Run npm run test:e2e". Every other step succeeded.
+  - The job logs need authentication, so the cause was diagnosed locally rather than from the CI output.
+- **Cause (two font-dependent defects, both real):** two of the new checks assumed Windows font widths. Ubuntu's `system-ui` resolves to the much wider DejaVu Sans. In Chromium with a wide font (Verdana, metrics similar to DejaVu):
+  - **Marker margin:** the widest badge ("10,11 +14") measures about 88 px. Half of that plus the outline is about 45 px, beyond the fixed 40 px margin. This was real clipping risk on devices with wider fonts.
+  - **Selector overlap:** the Discover actions still overlapped the selector at 1024 px and 1216 px.
+- **Corrections (scope unchanged):**
+  - **Marker margin:** the browser generator measures the trip's actual badges in the device's font before choosing the zoom (`markerPadding`, `badgeWidth`). The margin is at least 40 px, widened as needed, and `tripZoom` and `planFor` take that padding.
+  - **Selector layout:** the selector's options are always stacked, and the floating Discover actions keep 12rem clear (`GeoDiscoveryControls.module.css`), wrapping onto a second row on a narrow map.
+  - **Tests:**
+    - unit tests for narrow and wide fonts, including that every badge's full width stays inside the image;
+    - the font-dependent e2e badge assertion was removed (now covered by the unit test);
+    - the layout e2e test runs each of six widths with the platform font **and** a forced wide font (`Verdana, "DejaVu Sans"`), and confirms that the style applied.
+- **Verified locally:** with the system font and with Verdana at 1024, 1216, and 1440 px there is no overlap and the legend is inside the box; at 375 px the selector is 144 × 112 px. Unit tests: offline, map, and route **1,475/1,475**. Focused e2e (`map-features`, `trips`, `trip-sharing`, `offline-final`): **46/46**.
+- **Full gates (local, sequential, nothing else running), all passed:** Prettier; ESLint (root, backend, frontend); `tsc` and builds; backend unit **587/587** and integration **873/873**; frontend Vitest **3,238/3,238**; Playwright **266/266**. That is 4,964 executions. `LandmarkSearch.tsx` unchanged (`c4511e4666e3dc4d`).
+- **Remote CI is the deciding check:** the Linux-specific cause is inferred from local wide-font reproduction, because the CI logs were not readable.
+
 ### M07-T06: Finalize Documentation
 
 **Status:** Proposed

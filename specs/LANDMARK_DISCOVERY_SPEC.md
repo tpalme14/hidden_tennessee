@@ -56,7 +56,7 @@ These are binding requirements for this draft. They must not be silently changed
   - **URL:** the choice is kept in the URL as `basemap=street|imagery`, with the Topographic default omitted (§9.6). An unknown value is normalized to Topographic.
   - **Profile map:** see "Primary-map consistency" above.
   - **"Nearby" (clarification, 2026-11-30):** discovery's proximity search ("Find near map center", "Near me") is a mode of the main Discovery map, so the rules above apply to it. The "Nearby maps" left unchanged are the separate supplementary map in the trip page's Nearby panel (Specification 5 §8).
-  - **Selector layout (2026-11-30, manual contrast review):** the "Map style" legend sits inside the selector's own solid background and never over the map tiles. Up to 75rem the options are stacked vertically, so the floating Discover actions never cover the selector. The last option stays at least 24 px from the attribution links.
+  - **Selector layout (2026-11-30, manual contrast review):** the "Map style" legend sits inside the selector's own solid background and never over the map tiles. The options are always stacked vertically. On wide layouts, the floating Discover actions keep 12rem clear for the selector and wrap onto a second row on a narrow map, so they never cover it, whatever the device's font. The last option stays at least 24 px from the attribution links.
   - **Attribution:** the attribution follows the selected provider.
   - **Map movement:** switching never triggers a search.
 - After a meaningful map extent change, show **“Search this area”**. Until activated, preserve the currently loaded results and make clear they reflect the previously searched area.

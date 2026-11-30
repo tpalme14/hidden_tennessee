@@ -36,11 +36,14 @@
   color: var(--ht-color-heading);
 }
 
+/* Always stacked, so the box stays narrow (about 9–11rem, depending on the
+   device's font) on every map. The Discover page's floating actions reserve
+   12rem for it (GeoDiscoveryControls.module.css). */
 .options {
   clear: both;
   display: flex;
-  flex-wrap: wrap;
-  gap: 0.125rem 0.625rem;
+  flex-direction: column;
+  gap: 0.125rem;
 }
 
 .option {
@@ -61,14 +64,4 @@
 .input:focus-visible {
   outline: 3px solid var(--ht-color-focus);
   outline-offset: 2px;
-}
-
-/* Stack the choices so the overlay stays narrow: on phones, and up to 75rem,
-   where the Discover map (beside the 20–23rem sidebar from 64rem) is too
-   narrow for this box AND the floating "Find near map center" / "Near me"
-   actions to share its bottom edge without overlapping. */
-@media (max-width: 75rem) {
-  .options {
-    flex-direction: column;
-  }
 }

@@ -348,15 +348,35 @@ test("the selector's legend sits on the selector's own background, and the float
 }) => {
   await interceptTiles(page);
   await mockDiscoveryApi(page);
-  for (const width of [1024, 1150, 1200, 1216, 1280, 1440]) {
+  // Both the platform's own font and a deliberately wide one (Verdana on
+  // Windows and macOS, DejaVu Sans on Linux), since button and selector widths
+  // follow the device's font.
+  for (const [width, wideFont] of [1024, 1150, 1200, 1216, 1280, 1440].flatMap((w) => [
+    [w, false] as const,
+    [w, true] as const,
+  ])) {
     await page.setViewportSize({ width, height: 800 });
     await page.goto("/?lat=35.90000&lng=-85.10000&zoom=9");
+    if (wideFont) {
+      await page.addStyleTag({
+        content: '* { font-family: Verdana, "DejaVu Sans", sans-serif !important; }',
+      });
+    }
+    const at = `${width}px${wideFont ? ", wide font" : ""}`;
+    if (wideFont) {
+      // The style must really apply (a Content Security Policy could block it).
+      expect(
+        await page.getByRole("button", { name: "Near me", exact: true }).evaluate((el) => {
+          return getComputedStyle(el).fontFamily;
+        }),
+      ).toMatch(/Verdana/);
+    }
     const selector = page.getByRole("group", { name: "Map style" });
     await expect(selector).toBeVisible();
     const box = (await selector.boundingBox())!;
     const legend = (await selector.locator("legend").boundingBox())!;
     // Manual contrast review 2026-11-30: a straddling legend sat over the tiles.
-    expect(legend.y, `legend inside the box at ${width}px`).toBeGreaterThan(box.y);
+    expect(legend.y, `legend inside the box at ${at}`).toBeGreaterThan(box.y);
     for (const name of ["Find near map center", "Near me"]) {
       const b = (await page.getByRole("button", { name, exact: true }).boundingBox())!;
       const overlaps =
@@ -364,7 +384,7 @@ test("the selector's legend sits on the selector's own background, and the float
         b.x + b.width > box.x &&
         b.y < box.y + box.height &&
         b.y + b.height > box.y;
-      expect(overlaps, `"${name}" overlaps the selector at ${width}px`).toBe(false);
+      expect(overlaps, `"${name}" overlaps the selector at ${at}`).toBe(false);
     }
   }
 });
@@ -591,15 +611,8 @@ test("[real] a trip image shows numbered badges; when one of its stops becomes r
 }) => {
   const tiles = await interceptTiles(page);
   const email = await trips.signUpAndIn(page.request);
-  // Marker clipping: in this real browser, half the widest possible badge
-  // ("10,11 +14", 25 stops at most) plus its 3 px outline fits inside the
-  // 40 px padding the trip zoom keeps on every side.
-  const halfBadge = await page.evaluate(() => {
-    const ctx = document.createElement("canvas").getContext("2d")!;
-    ctx.font = "bold 13px system-ui, sans-serif";
-    return Math.max(22, ctx.measureText("10,11 +14").width + 12) / 2 + 1.5;
-  });
-  expect(halfBadge).toBeLessThan(40);
+  // Marker clipping is prevented by measuring each trip's badges in the
+  // device's font (`markerPadding`, unit-tested with narrow and wide fonts).
   const tripId = await createTrip(page.request, "Overview trip", [
     trips.stops[0].id,
     trips.hidden.id,

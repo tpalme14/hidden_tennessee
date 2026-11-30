@@ -172,7 +172,7 @@ This subsection narrowly amends §7.4's **Effect**. It does **not** reactivate F
 - **OFF-IMG-1 (content):**
   - **Landmark:** centred on the saved coordinates at zoom 16, with a marker. *(Refined November 30, 2026; was zoom 14.)*
   - **Trip:** framed on the **available** stops, at zoom 9–16, with markers numbered exactly as the online trip map numbers them (shared locations grouped). Unavailable stops are never drawn. Stops outside the zoom-9 frame are not drawn; the stop list stays authoritative. *(Refined November 30, 2026; the maximum was 14.)*
-    - **Zoom choice:** the **highest** zoom from 9 to 16 at which every available stop fits inside the image with a 40-pixel margin on every side and clear of the attribution strip. The margin is wider than half the widest possible numbered badge, so a drawn marker is never clipped by the image edge.
+    - **Zoom choice:** the **highest** zoom from 9 to 16 at which every available stop fits inside the image with a margin on every side and clear of the attribution strip. The margin is at least 40 pixels, widened when the trip's widest numbered badge, measured in the device's own font, needs more. A drawn marker is therefore never clipped by the image edge.
     - **Single stop, or stops at identical coordinates:** zoom 16, centred; identical coordinates share one grouped badge.
     - **Accepted limitation:** extremely close (but not identical) stops are drawn at zoom 16 and their markers may overlap. No marker offsets, clustering, or additional interface are added; the stop list stays authoritative.
   - **Image:** 640×400 JPEG, from at most 12 tiles (a 640×400 frame spans at most 4×3 tiles at any zoom). Zoom 16 is `USGSTopo`'s highest native level, so tiles are never upscaled.
