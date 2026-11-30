@@ -8,7 +8,9 @@
   right: 0.5rem;
   z-index: 1000; /* above Leaflet panes, as the crosshair */
   margin: 0;
-  padding: 0.25rem 0.5rem 0.375rem;
+  /* The bottom padding keeps the last radio ≥ 24 px from the attribution
+     links just below (WCAG 2.2 SC 2.5.8 target spacing). */
+  padding: 0.25rem 0.5rem 0.625rem;
   border: 1px solid var(--ht-color-border-strong);
   border-radius: var(--ht-radius-sm);
   background: var(--ht-color-surface);
@@ -17,7 +19,17 @@
   box-shadow: 0 1px 4px rgb(0 0 0 / 0.2);
 }
 
+/* While a map popup is open: not shown, not focusable, not announced. */
+.hidden {
+  visibility: hidden;
+}
+
+/* Floated so the legend sits INSIDE the box on its solid background, rather
+   than straddling the top border over the map tiles (where its contrast would
+   depend on the map behind it). */
 .legend {
+  float: left;
+  width: 100%;
   padding: 0;
   font-size: var(--ht-text-xs);
   font-weight: 600;
@@ -25,6 +37,7 @@
 }
 
 .options {
+  clear: both;
   display: flex;
   flex-wrap: wrap;
   gap: 0.125rem 0.625rem;
@@ -50,8 +63,11 @@
   outline-offset: 2px;
 }
 
-/* Narrow screens: stack the choices so the overlay stays small. */
-@media (max-width: 30rem) {
+/* Stack the choices so the overlay stays narrow: on phones, and up to 75rem,
+   where the Discover map (beside the 20–23rem sidebar from 64rem) is too
+   narrow for this box AND the floating "Find near map center" / "Near me"
+   actions to share its bottom edge without overlapping. */
+@media (max-width: 75rem) {
   .options {
     flex-direction: column;
   }

@@ -10,6 +10,7 @@ import { OfflineCopyControl, SavedCopyLink } from "../offline/OfflineCopyControl
 import type { TripStopControls } from "../trips/TripStopItem";
 import { TripStopList } from "../trips/TripStopList";
 import { TripStopsMap } from "../trips/TripStopsMap";
+import { useBasemapUrlParam } from "../map/basemapUrl";
 import { MessageText } from "../trips/MessageText";
 import { name as namePart, type MessagePart } from "../trips/messageParts";
 import { DeleteTripConfirm } from "../trips/DeleteTripConfirm";
@@ -155,6 +156,7 @@ export function TripDetailPage() {
   const scope = `${userId ?? ""}:${tripId ?? ""}`;
 
   const location = useLocation();
+  const [basemap, selectBasemap] = useBasemapUrlParam();
   const navigate = useNavigate();
   const tripHeadingRef = useRef<HTMLHeadingElement>(null);
   const focusTripHeadingWhenReady = useRef(false);
@@ -968,6 +970,8 @@ export function TripDetailPage() {
               key={state.trip.id}
               stops={state.trip.stops}
               onFocusLost={() => stopsHeadingRef.current?.focus()}
+              basemap={basemap}
+              onBasemapChange={selectBasemap}
             />
           </div>
         </div>

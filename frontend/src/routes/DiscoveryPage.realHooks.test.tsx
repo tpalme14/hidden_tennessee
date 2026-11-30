@@ -63,6 +63,9 @@ vi.mock("react-leaflet", () => {
     whenReady: (callback: () => void) => callback(),
     // `LandmarkMap` sets aria-describedby on the real container (M02-T08 5d); a detached div stands in here.
     getContainer: () => document.createElement("div"),
+    // `PopupOpenReporter` (beside the Map style selector) listens for popups.
+    on: () => undefined,
+    off: () => undefined,
   };
 
   return {

@@ -1,13 +1,12 @@
-import { useEffect, type ReactNode } from "react";
-import { MapContainer, TileLayer, useMap } from "react-leaflet";
+import { useEffect, useState, type ReactNode } from "react";
+import { MapContainer, useMap } from "react-leaflet";
 import "leaflet/dist/leaflet.css";
 import "./leaflet-overrides.css";
 import { BasemapSelector } from "./BasemapSelector";
-import { BASEMAPS, DEFAULT_BASEMAP, TENNESSEE_BOUNDS, type BasemapId } from "./tile-config";
+import { BasemapTileLayer } from "./BasemapTileLayer";
+import { PopupOpenReporter } from "./PopupOpenReporter";
+import { DEFAULT_BASEMAP, TENNESSEE_BOUNDS, type BasemapId } from "./tile-config";
 import { useTileLoadStatus } from "./useTileLoadStatus";
-
-/** Leaflet's TileLayer default, kept for every basemap (USGS tiles are upscaled above 16). */
-const MAX_ZOOM = 18;
 import styles from "./LandmarkMap.module.css";
 
 export interface LandmarkMapProps {
@@ -56,12 +55,13 @@ function MapContainerDescription({ describedById }: { describedById: string }) {
  * responsively; neither is a hard restriction, so panning outside Tennessee
  * remains possible.
  *
- * M07-MAP: this is the DISCOVERY map only, so it alone zooms with the mouse
- * wheel (toward the cursor, Leaflet's default) while the pointer is over it;
- * the page scrolls normally elsewhere, and keyboard, buttons, and touch are
- * unchanged. Exactly one TileLayer is rendered, keyed by basemap, so only the
- * selected provider is requested; the MapContainer (and so the position,
- * zoom, and markers) is never re-created by a switch.
+ * M07-MAP: it zooms with the mouse wheel (toward the cursor, Leaflet's
+ * default) while the pointer is over it; the page scrolls normally elsewhere,
+ * and keyboard, buttons, and touch are unchanged. The profile and trip maps
+ * behave the same (map-consistency refinement 2026-11-29). Exactly one
+ * `BasemapTileLayer` is rendered, keyed by basemap, so only the selected
+ * provider is requested; the MapContainer (and so the position, zoom, and
+ * markers) is never re-created by a switch.
  */
 export function LandmarkMap({
   children,
@@ -72,7 +72,7 @@ export function LandmarkMap({
   onBasemapChange,
 }: LandmarkMapProps) {
   const { degraded, onTileError } = useTileLoadStatus();
-  const layer = BASEMAPS[basemap];
+  const [popupOpen, setPopupOpen] = useState(false);
 
   return (
     <div
@@ -86,7 +86,9 @@ export function LandmarkMap({
         </p>
       ) : null}
       <div className={styles.mapPositioner}>
-        {onBasemapChange ? <BasemapSelector value={basemap} onChange={onBasemapChange} /> : null}
+        {onBasemapChange ? (
+          <BasemapSelector value={basemap} onChange={onBasemapChange} hidden={popupOpen} />
+        ) : null}
         <MapContainer
           {...(initialViewport
             ? { center: initialViewport.center, zoom: initialViewport.zoom }
@@ -94,14 +96,8 @@ export function LandmarkMap({
           scrollWheelZoom={true}
           className={styles.mapContainer}
         >
-          <TileLayer
-            key={layer.id}
-            url={layer.url}
-            attribution={layer.attribution}
-            maxZoom={MAX_ZOOM}
-            {...(layer.maxNativeZoom !== undefined ? { maxNativeZoom: layer.maxNativeZoom } : {})}
-            eventHandlers={{ tileerror: onTileError }}
-          />
+          <BasemapTileLayer basemap={basemap} onTileError={onTileError} />
+          {onBasemapChange ? <PopupOpenReporter onChange={setPopupOpen} /> : null}
           {describedById ? <MapContainerDescription describedById={describedById} /> : null}
           {children}
         </MapContainer>

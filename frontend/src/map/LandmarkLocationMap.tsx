@@ -1,23 +1,21 @@
-import { CircleMarker, MapContainer, TileLayer } from "react-leaflet";
+import { CircleMarker, MapContainer } from "react-leaflet";
 import "leaflet/dist/leaflet.css";
 import "./leaflet-overrides.css";
+import { BasemapSelector } from "./BasemapSelector";
+import { BasemapTileLayer } from "./BasemapTileLayer";
 import { categoryColor } from "./categoryMarkerStyle";
-import { BASEMAPS } from "./tile-config";
+import { DEFAULT_BASEMAP, type BasemapId } from "./tile-config";
 import styles from "./LandmarkLocationMap.module.css";
-
-/**
- * The profile map uses the USGS topographic layer (developer refinement
- * 2026-11-29), with its attribution and native-zoom limit; Leaflet upscales
- * its zoom-16 tiles if the map is zoomed further.
- */
-const PROFILE_LAYER = BASEMAPS.topo;
-const MAX_ZOOM = 18;
 
 export interface LandmarkLocationMapProps {
   latitude: number;
   longitude: number;
   category: string;
   displayName: string;
+  /** The selected basemap; Topographic (`DEFAULT_BASEMAP`) when omitted. */
+  basemap?: BasemapId;
+  /** When provided, the shared "Map style" selector is shown over the map. */
+  onBasemapChange?: (basemap: BasemapId) => void;
 }
 
 const SINGLE_POINT_ZOOM = 13;
@@ -28,12 +26,18 @@ const SINGLE_POINT_ZOOM = 13;
  * (`LandmarkProfilePage`) mounts this only for a validated full `PUBLIC`
  * profile with valid coordinates; it never fetches data itself, shows no
  * other markers, and has no nearby-landmark discovery or routing.
+ *
+ * Map-consistency refinement (2026-11-29): like the discovery map, it uses
+ * the shared basemap layer (Topographic by default) and selector, and zooms
+ * with the mouse wheel toward the cursor while the pointer is over it.
  */
 export function LandmarkLocationMap({
   latitude,
   longitude,
   category,
   displayName,
+  basemap = DEFAULT_BASEMAP,
+  onBasemapChange,
 }: LandmarkLocationMapProps) {
   return (
     <div
@@ -41,18 +45,14 @@ export function LandmarkLocationMap({
       role="region"
       aria-label={`Map showing the location of ${displayName}`}
     >
+      {onBasemapChange ? <BasemapSelector value={basemap} onChange={onBasemapChange} /> : null}
       <MapContainer
         center={[latitude, longitude]}
         zoom={SINGLE_POINT_ZOOM}
-        scrollWheelZoom={false}
+        scrollWheelZoom={true}
         className={styles.mapContainer}
       >
-        <TileLayer
-          url={PROFILE_LAYER.url}
-          attribution={PROFILE_LAYER.attribution}
-          maxZoom={MAX_ZOOM}
-          maxNativeZoom={PROFILE_LAYER.maxNativeZoom}
-        />
+        <BasemapTileLayer basemap={basemap} />
         <CircleMarker
           center={[latitude, longitude]}
           radius={8}

@@ -1,5 +1,6 @@
 import { useLayoutEffect, useRef } from "react";
 import { useParams } from "react-router";
+import { useBasemapUrlParam } from "../map/basemapUrl";
 import { TripDistanceSummary } from "../trips/TripDistanceSummary";
 import { TripStopList } from "../trips/TripStopList";
 import { TripStopsMap } from "../trips/TripStopsMap";
@@ -53,6 +54,8 @@ export function SharedTripPage() {
   const { shareToken } = useParams();
   useRobotsNoindex();
   const { view, retry } = useSharedTrip(shareToken);
+  // Map style in this page's query (`?basemap=`); the token stays in the path.
+  const [basemap, selectBasemap] = useBasemapUrlParam();
 
   const headingRef = useRef<HTMLHeadingElement>(null);
   const stopsHeadingRef = useRef<HTMLHeadingElement>(null);
@@ -113,6 +116,8 @@ export function SharedTripPage() {
                 key={view.loadId}
                 stops={view.trip.stops}
                 onFocusLost={() => stopsHeadingRef.current?.focus()}
+                basemap={basemap}
+                onBasemapChange={selectBasemap}
               />
             </div>
           </div>

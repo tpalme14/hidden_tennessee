@@ -18,6 +18,7 @@
 }
 
 .wrapper {
+  position: relative; /* anchors the Map style selector */
   width: 100%;
 }
 

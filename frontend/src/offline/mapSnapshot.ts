@@ -25,14 +25,25 @@ import {
  */
 
 export const TILE_SIZE = 256;
-export const LANDMARK_ZOOM = 14;
+/**
+ * Zoom 16 is USGSTopo's highest native level (the online maps' maxNativeZoom),
+ * so the image never shows upscaled tiles. Refined 2026-11-30 (was 14).
+ */
+export const LANDMARK_ZOOM = 16;
 export const TRIP_MIN_ZOOM = 9;
-export const TRIP_MAX_ZOOM = 14;
-/** Space kept around a trip's markers when choosing its zoom. */
+export const TRIP_MAX_ZOOM = 16;
+/**
+ * Space kept around a trip's markers when choosing its zoom: more than half of
+ * the widest numbered badge ("10,11 +14", 25 stops at most) plus its outline,
+ * so a marker inside the fitted frame is never clipped by the image edge.
+ */
 export const TRIP_PADDING = 40;
 export const MAX_TILES = 12;
 export const GENERATION_TIMEOUT_MS = 8000;
-const ATTRIBUTION_STRIP = 20;
+export const ATTRIBUTION_STRIP = 20;
+/** The marker font and outline width, shared with the drawing code below. */
+export const BADGE_FONT = "bold 13px system-ui, sans-serif";
+export const BADGE_OUTLINE = 3;
 
 export interface GeneratedMapImage {
   bytes: ArrayBuffer;
@@ -93,10 +104,12 @@ function centredFrame(center: WorldPoint, zoom: number): Frame {
 }
 
 /**
- * The zoom for a set of points: the largest in [9, 14] at which they fit
- * inside the image with padding; zoom 9 when even that is too small (points
- * outside the frame are then simply not drawn — the stop list is
- * authoritative). A single point uses zoom 14.
+ * The zoom for a set of points: the largest in [9, 16] at which they all fit
+ * inside the image with `TRIP_PADDING` on every side and clear of the
+ * attribution strip; zoom 9 when even that is too small (points outside the
+ * frame are then simply not drawn — the stop list is authoritative). A single
+ * point, or points at identical coordinates, use zoom 16. Very close points
+ * also get zoom 16 and their markers may overlap (accepted limitation).
  */
 export function tripZoom(points: readonly { latitude: number; longitude: number }[]): number {
   for (let zoom = TRIP_MAX_ZOOM; zoom > TRIP_MIN_ZOOM; zoom--) {
@@ -202,7 +215,7 @@ const BADGE_FILL = "#1b3a2d"; // --ht-forest-800
 const TEXT = "#1d2620"; // --ht-ink-900
 
 function drawMarker(ctx: CanvasRenderingContext2D, x: number, y: number, label: string | null) {
-  ctx.lineWidth = 3;
+  ctx.lineWidth = BADGE_OUTLINE;
   ctx.strokeStyle = "#ffffff";
   if (label === null) {
     ctx.beginPath();
@@ -212,7 +225,7 @@ function drawMarker(ctx: CanvasRenderingContext2D, x: number, y: number, label: 
     ctx.stroke();
     return;
   }
-  ctx.font = "bold 13px system-ui, sans-serif";
+  ctx.font = BADGE_FONT;
   const width = Math.max(22, ctx.measureText(label).width + 12);
   const height = 22;
   ctx.beginPath();

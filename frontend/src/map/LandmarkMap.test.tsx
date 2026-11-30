@@ -18,6 +18,8 @@ import { LandmarkMap } from "./LandmarkMap";
 // assert the props this component passes, per the project's testing
 // approach for map components (see M02-T02 planning).
 vi.mock("react-leaflet", () => ({
+  // For PopupOpenReporter (shown with the selector): a map that never opens a popup here.
+  useMap: () => ({ on: () => undefined, off: () => undefined }),
   MapContainer: (props: MapContainerProps) => (
     <div
       data-testid="map-container"

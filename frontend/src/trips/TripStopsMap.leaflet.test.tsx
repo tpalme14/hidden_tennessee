@@ -132,6 +132,84 @@ describe("markers", () => {
   });
 });
 
+describe("basemap (map-consistency refinement 2026-11-29)", () => {
+  function renderWithBasemap(basemap?: "street" | "imagery" | "topo") {
+    const onBasemapChange = vi.fn();
+    const ui = (b?: "street" | "imagery" | "topo") => (
+      <MemoryRouter>
+        <TripStopsMap
+          stops={MIXED}
+          {...(b ? { basemap: b } : {})}
+          onBasemapChange={onBasemapChange}
+        />
+      </MemoryRouter>
+    );
+    const utils = render(ui(basemap));
+    return {
+      ...utils,
+      onBasemapChange,
+      rerenderWith: (b: "street" | "imagery" | "topo") => utils.rerender(ui(b)),
+    };
+  }
+
+  it("defaults to USGS Topographic, with its attribution and the shared Map style selector", () => {
+    const { container } = renderWithBasemap();
+    expect(container.querySelector(".leaflet-control-attribution")?.textContent).toContain(
+      "U.S. Geological Survey, The National Map",
+    );
+    const group = screen.getByRole("group", { name: "Map style" });
+    expect(within(group).getByRole("radio", { name: "Topographic" })).toBeChecked();
+    expect(
+      within(group)
+        .getAllByRole("radio")
+        .map((r) => r.getAttribute("value")),
+    ).toEqual(["street", "imagery", "topo"]);
+  });
+
+  it("reports a choice; a new basemap replaces only the tiles, keeping the map, markers, and an open popup", async () => {
+    const { container, onBasemapChange, rerenderWith } = renderWithBasemap("topo");
+    await userEvent.click(screen.getByRole("radio", { name: "Street" }));
+    expect(onBasemapChange).toHaveBeenCalledWith("street");
+
+    const mapElement = container.querySelector(".leaflet-container");
+    const firstIcon = container.querySelector<HTMLElement>(".leaflet-marker-icon")!;
+    pressEnter(firstIcon);
+    expect(container.querySelector(".leaflet-popup")).not.toBeNull();
+
+    rerenderWith("street");
+    expect(container.querySelector(".leaflet-container")).toBe(mapElement);
+    expect(container.querySelectorAll(".leaflet-marker-icon")).toHaveLength(3);
+    expect(container.querySelector(".leaflet-popup")).not.toBeNull();
+    expect(container.querySelector(".leaflet-control-attribution")?.textContent).toContain(
+      "OpenStreetMap",
+    );
+    rerenderWith("imagery");
+    expect(container.querySelector(".leaflet-control-attribution")?.textContent).toContain(
+      "Aerial imagery",
+    );
+  });
+
+  it("steps the selector aside (hidden, out of the tab order) while a popup is open, so it never covers popup content", async () => {
+    const { container } = renderWithBasemap("topo");
+    const group = screen.getByRole("group", { name: "Map style" });
+    expect(group.className).not.toMatch(/hidden/);
+    const icon = container.querySelector<HTMLElement>(".leaflet-marker-icon")!;
+    pressEnter(icon);
+    expect(container.querySelector(".leaflet-popup")).not.toBeNull();
+    expect(group.className).toMatch(/hidden/);
+    await userEvent.keyboard("{Escape}");
+    expect(container.querySelector(".leaflet-popup")).toBeNull();
+    expect(group.className).not.toMatch(/hidden/);
+  });
+
+  it("zooms with the mouse wheel", () => {
+    const enable = vi.spyOn(LeafletMap.prototype, "addHandler");
+    renderWithBasemap();
+    const map = enable.mock.contexts[0] as LeafletMap;
+    expect(map.scrollWheelZoom.enabled()).toBe(true);
+  });
+});
+
 describe("updates from new stops (server-confirmed state)", () => {
   it("renumbers markers when the order changes, keeping each marker's identity", () => {
     const { labels, rerenderWith } = renderMap(MIXED);

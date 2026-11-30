@@ -14,16 +14,16 @@ This guide covers the approved **$0 deployment** (M07-T05, developer decisions Z
 
 ## 1. Guardrails
 
-| Rule                                       | Why                                                                                                                                                                                                                          |
-| ------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **No payment method on any account**       | Z1 requires $0 recurring cost. Without a card, exceeding a free limit **suspends** the service or database rather than charging you.                                                                                         |
-| **Personal accounts, not university ones** | Developer decision; keeps ownership after the course.                                                                                                                                                                        |
-| **MFA on every account**                   | These accounts can read the production database and the users' personal data.                                                                                                                                                |
-| **Secrets never in the repository**        | Database URLs, `BETTER_AUTH_SECRET`, the Gmail OAuth client secret and refresh token, the downloaded OAuth client file, and the backup passphrase are kept only in the provider dashboards and your password manager.        |
-| **Deploys are manual**                     | `autoDeployTrigger: "off"`. Every deploy follows §6.                                                                                                                                                                         |
-| **Trip sharing stays off**                 | `TRIP_SHARING_ENABLED=false` until the access-log review and a separate approval (ADR-014 decision 10).                                                                                                                      |
-| **Registration stays closed**              | `REGISTRATION_ENABLED=false`, enforced on the server (§9a). It opens only after the proxy verification (§9), password-reset delivery (§11), and the release-checklist gates pass, and only with your explicit authorization. |
-| **Backups never in git**                   | `.gitignore` excludes `*.dump*` and `HiddenTennesseeBackups/`. Backups contain emails, password hashes, and sessions.                                                                                                        |
+| Rule                                       | Why                                                                                                                                                                                                                   |
+| ------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **No payment method on any account**       | Z1 requires $0 recurring cost. Without a card, exceeding a free limit **suspends** the service or database rather than charging you.                                                                                  |
+| **Personal accounts, not university ones** | Developer decision; keeps ownership after the course.                                                                                                                                                                 |
+| **MFA on every account**                   | These accounts can read the production database and the users' personal data.                                                                                                                                         |
+| **Secrets never in the repository**        | Database URLs, `BETTER_AUTH_SECRET`, the Gmail OAuth client secret and refresh token, the downloaded OAuth client file, and the backup passphrase are kept only in the provider dashboards and your password manager. |
+| **Deploys are manual**                     | `autoDeployTrigger: "off"`. Every deploy follows §6.                                                                                                                                                                  |
+| **Trip sharing is on by approval**         | `TRIP_SHARING_ENABLED=true` since 2026-11-29, after the access-log review found no share token in the inspected Render logs (ADR-014 decision 10). Set `false` to turn it off.                                        |
+| **Registration is open by approval**       | `REGISTRATION_ENABLED=true` since 2026-11-29, after the client-IP retest (§9) and password-reset checks (§11) passed. Set `false` to close it, enforced on the server (§9a).                                          |
+| **Backups never in git**                   | `.gitignore` excludes `*.dump*` and `HiddenTennesseeBackups/`. Backups contain emails, password hashes, and sessions.                                                                                                 |
 
 **Compute suspension and data loss are different things.** Render Free spins the web service down after 15 idle minutes, and Neon scales compute to zero after 5. Both wake on the next request. Hitting a monthly free limit suspends compute until the next month. None of these deletes data. Neon keeps the data of a suspended project. Specification 7 §10.4.1 allows these temporary suspensions, but requires that data is never expired or deleted. The off-provider backups (§8) are the safeguard if that ever stops being true.
 
@@ -351,7 +351,9 @@ The chain is undocumented and its intermediate addresses change, so no hop count
 - `AUTH_CLIENT_IP_HEADER` was **reverted to empty** in Render and redeployed. `render.yaml` now keeps it empty.
 - Per-client rate limiting is **unresolved and recorded as future work**. All clients share one fail-safe bucket, and registration stays closed.
 
-If step 2 reaches the app, or any result is inconclusive: set `AUTH_CLIENT_IP_HEADER` to `""` (shared bucket) and report. **Registration stays closed until this passes** (Z10). The landmark import does not depend on it.
+**Final retest (2026-11-29, commit `2dba646`): PASSED** (developer-run). Failed sign-ins (`/sign-in/email`) from the normal network and a phone hotspot produced two separate rows, each keyed to that network's own address; the spoofed `CF-Connecting-IP` was rejected by Cloudflare (403); the spoofed `X-Forwarded-For` landed on the caller's own row; no `203.0.113.9`, `no-trusted-ip`, or proxy address appeared; and neither fallback warning was logged. `AUTH_CLIENT_IP_HEADER=cf-connecting-ip` is retained by developer approval and set in `render.yaml`.
+
+If a later check ever reaches the app with a spoofed header, or is inconclusive: set `AUTH_CLIENT_IP_HEADER` to `""` (shared bucket), redeploy, and consider closing registration (§9a).
 
 Reading the production `rate_limits` table is production database access, covered by the Increment 2 authorization. Test rows are not deleted.
 
@@ -359,7 +361,7 @@ Reading the production `rate_limits` table is production database access, covere
 
 ## 9a. Opening or closing registration (`REGISTRATION_ENABLED`)
 
-`render.yaml` sets `REGISTRATION_ENABLED=false`.
+`render.yaml` sets `REGISTRATION_ENABLED=true` (opened by developer approval 2026-11-29). The closed behaviour below applies whenever it is set back to `false`.
 
 - **While it is closed:**
   - the server refuses every sign-up, including direct API requests, with `400 EMAIL_PASSWORD_SIGN_UP_DISABLED`, and writes nothing;
@@ -411,13 +413,14 @@ curl.exe -sI https://<service>.onrender.com/api/v1/landmarks?limit=1
   - It is set once, on every response; tests check for exactly one header.
   - Deliberately no `includeSubDomains` and no `preload`.
   - **Hosted result (2026-11-28, commit `26a2671`): ABSENT** on both HEAD and GET, although the local tests pass. The cause has not been investigated. **Unresolved; recorded as future work** under the scope freeze. It does not block the landmark import or the application's functionality.
-- **Compression:** Render's proxy is expected to compress responses (Brotli or gzip). The application adds no compression dependency. Record what was observed.
+- **Compression:** Render's proxy compresses responses; the application adds no compression dependency. **Hosted result (2026-11-28, developer-verified, Step 8 A2): Brotli observed**; the bundle is 855,558 bytes uncompressed and 260,821 bytes transferred. Not repeated on later deployments.
 - **Caching** (one policy in `backend/src/static-cache-policy.ts`, used by `backend/src/app.ts` and the e2e update server):
   - Only content-hashed files under `/assets/` get `Cache-Control: public, max-age=31536000, immutable`.
   - Every other build file gets `public, max-age=0`.
   - The API, auth, and the shared-trip page keep their `no-store` policies.
   - Covered locally by `backend/tests/asset-caching.integration.test.ts` and by the "production caching" test in `e2e/sw/update-lifecycle.spec.ts`. That test checks an update under these headers: only changed files are downloaded again, the update is applied, and the app keeps working offline afterwards.
-  - **Still to do on the deployed site:** confirm the headers match. Then confirm a real update: deploy a change, see the "new version" notice, choose **Update now**, check that the new version loads, then go offline and reload.
+  - **Hosted result (2026-11-28, developer-verified, Step 8 A2): headers match.** The hashed bundle is `public, max-age=31536000, immutable`; `/`, `/trips`, `/sw.js`, and the manifest are `public, max-age=0`; public landmarks have no `Cache-Control` (by design); favorites 401 is `private, no-store`. Not repeated on later deployments.
+  - **Still to do on the deployed site:** confirm a real update: deploy a change, see the "new version" notice, choose **Update now**, check that the new version loads, then go offline and reload.
 
 ---
 
@@ -546,8 +549,8 @@ If the script reports no refresh token, remove the app at https://myaccount.goog
 
   `frontend/src/map/tile-config.ts` rejects non-HTTPS URLs, unknown placeholders, and attribution without OpenStreetMap credit, and falls back to OSM if either value is rejected. The fallback affects only the Street layer.
 
-- **Satellite / Aerial and Topographic** (discovery map; ADR-004 amendment 2026-11-29): USGS The National Map `USGSImageryOnly` and `USGSTopo` (`https://basemap.nationalmap.gov/arcgis/rest/services/<service>/MapServer/tile/{z}/{y}/{x}`).
-  - **Defaults (refinement 2026-11-29):** Topographic is the discovery default, and the landmark profile map always uses `USGSTopo`. Street (the OSM layer above) remains selectable on discovery and is used by the trip, Nearby, and favorite maps.
+- **Satellite / Aerial and Topographic** (ADR-004 amendment 2026-11-29): USGS The National Map `USGSImageryOnly` and `USGSTopo` (`https://basemap.nationalmap.gov/arcgis/rest/services/<service>/MapServer/tile/{z}/{y}/{x}`).
+  - **Where (refinements 2026-11-29):** the discovery, landmark profile, private trip, and shared trip maps default to Topographic and offer Street, Satellite / Aerial, and Topographic. The Nearby maps and favorite previews use Street only.
   - **Terms:** public domain, with no key, account, or payment. There is no published rate limit and no availability guarantee.
   - **Zoom:** tiles exist to zoom 16 and are upscaled beyond it.
   - **Configuration:** none.
@@ -605,9 +608,10 @@ Everything is portable: standard Node.js, standard PostgreSQL 17 with PostGIS, a
 
 These remain on `docs/RELEASE_CHECKLIST.md` and are not satisfied by deploying:
 
-- Hosted verification: HSTS, compression and caching (§10); proxy hops (§9); Gmail API authorization and actual reset-email delivery (§11).
-- The production import, then post-import backups and a restore rehearsal with real data (§7, §8).
+- Hosted verification still open: HSTS (absent on the hosted origin; unresolved) and the deployed application-update check (§10).
+- Verified earlier, not repeated on the latest deployment: compression and caching headers (§10, 2026-11-28). The client-IP retest (§9) and the Gmail reset checks (§11) passed 2026-11-29.
+- ~~The production import, then post-import backups and a restore rehearsal with real data (§7, §8).~~ Done 2026-11-28: 1,692 landmarks imported, post-import backup written, and its restore rehearsal passed (`docs/IMPLEMENTATION_PLAN.md`).
 - iPhone installation, compatibility, offline, and performance verification on the deployed origin.
 - Screen-reader (NVDA, VoiceOver) and cross-browser (Firefox, Safari) checks.
 - The dependency-audit dispositions recorded in the checklist.
-- Trip sharing: the access-log review and a separate approval before `TRIP_SHARING_ENABLED=true`.
+- Trip sharing: the access-log review passed (no share token in the inspected Render logs) and sharing was approved 2026-11-29.

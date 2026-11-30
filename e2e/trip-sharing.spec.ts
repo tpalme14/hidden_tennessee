@@ -79,7 +79,7 @@ async function stubExternal(page: Page) {
   await page.route(/tile\.openstreetmap\.org|basemap\.nationalmap\.gov/, (route) =>
     route.fulfill({ status: 200, contentType: "image/png", body: TRANSPARENT_PNG }),
   );
-  await page.route(/www\.openstreetmap\.org/, (route) =>
+  await page.route(/www\.openstreetmap\.org|www\.usgs\.gov/, (route) =>
     route.fulfill({
       status: 200,
       contentType: "text/html",
@@ -685,8 +685,9 @@ test("[real] Referer and token propagation: cross-origin tile requests and a cro
   await anon.page.goto(url);
   await expect(sharedHeading(anon.page)).toHaveText("Referer trip");
   await expect(markers(anon.page)).toHaveCount(1);
+  // The shared map defaults to USGS Topographic (map-consistency refinement 2026-11-29).
   await expect
-    .poll(() => requests.filter((r) => r.url().includes("tile.openstreetmap.org")).length)
+    .poll(() => requests.filter((r) => r.url().includes("basemap.nationalmap.gov")).length)
     .toBeGreaterThan(0);
 
   for (const request of requests) {
@@ -711,10 +712,10 @@ test("[real] Referer and token propagation: cross-origin tile requests and a cro
   expect(requests.some((r) => r.url().includes("/api/v1/trips"))).toBe(false);
 
   // A real cross-origin NAVIGATION from the shared page (the map attribution link; answered locally).
-  const navigation = anon.page.waitForRequest((r) =>
-    r.url().startsWith("https://www.openstreetmap.org/"),
-  );
-  await anon.page.locator(".leaflet-control-attribution a", { hasText: "OpenStreetMap" }).click();
+  const navigation = anon.page.waitForRequest((r) => r.url().startsWith("https://www.usgs.gov/"));
+  await anon.page
+    .locator(".leaflet-control-attribution a", { hasText: "U.S. Geological Survey" })
+    .click();
   expect(await (await navigation).headerValue("referer")).toBe(ORIGIN_REFERER);
 
   // Not in the title, DOM IDs, console, or any link (including sign-in return paths).

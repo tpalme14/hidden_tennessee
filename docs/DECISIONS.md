@@ -289,11 +289,11 @@ Offline map downloads are expected to target **user-selected, bounded regions** 
 - No paid subscription or payment method.
 
 **Amendment (2026-11-29, M07-MAP; developer decisions MAP-1 to MAP-6; approved by the developer 2026-11-29):** selectable basemaps and static topographic overview images. FR-14 (offline map regions) **remains deferred**.
-- **Basemaps (discovery map only, MAP-4):** "Street" is the OSM standard service above, unchanged. *Refinement (developer, 2026-11-29, after the hosted review):* "Topographic" is the default when the URL names no basemap, and the landmark profile map uses `USGSTopo` (see below).
+- **Basemaps (MAP-4):** "Street" is the OSM standard service above, unchanged. *Refinements (developer, 2026-11-29, after the hosted review):* "Topographic" is the default when the URL names no basemap; and the **discovery, landmark profile, private trip, and shared trip** maps share one basemap registry, tile layer, and "Map style" selector, each keeping its choice in its own URL (`basemap=`).
   - **"Satellite / Aerial"** is USGS The National Map `USGSImageryOnly`. It is mostly 1 m NAIP aerial photography, credited as USGS aerial imagery.
   - **"Topographic"** is USGS The National Map `USGSTopo`, with contours visible from about zoom 12.
   - Only the selected layer is requested. The USGS layers are capped at their native zoom 16 and upscaled beyond it. The selection is kept in the URL (MAP-5).
-  - The profile map uses `USGSTopo` with its attribution and native-zoom cap (refinement 2026-11-29). The trip, Nearby, and favorite maps stay on Street.
+  - The Nearby maps and favorite previews stay on Street, with no selector. Offline overview images are always `USGSTopo`, whatever layer is selected online.
 - **USGS terms (verified 2026-11-29):** "free and in the public domain"; "There are no restrictions"; attribution is requested. There is no key, account, or payment.
   - Tiles return `Access-Control-Allow-Origin: *` (observed, not documented). There is no published rate limit and no availability guarantee.
 - **Static overview images (MAP-1):**
@@ -301,7 +301,17 @@ Offline map downloads are expected to target **user-selected, bounded regions** 
   - **Still prohibited:** storing tiles, interactive offline maps, map regions, prefetching, bulk download, service-worker tile caching, and any OSM tile offline.
 - **Rejected:** Esri basemaps (offline export only through Esri software; harvesting prohibited), OpenTopoMap (CC-BY-SA share-alike; volunteer server), and EOX Sentinel-2 (non-commercial licence; 10 m).
 - **Accepted limitations:** USGS availability; faint contours below zoom 12; and iOS storage eviction (ADR-007) applying to stored images.
-- **Wheel zoom (MAP-4):** enabled on the discovery map only. The other maps keep it disabled.
+- **Wheel zoom (MAP-4, refined 2026-11-29):** enabled on the four primary maps (discovery, profile, private trip, shared trip), toward the cursor. The Nearby maps and favorite previews keep it disabled.
+- **"Nearby" clarified (2026-11-30):** there are two different things.
+  - Discovery's proximity search ("Find near map center", "Near me") is a mode of the **main Discovery map**. It therefore has the Topographic default, the selector, and wheel zoom.
+  - The trip page's **Nearby panel** has its own small, supplementary Leaflet map (`NearbyMap`) beside its results list. That map is the one that stays on Street, with no selector and no wheel zoom.
+- **Overview image framing (refined 2026-11-30, developer-approved):** a landmark image uses zoom 16. A trip image uses the highest zoom from 9 to 16 at which all available stops fit with a 40 px margin. Zoom 16 is `USGSTopo`'s native maximum.
+  - Size, tile limit, provider, attribution, storage, and lifecycle rules are unchanged (Specification 6 §7.5).
+  - Existing images adopt the new framing only when the user explicitly refreshes that copy.
+  - Overlapping markers for extremely close stops are an accepted limitation.
+- **Selector layout (2026-11-30, from the manual contrast review):**
+  - **Legend:** sits inside the selector's solid box, so its contrast no longer depends on the tiles behind it. The legend colour is `--ht-forest-800` on `--ht-parchment-50`, about 11.8:1.
+  - **Narrow layouts:** up to 75rem the options stack vertically, so the floating Discover actions cannot cover the selector.
 
 ### ADR-005: GPX Parsing and Import Strategy
 

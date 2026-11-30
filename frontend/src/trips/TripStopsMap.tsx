@@ -8,12 +8,15 @@ import {
 } from "leaflet";
 import "leaflet/dist/leaflet.css";
 import "../map/leaflet-overrides.css";
-import { useEffect, useLayoutEffect, useMemo, useRef, type RefObject } from "react";
-import { MapContainer, Marker, Popup, TileLayer, useMap } from "react-leaflet";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type RefObject } from "react";
+import { MapContainer, Marker, Popup, useMap } from "react-leaflet";
 import { Link } from "react-router";
 import type { TripStop } from "../api/trips";
+import { BasemapSelector } from "../map/BasemapSelector";
+import { BasemapTileLayer } from "../map/BasemapTileLayer";
+import { PopupOpenReporter } from "../map/PopupOpenReporter";
 import { categoryLabel } from "../map/categoryMarkerStyle";
-import { TILE_ATTRIBUTION, TILE_URL } from "../map/tile-config";
+import { DEFAULT_BASEMAP, type BasemapId } from "../map/tile-config";
 import {
   mappedLocationsKey,
   tripMapMarkers,
@@ -48,6 +51,10 @@ import styles from "./TripStopsMap.module.css";
  *   reorder) keeps the user's viewport.
  * - Nothing is rendered for a trip with no stops; a non-empty trip with no
  *   available stop shows an explanation instead of a map.
+ * - Map-consistency refinement (2026-11-29): the shared basemap layer
+ *   (Topographic by default) and "Map style" selector, and mouse-wheel zoom
+ *   toward the cursor, as on the discovery map. Switching the layer keeps
+ *   the viewport, markers, and any open popup.
  *
  * Marker accessibility follows the M02-T08 discovery markers
  * (`map/LandmarkMarkersRenderer.tsx`): Leaflet's own focusable icon element
@@ -370,10 +377,20 @@ export interface TripStopsMapProps {
   stops: readonly TripStop[];
   /** Called when a focused marker (or its open popup) disappears; the page focuses the Stops heading. */
   onFocusLost?: () => void;
+  /** The selected basemap; Topographic (`DEFAULT_BASEMAP`) when omitted. */
+  basemap?: BasemapId;
+  /** When provided, the shared "Map style" selector is shown over the map. */
+  onBasemapChange?: (basemap: BasemapId) => void;
 }
 
-export function TripStopsMap({ stops, onFocusLost }: TripStopsMapProps) {
+export function TripStopsMap({
+  stops,
+  onFocusLost,
+  basemap = DEFAULT_BASEMAP,
+  onBasemapChange,
+}: TripStopsMapProps) {
   const markers = useMemo(() => tripMapMarkers(stops), [stops]);
+  const [popupOpen, setPopupOpen] = useState(false);
   if (stops.length === 0) return null;
 
   return (
@@ -397,13 +414,17 @@ export function TripStopsMap({ stops, onFocusLost }: TripStopsMapProps) {
             aria-label="Map of the trip's available stops"
             className={styles.wrapper}
           >
+            {onBasemapChange ? (
+              <BasemapSelector value={basemap} onChange={onBasemapChange} hidden={popupOpen} />
+            ) : null}
             <MapContainer
               center={[markers[0]!.latitude, markers[0]!.longitude]}
               zoom={SINGLE_STOP_ZOOM}
-              scrollWheelZoom={false}
+              scrollWheelZoom={true}
               className={styles.map}
             >
-              <TileLayer url={TILE_URL} attribution={TILE_ATTRIBUTION} />
+              <BasemapTileLayer basemap={basemap} />
+              {onBasemapChange ? <PopupOpenReporter onChange={setPopupOpen} /> : null}
               <FitToStops markers={markers} />
               {markers.map((marker) => (
                 <TripStopMarker key={marker.key} marker={marker} onFocusLost={onFocusLost} />

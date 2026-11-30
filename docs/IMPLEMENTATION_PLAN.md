@@ -12087,6 +12087,72 @@ The isolated local restore rehearsal follows, under separate authorization, befo
   - Backend unchanged and not re-run. `LandmarkSearch.tsx` unchanged (`c4511e4666e3dc4d`); nothing staged.
   - **Not verified:** the full Playwright suite was not re-run after the test correction; the live USGS layers on the profile map in the deployed app.
 
+**Hosted verification of `2dba646` and the production configuration (developer-run and developer-approved, 2026-11-29):**
+- All nine hosted topographic-refinement checks passed. The password-reset configuration probe returned 200 with the generic response.
+- **Final client-IP retest: PASSED** — independent clients (two networks, separate rows keyed to their own addresses), spoof resistance (`CF-Connecting-IP` rejected by Cloudflare with 403; `X-Forwarded-For` ignored), the database rows, and no fallback warning.
+- **All 22 authenticated production checks passed.**
+- **Token exposure:** neither password-reset nor share tokens appeared in the inspected Render logs, and the personal email address was absent from the application logs. Scope: the Render log views the developer inspected; Cloudflare's logs are not available to the account.
+- **Approved and retained:** `AUTH_CLIENT_IP_HEADER=cf-connecting-ip`, `AUTH_TRUSTED_PROXY_HOPS=0`, `REGISTRATION_ENABLED=true`, `TRIP_SHARING_ENABLED=true`, now in `render.yaml` (no credentials), so Blueprint Auto Sync keeps them.
+- **Still unresolved:** HSTS is absent on the hosted origin (observed 2026-11-28; not re-investigated under the scope freeze). Firefox and Safari, screen-reader checks, and a deployed application update remain unverified.
+- **Correction (2026-11-30):** this record originally listed deployed compression and caching headers as unverified. They were verified on the hosted application on 2026-11-28 (Step 8, Part A2) and were not repeated on later deployments.
+
+**Map-consistency refinement (developer-requested and authorized 2026-11-29; implemented and verified locally; uncommitted):**
+- **Scope:** the discovery, landmark profile, private trip, and shared trip maps now share one behaviour: Topographic by default; cursor-centred wheel zoom; the same "Map style" selector (Street, Satellite / Aerial, Topographic); the selected provider's attribution; position, zoom, and markers kept on a switch; normal page scrolling outside the map. Nearby maps, favorite previews, and offline overview images (always `USGSTopo`) are unchanged.
+- **Reuse, not duplication:**
+  - `map/BasemapTileLayer.tsx`: the one keyed tile layer (URL, attribution, `maxNativeZoom` 16 for USGS, `maxZoom` 18), used by all four maps.
+  - `map/BasemapSelector.tsx`: the existing selector, now with a per-instance radio group name and a `hidden` state.
+  - `map/basemapUrl.ts`: `withBasemapParam` (shared by Discover's owned URL writer) and `useBasemapUrlParam` for the profile and trip pages: `?basemap=street|imagery` (Topographic omitted), a replace navigation that keeps the path (the share token), other parameters, and the history state (the profile's "Back to Discover"), without scroll reset.
+- **Defect found and fixed during verification:** the selector overlays every Leaflet pane, so on a small trip map it covered the last links of a 25-stop popup (`trips.spec.ts` pointer-reachability check). Leaflet confines popups to the map pane, so no z-index can lift them above the selector. `map/PopupOpenReporter.tsx` now hides the selector (`visibility: hidden`, so it also leaves the tab order) while a popup is open, on the discovery and trip maps; the profile map has no popups.
+- **Tests:**
+  - unit: `basemapUrl.test.tsx` (new: parameter rules; replace navigation keeps path, token, other parameters, and history state); `LandmarkLocationMap` (Topographic default, wheel zoom on, selector with a handler, switching keeps the map and marker, attribution per layer); `TripStopsMap.leaflet` (real Leaflet: default and attribution, selector order, switching keeps the map, markers, and an open popup, the selector steps aside while a popup is open, wheel zoom enabled); mocks updated in `LandmarkMap.test` and `DiscoveryPage.realHooks.test`.
+  - Playwright `map-features.spec.ts`: three new **[real]** tests run one shared check on the profile, private trip, and signed-out shared trip maps (Topographic tiles and attribution; three options; wheel zoom raises the tile zoom without page scroll; Street keeps the tile zoom, marker count, and marker position; arrow keys; page scroll outside the map; reload keeps the choice; no serious axe violations; the share path unchanged). `trip-sharing.spec.ts`: the shared page's tiles and attribution link are now USGS (the origin-only Referer is still asserted).
+- **Documentation:** Specification 2 §3.2, Specification 5 §8 clarification, ADR-004 amendment, `PROJECT_PLAN` FR-14 note, `DEPLOYMENT.md` §12.
+- **Verification (local, 2026-11-29):**
+  - Focused: `map-features`, `trip-sharing`, and `trips` passed 40/40 (`chromium`) after the popup fix; map, route, and trip unit tests passed.
+  - **Full gates, one run, all passed:** Prettier; ESLint (root, backend, frontend); `tsc` and builds (backend, frontend); backend unit **587/587** and integration **873/873** (unchanged code; run once as requested); frontend Vitest **3,230/3,230**; Playwright **265/265** (`chromium` + `chromium-sw`).
+  - **Totals:** 4,955 executions (previously 4,942; +3 from the topographic refinement and +10 here).
+  - `LandmarkSearch.tsx` unchanged (`c4511e4666e3dc4d`); nothing staged.
+  - **Noted, not failures:** axe reports the selector legend's colour contrast as "incomplete" (it sits over map tiles, so axe cannot compute the background); `TripDetailPage.map.test.tsx` failed once under parallel load and then passed in isolation and in every later run (load-sensitive, not reproduced).
+  - **Not verified:** the deployed site; real devices and browsers other than Chromium; screen readers.
+- **Accepted by the developer 2026-11-30** (with the production configuration changes), subject to the overview-image refinement below before committing.
+
+**Overview-image framing refinement and selector review (developer-approved 2026-11-30; implemented and verified locally; uncommitted). Feature development is frozen after this refinement.**
+- **Framing (`offline/mapSnapshot.ts`):**
+  - The landmark image uses zoom **16** (was 14), still centred.
+  - The trip image uses the **highest** zoom in **9–16** (maximum was 14) at which every available stop fits with a 40 px margin on every side and clear of the attribution strip. The margin exceeds half the widest possible badge ("10,11 +14") plus its 3 px outline.
+  - A single stop, or stops at identical coordinates (one grouped badge), uses zoom 16.
+  - Unchanged: 640×400, ≤ 12 tiles, `USGSTopo` only, attribution, and every storage, lifecycle, invalidation, privacy, and failure rule.
+  - The record format, fingerprint, and validation are unchanged, so existing images stay valid. They adopt the new framing only on an explicit refresh, which already replaces the image (OFF-IMG-4).
+  - **Accepted limitation:** extremely close but distinct stops may draw overlapping markers. No offsets, clustering, or new interface were added.
+- **"Nearby" clarified:**
+  - Discovery's proximity search ("Find near map center", "Near me") is a mode of the main Discovery map, so it already has the shared behaviour.
+  - The trip page's Nearby panel has its own supplementary map (`trips/NearbyMap.tsx`). That is the map left on Street, unchanged.
+- **Manual selector legend contrast review (Chromium, Discover map, 1024 px):**
+  - **Finding:** the `<legend>` straddled the fieldset's top border, so "Map style" was drawn over the tiles, with variable contrast. That is why axe reported it as "incomplete".
+  - **Fixed:** the legend is now floated inside the box, giving `--ht-forest-800` on `--ht-parchment-50` (about 11.8:1). This was checked visually on Topographic, Satellite / Aerial, and Street.
+  - **A second defect found in the same review:** from 1024 px to about 1200 px, the floating "Find near map center" and "Near me" buttons covered the selector. Up to 75rem the options are now stacked, which removed the overlap at 768, 1024, 1150, 1200, 1216, and 1280 px.
+  - **Target spacing:** stacking brought the last radio within 21 px of the attribution link (axe `target-size`, caught by the profile-map check). The bottom padding was raised by 4 px to restore 24 px spacing.
+- **Tests:**
+  - **`mapSnapshot.test.ts`:**
+    - zoom 16 for a landmark, a single stop, and identical coordinates (grouped badge);
+    - closely spaced stops at 16; about 1.4 km apart at 15, with 16 shown not to fit;
+    - 300 seeded layouts, 2–25 stops from about 30 m to 100 km apart: always the highest fitting zoom, and markers padded inside the image above the strip;
+    - across-the-state stops clamped to 9;
+    - overlapping markers for extremely close stops;
+    - ≤ 12 distinct tiles for 64 frame positions at every zoom from 9 to 16.
+  - **Playwright `map-features.spec.ts`:**
+    - the landmark image's tiles are zoom 16;
+    - the trip image test measures the widest badge in real Chromium (inside the 40 px margin) and checks that both images use only `USGSTopo` zooms 9–16 within the tile limit;
+    - a new test checks, at six widths from 1024 to 1440 px, that the legend is inside the box and neither Discover action overlaps the selector.
+- **Verification (local, 2026-11-30):**
+  - Focused: offline unit tests **535/535**; `map-features`, `trips`, `trip-sharing`, `offline-final`, and `offline-milestone` passed **47/47** after the frontend rebuild. The first focused run failed only because the server was serving the previous build (zoom-14 tiles); the rebuild fixed it.
+  - **Full gates, one clean sequential run, all passed:** Prettier; ESLint (root, backend, frontend); `tsc` and builds (backend, frontend); backend unit **587/587** and integration **873/873**; frontend Vitest **3,237/3,237** (+7); Playwright **266/266** (+1). That is **4,963 executions**.
+  - **Earlier invalid attempts:** gate runs overlapped on the shared `landmarks_test` database, because a background run was still active after its completion notice. Those runs produced database-collision failures (foreign-key errors, 503s), and their results were discarded. The orphaned run was stopped, and every gate was then run once with nothing else active. No code changed between the collided runs and the clean run.
+  - `LandmarkSearch.tsx` unchanged (`c4511e4666e3dc4d`); nothing staged.
+  - **axe:** the selector legend is still reported as colour-contrast "incomplete". axe cannot resolve the background of an absolutely positioned box over the map. The manual review above establishes that the legend now sits on the solid selector background.
+- **Retained observation:** the earlier `TripDetailPage.map.test.tsx` single failure under parallel load stays recorded, not investigated, unless it recurs.
+- **Accepted by the developer 2026-11-30**, including the selector contrast and layout corrections. A consolidated commit and push was authorized together with the map-consistency changes, the production configuration, and the hosted verification records.
+
 ### M07-T06: Finalize Documentation
 
 **Status:** Proposed
@@ -12307,7 +12373,9 @@ If a conflict exists between this plan and another approved project document, fo
   - **Accepted 2026-11-29.** Commit `ac465b2` was pushed: the M07-MAP changes, the import and hosted-verification records, and the `render.yaml` safe fallback; `LandmarkSearch.tsx`, the import previews, and test artifacts were excluded after a scope and secrets review.
   - Remote CI run 46295563204 passed: `quality` **success** and `regression` **success**, each verified individually.
   - **Hosted verification passed 2026-11-29** (developer-run; no functional failures; four checks not manually verified; record under M07-MAP).
-  - **Refinement implemented 2026-11-29, uncommitted:** Topographic is the discovery default, and the profile map uses USGS Topographic. It ships with the next commit; no separate deployment cycle.
+  - **Refinement accepted 2026-11-29** (Topographic discovery default; USGS Topographic profile map). Commit `2dba646` was pushed after a scope and secrets review (36 files; `LandmarkSearch.tsx` excluded). Remote CI run 46321002928: `regression` **success** and `quality` **success**, each verified individually; both jobs run `npm run test:e2e` (the full Playwright suite). Exact remote test counts are not observed (job logs need authentication).
+  - **Hosted verification of `2dba646` passed 2026-11-29**, including the final client-IP retest and 22 authenticated checks; no tokens in the inspected Render logs. Registration and trip sharing are **enabled by developer approval** and recorded in `render.yaml` (record under M07-MAP). HSTS remains absent and unresolved.
+  - **Map-consistency refinement implemented and verified locally 2026-11-29, uncommitted** (record under M07-MAP).
   - Authenticated overview-image verification is deferred until accounts are available. Registration and trip sharing stay disabled.
 - **Phase 3 checkpoint (2026-11-28):**
   - Phase 2 was accepted.

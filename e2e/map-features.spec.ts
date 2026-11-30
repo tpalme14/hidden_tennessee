@@ -122,7 +122,7 @@ async function mockDiscoveryApi(page: Page): Promise<{ geographicRequests: () =>
 const urlParam = (page: Page, name: string) => new URL(page.url()).searchParams.get(name);
 
 // ---------------------------------------------------------------------------
-// 1. Mouse-wheel zoom (discovery map only)
+// 1. Mouse-wheel zoom (the discovery map; the other primary maps are in 2b)
 // ---------------------------------------------------------------------------
 
 test("wheel over the discovery map zooms toward the cursor without scrolling the page; outside the map the page scrolls", async ({
@@ -246,7 +246,130 @@ test("switching basemaps keeps position, zoom, markers, and filters; loads only 
   await expect(page.getByRole("radio", { name: "Topographic" })).toBeChecked();
 });
 
-test("[real] the landmark profile map uses USGS Topographic tiles and attribution, with no Map style selector", async ({
+// ---------------------------------------------------------------------------
+// 2b. The same map behaviour on the profile, private trip, and shared trip maps
+//     (map-consistency refinement 2026-11-29)
+// ---------------------------------------------------------------------------
+
+/** The highest tile zoom level currently shown in `map` (from the tile URLs). */
+async function shownTileZoom(map: ReturnType<Page["locator"]>): Promise<number> {
+  const sources = await map
+    .locator(".leaflet-tile-pane img")
+    .evaluateAll((imgs) => imgs.map((img) => img.getAttribute("src") ?? ""));
+  const zooms = sources.map((src) =>
+    Number(/\/tile\/(\d+)\//.exec(src)?.[1] ?? /\/(\d+)\/\d+\/\d+\.png/.exec(src)?.[1] ?? NaN),
+  );
+  return Math.max(...zooms.filter((z) => Number.isFinite(z)));
+}
+
+async function checkPrimaryMap(
+  page: Page,
+  tiles: TileLog,
+  map: ReturnType<Page["locator"]>,
+  markerCount: number,
+) {
+  await page.setViewportSize({ width: 900, height: 700 }); // single column: the page scrolls
+  // Default: USGS Topographic, its attribution, and the shared selector.
+  await expect(map).toBeVisible();
+  await expect(map.locator(".leaflet-tile-pane img").first()).toHaveAttribute("src", /USGSTopo/);
+  await expect(map.locator(".leaflet-control-attribution")).toContainText(
+    "U.S. Geological Survey, The National Map",
+  );
+  expect(tiles.osm, "Street tiles are not requested by default").toEqual([]);
+  expect(tiles.imagery).toEqual([]);
+  const selector = map.getByRole("group", { name: "Map style" });
+  await expect(selector.getByRole("radio")).toHaveCount(3);
+  await expect(selector.getByRole("radio", { name: "Topographic" })).toBeChecked();
+  expect(new URL(page.url()).searchParams.get("basemap")).toBeNull();
+  await expect(map.locator(".leaflet-marker-icon, path.leaflet-interactive")).toHaveCount(
+    markerCount,
+  );
+
+  // Wheel over the map zooms toward the cursor without scrolling the page.
+  const container = map.locator(".leaflet-container");
+  await container.scrollIntoViewIfNeeded();
+  const box = (await container.boundingBox())!;
+  const zoomBefore = await shownTileZoom(map);
+  const scrollBefore = await page.evaluate(() => window.scrollY);
+  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+  await page.mouse.wheel(0, -400);
+  await expect.poll(() => shownTileZoom(map)).toBeGreaterThan(zoomBefore);
+  expect(await page.evaluate(() => window.scrollY)).toBe(scrollBefore);
+
+  // Switching keeps the position, zoom, and markers; only the tiles change.
+  const markerBox = await map
+    .locator(".leaflet-marker-icon, path.leaflet-interactive")
+    .first()
+    .boundingBox();
+  const zoomAtSwitch = await shownTileZoom(map);
+  await selector.getByRole("radio", { name: "Street" }).check();
+  await expect.poll(() => new URL(page.url()).searchParams.get("basemap")).toBe("street");
+  await expect(map.locator(".leaflet-control-attribution")).toContainText("OpenStreetMap");
+  await expect.poll(() => tiles.osm.length).toBeGreaterThan(0);
+  expect(await shownTileZoom(map)).toBe(zoomAtSwitch);
+  await expect(map.locator(".leaflet-marker-icon, path.leaflet-interactive")).toHaveCount(
+    markerCount,
+  );
+  expect(
+    await map.locator(".leaflet-marker-icon, path.leaflet-interactive").first().boundingBox(),
+  ).toEqual(markerBox);
+
+  // Keyboard: arrow keys move the choice.
+  await selector.getByRole("radio", { name: "Street" }).focus();
+  await page.keyboard.press("ArrowRight");
+  await expect(selector.getByRole("radio", { name: "Satellite / Aerial" })).toBeChecked();
+  await expect(map.locator(".leaflet-control-attribution")).toContainText("Aerial imagery");
+
+  // Outside the map, the wheel scrolls the page.
+  await page.evaluate(() => window.scrollTo(0, 0));
+  const heading = page.getByRole("heading", { level: 2 }).first();
+  const headingBox = (await heading.boundingBox())!;
+  await page.mouse.move(headingBox.x + 5, headingBox.y + 5);
+  await page.mouse.wheel(0, 300);
+  await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(0);
+
+  // The choice survives a reload; the axe scan has no serious violations.
+  await page.reload();
+  await expect(
+    map
+      .getByRole("group", { name: "Map style" })
+      .getByRole("radio", { name: "Satellite / Aerial" }),
+  ).toBeChecked();
+  const axe = await new AxeBuilder({ page })
+    .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"])
+    .analyze();
+  expect(axe.violations.filter((v) => v.impact === "serious" || v.impact === "critical")).toEqual(
+    [],
+  );
+}
+
+test("the selector's legend sits on the selector's own background, and the floating Discover actions never cover the selector (1024–1440 px)", async ({
+  page,
+}) => {
+  await interceptTiles(page);
+  await mockDiscoveryApi(page);
+  for (const width of [1024, 1150, 1200, 1216, 1280, 1440]) {
+    await page.setViewportSize({ width, height: 800 });
+    await page.goto("/?lat=35.90000&lng=-85.10000&zoom=9");
+    const selector = page.getByRole("group", { name: "Map style" });
+    await expect(selector).toBeVisible();
+    const box = (await selector.boundingBox())!;
+    const legend = (await selector.locator("legend").boundingBox())!;
+    // Manual contrast review 2026-11-30: a straddling legend sat over the tiles.
+    expect(legend.y, `legend inside the box at ${width}px`).toBeGreaterThan(box.y);
+    for (const name of ["Find near map center", "Near me"]) {
+      const b = (await page.getByRole("button", { name, exact: true }).boundingBox())!;
+      const overlaps =
+        b.x < box.x + box.width &&
+        b.x + b.width > box.x &&
+        b.y < box.y + box.height &&
+        b.y + b.height > box.y;
+      expect(overlaps, `"${name}" overlaps the selector at ${width}px`).toBe(false);
+    }
+  }
+});
+
+test("[real] the landmark profile map: Topographic default, the shared selector, wheel zoom, and switching that keeps the map", async ({
   page,
   trips,
 }) => {
@@ -255,14 +378,50 @@ test("[real] the landmark profile map uses USGS Topographic tiles and attributio
   const map = page.getByRole("region", {
     name: `Map showing the location of ${trips.public.displayName}`,
   });
-  await expect(map).toBeVisible();
-  await expect(map.locator(".leaflet-tile-pane img").first()).toHaveAttribute("src", /USGSTopo/);
-  await expect(map.locator(".leaflet-control-attribution")).toContainText(
-    "U.S. Geological Survey, The National Map",
-  );
-  await expect(page.getByRole("group", { name: "Map style" })).toHaveCount(0);
-  expect(tiles.osm).toEqual([]);
-  expect(tiles.imagery).toEqual([]);
+  await checkPrimaryMap(page, tiles, map, 1);
+});
+
+test("[real] the private trip map: Topographic default, the shared selector, wheel zoom, and switching that keeps the map", async ({
+  page,
+  trips,
+}) => {
+  const tiles = await interceptTiles(page);
+  await trips.signUpAndIn(page.request);
+  const tripId = await createTrip(page.request, "Consistency trip", [
+    trips.stops[0].id,
+    trips.stops[1].id,
+  ]);
+  await page.goto(`/trips/${tripId}`);
+  const map = page.getByRole("region", { name: "Map of the trip's available stops" });
+  await checkPrimaryMap(page, tiles, map, 2);
+});
+
+test("[real] the shared trip map: Topographic default, the shared selector, wheel zoom, and switching that keeps the map and the token in the path", async ({
+  page,
+  browser,
+  trips,
+}) => {
+  await trips.signUpAndIn(page.request);
+  const tripId = await createTrip(page.request, "Shared consistency trip", [
+    trips.stops[0].id,
+    trips.stops[1].id,
+  ]);
+  const shared = await page.request.post(`/api/v1/trips/${tripId}/share`, {
+    headers: { Origin: ORIGIN },
+    data: {},
+  });
+  expect(shared.status()).toBe(200);
+  const shareUrl = ((await shared.json()) as { share_url: string }).share_url;
+  const sharedPathname = new URL(shareUrl).pathname;
+
+  const context = await browser.newContext(); // signed out
+  const anon = await context.newPage();
+  const tiles = await interceptTiles(anon);
+  await anon.goto(sharedPathname);
+  const map = anon.getByRole("region", { name: "Map of the trip's available stops" });
+  await checkPrimaryMap(anon, tiles, map, 2);
+  expect(new URL(anon.url()).pathname).toBe(sharedPathname);
+  await context.close();
 });
 
 // ---------------------------------------------------------------------------
@@ -408,13 +567,13 @@ test("[real] saving a landmark composes ONE USGSTopo overview image with its mar
   expect(image!.counts.marker).toBeGreaterThan(100);
   expect(image!.counts.stripLight).toBeGreaterThan(5000);
   expect(image!.counts.stripDark).toBeGreaterThan(50);
-  // The image fetched only USGSTopo at zoom 14, at most 12 tiles; never imagery.
+  // The image fetched only USGSTopo at zoom 16, at most 12 tiles; never imagery.
   // (The profile page's own map also shows USGSTopo tiles, as <img> requests.)
   expect(tiles.imagery).toEqual([]);
   expect(tiles.snapshot.length).toBeGreaterThan(0);
   expect(tiles.snapshot.length).toBeLessThanOrEqual(12);
   for (const url of tiles.snapshot) {
-    expect(url).toMatch(/\/USGSTopo\/MapServer\/tile\/14\/\d+\/\d+$/);
+    expect(url).toMatch(/\/USGSTopo\/MapServer\/tile\/16\/\d+\/\d+$/);
   }
 
   await page.goto(`/offline/landmarks/${trips.public.id}`);
@@ -430,8 +589,17 @@ test("[real] a trip image shows numbered badges; when one of its stops becomes r
   page,
   trips,
 }) => {
-  await interceptTiles(page);
+  const tiles = await interceptTiles(page);
   const email = await trips.signUpAndIn(page.request);
+  // Marker clipping: in this real browser, half the widest possible badge
+  // ("10,11 +14", 25 stops at most) plus its 3 px outline fits inside the
+  // 40 px padding the trip zoom keeps on every side.
+  const halfBadge = await page.evaluate(() => {
+    const ctx = document.createElement("canvas").getContext("2d")!;
+    ctx.font = "bold 13px system-ui, sans-serif";
+    return Math.max(22, ctx.measureText("10,11 +14").width + 12) / 2 + 1.5;
+  });
+  expect(halfBadge).toBeLessThan(40);
   const tripId = await createTrip(page.request, "Overview trip", [
     trips.stops[0].id,
     trips.hidden.id,
@@ -449,6 +617,14 @@ test("[real] a trip image shows numbered badges; when one of its stops becomes r
   const tripImage = (await storedImages(page)).find((i) => i.kind === "trip")!;
   expect(tripImage.item_id).toBe(tripId);
   expect(tripImage.counts.badge, "numbered stop badges are drawn").toBeGreaterThan(300);
+  // Both images together stay within 12 tiles each, USGSTopo only, zoom 9–16.
+  expect(tiles.imagery).toEqual([]);
+  expect(tiles.snapshot.length).toBeLessThanOrEqual(24);
+  for (const url of tiles.snapshot) {
+    const zoom = Number(/\/USGSTopo\/MapServer\/tile\/(\d+)\//.exec(url)?.[1]);
+    expect(zoom).toBeGreaterThanOrEqual(9);
+    expect(zoom).toBeLessThanOrEqual(16);
+  }
 
   await page.goto(`/offline/trips/${tripId}`);
   await expect(

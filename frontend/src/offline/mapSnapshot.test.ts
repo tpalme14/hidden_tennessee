@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  ATTRIBUTION_STRIP,
   createBrowserMapImageGenerator,
   LANDMARK_ZOOM,
   MAX_TILES,
@@ -9,6 +10,7 @@ import {
   topoTileUrl,
   TRIP_MAX_ZOOM,
   TRIP_MIN_ZOOM,
+  TRIP_PADDING,
   tripMarkerSpecs,
   tripZoom,
 } from "./mapSnapshot";
@@ -81,6 +83,30 @@ function trip(stops: StoredStop[]): StoredAvailableTrip {
   };
 }
 
+type Point = { latitude: number; longitude: number };
+const labelled = (p: Point) => ({ ...p, label: "10,11 +14" });
+
+/** The spec's fit rule: the points' extent plus padding on both sides fits the image above the strip. */
+function fits(points: readonly Point[], zoom: number): boolean {
+  const xs = points.map((p) => project(p.latitude, p.longitude, zoom).x);
+  const ys = points.map((p) => project(p.latitude, p.longitude, zoom).y);
+  return (
+    Math.max(...xs) - Math.min(...xs) + 2 * TRIP_PADDING <= 640 &&
+    Math.max(...ys) - Math.min(...ys) + 2 * TRIP_PADDING <= 400 - ATTRIBUTION_STRIP
+  );
+}
+
+/** Every marker centre is at least TRIP_PADDING from each edge and from the attribution strip (±0.5 px frame rounding). */
+function expectPadded(plan: ReturnType<typeof planImage>) {
+  for (const m of plan.markers) {
+    expect(m.x).toBeGreaterThanOrEqual(TRIP_PADDING - 0.5);
+    expect(m.x).toBeLessThanOrEqual(640 - TRIP_PADDING + 0.5);
+    expect(m.y).toBeGreaterThanOrEqual(TRIP_PADDING - 0.5);
+    expect(m.y).toBeLessThanOrEqual(400 - ATTRIBUTION_STRIP - TRIP_PADDING + 0.5);
+  }
+  expect(plan.tiles.length).toBeLessThanOrEqual(MAX_TILES);
+}
+
 describe("geometry", () => {
   it("projects like Leaflet's Web Mercator (the origin tile and Tennessee)", () => {
     expect(project(0, 0, 0)).toEqual({ x: 128, y: 128 });
@@ -94,7 +120,8 @@ describe("geometry", () => {
     expect(Math.floor(p.x / 256)).toBe(1098);
   });
 
-  it("a landmark image is centred on it at zoom 14, needs at most 12 tiles, and keeps the marker clear of the attribution", () => {
+  it("a landmark image is centred on it at zoom 16, needs at most 12 tiles, and keeps the marker clear of the attribution", () => {
+    expect(LANDMARK_ZOOM).toBe(16);
     const plan = planFor(landmark)!;
     expect(plan.frame.zoom).toBe(LANDMARK_ZOOM);
     expect(plan.tiles.length).toBeGreaterThan(0);
@@ -111,29 +138,52 @@ describe("geometry", () => {
     }
   });
 
-  it("trip zoom: close stops get 14, spread stops a lower zoom that fits, and very distant stops are clamped to 9", () => {
+  it("trip zoom range is 9 to 16 (USGSTopo's highest native level)", () => {
+    expect(TRIP_MIN_ZOOM).toBe(9);
+    expect(TRIP_MAX_ZOOM).toBe(16);
+  });
+
+  it("closely spaced stops (about 300 m apart) get zoom 16, with every marker padded inside the image", () => {
     const close = [
-      { latitude: 35.61, longitude: -83.49 },
-      { latitude: 35.62, longitude: -83.48 },
+      { latitude: 35.611, longitude: -83.49 },
+      { latitude: 35.613, longitude: -83.488 },
     ];
-    expect(tripZoom(close)).toBe(TRIP_MAX_ZOOM);
-    const spread = [
+    expect(tripZoom(close)).toBe(16);
+    expectPadded(planImage(close.map(labelled), 16));
+  });
+
+  it("stops about 1.4 km apart no longer fit at 16, so the highest zoom that fits (15) is chosen", () => {
+    const pair = [
       { latitude: 35.6, longitude: -83.5 },
-      { latitude: 35.9, longitude: -84.0 },
+      { latitude: 35.6, longitude: -83.485 },
     ];
-    const zoom = tripZoom(spread);
-    expect(zoom).toBeLessThan(TRIP_MAX_ZOOM);
-    expect(zoom).toBeGreaterThan(TRIP_MIN_ZOOM);
-    const plan = planImage(
-      spread.map((p) => ({ ...p, label: "1" })),
-      zoom,
-    );
-    for (const m of plan.markers) {
-      expect(m.x).toBeGreaterThanOrEqual(0);
-      expect(m.x).toBeLessThanOrEqual(640);
-      expect(m.y).toBeGreaterThanOrEqual(0);
-      expect(m.y).toBeLessThanOrEqual(380);
+    const zoom = tripZoom(pair);
+    expect(zoom).toBe(15);
+    expect(fits(pair, zoom)).toBe(true);
+    expect(fits(pair, zoom + 1)).toBe(false);
+  });
+
+  it("for many stop layouts the chosen zoom is the HIGHEST that fits, and markers clear the edges and the attribution strip", () => {
+    let seed = 7;
+    const random = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+    for (let n = 0; n < 300; n++) {
+      const spread = 10 ** (-3.5 + random() * 3.5); // ~30 m to ~100 km
+      const count = 2 + Math.floor(random() * 24);
+      const base = { latitude: 35 + random() * 1.5, longitude: -90 + random() * 8 };
+      const points = Array.from({ length: count }, () => ({
+        latitude: base.latitude + random() * spread,
+        longitude: base.longitude + random() * spread,
+      }));
+      const zoom = tripZoom(points);
+      expect(zoom).toBeGreaterThanOrEqual(TRIP_MIN_ZOOM);
+      expect(zoom).toBeLessThanOrEqual(TRIP_MAX_ZOOM);
+      if (zoom < TRIP_MAX_ZOOM) expect(fits(points, zoom + 1)).toBe(false);
+      if (fits(points, zoom)) expectPadded(planImage(points.map(labelled), zoom));
+      else expect(zoom).toBe(TRIP_MIN_ZOOM);
     }
+  });
+
+  it("widely dispersed stops (across the state) are clamped to zoom 9 within the tile limit", () => {
     const acrossTheState = [
       { latitude: 35.1, longitude: -90.0 },
       { latitude: 36.5, longitude: -82.0 },
@@ -162,9 +212,42 @@ describe("geometry", () => {
     ]);
   });
 
-  it("a trip with no available stops has nothing to depict; a single stop uses zoom 14", () => {
+  it("a trip with no available stops has nothing to depict; a single stop uses zoom 16, centred", () => {
     expect(planFor(trip([stop(0, 0, 0, false)]))).toBeNull();
-    expect(planFor(trip([stop(0, 35.61, -83.49)]))!.frame.zoom).toBe(TRIP_MAX_ZOOM);
+    const single = planFor(trip([stop(0, 35.61, -83.49)]))!;
+    expect(single.frame.zoom).toBe(16);
+    expect(single.markers).toEqual([
+      { x: expect.closeTo(320, 0), y: expect.closeTo(190, 0), label: "1" },
+    ]);
+  });
+
+  it("stops at identical coordinates share one badge and use zoom 16", () => {
+    const plan = planFor(
+      trip([stop(0, 35.61, -83.49), stop(1, 35.61, -83.49), stop(2, 35.61, -83.49)]),
+    )!;
+    expect(plan.frame.zoom).toBe(16);
+    expect(plan.markers).toEqual([
+      { x: expect.closeTo(320, 0), y: expect.closeTo(190, 0), label: "1,2 +1" },
+    ]);
+  });
+
+  it("extremely close but distinct stops stay separate markers at zoom 16 and may overlap (accepted limitation)", () => {
+    const plan = planFor(trip([stop(0, 35.61, -83.49), stop(1, 35.61001, -83.49001)]))!;
+    expect(plan.frame.zoom).toBe(16);
+    expect(plan.markers.map((m) => m.label)).toEqual(["1", "2"]);
+    const [a, b] = plan.markers;
+    expect(Math.hypot(a!.x - b!.x, a!.y - b!.y)).toBeLessThan(22); // badges overlap
+  });
+
+  it("every frame position at every zoom from 9 to 16 needs at most 12 tiles (640×400 spans ≤ 4×3 tiles)", () => {
+    for (let zoom = TRIP_MIN_ZOOM; zoom <= TRIP_MAX_ZOOM; zoom++) {
+      for (let i = 0; i < 64; i++) {
+        const point = { latitude: 35.6 + i * 0.00037, longitude: -83.5 + i * 0.00053 };
+        const plan = planImage([{ ...point, label: null }], zoom);
+        expect(plan.tiles.length).toBeLessThanOrEqual(MAX_TILES);
+        expect(new Set(plan.tiles.map((t) => `${t.x}/${t.y}`)).size).toBe(plan.tiles.length);
+      }
+    }
   });
 
   it("tiles always come from USGSTopo on basemap.nationalmap.gov, in {z}/{y}/{x} order", () => {

@@ -218,7 +218,7 @@ The system shall aim to support offline access to selected map regions, subject 
 
 *Status (recorded 2026-11-25): **formally deferred** for this phase by developer decision on 2026-10-30, after the M00-T06 feasibility check (feasible only with significant constraints; no provider confirmed to permit offline downloads in a web PWA). No tile provider is selected. This requirement is preserved unchanged; reconsidering it, or selecting a provider, requires a new, explicit developer decision. See `docs/IMPLEMENTATION_PLAN.md` M00-T06 and Specification 6 §7.4.*
 
-*Amendment (2026-11-29, M07-MAP; approved by the developer):* still deferred as an offline map-region feature. As a narrow, separately approved addition, saved offline copies may include one static USGS topographic overview image (Specification 6 §7.5). The online discovery map gains selectable Street, Satellite / Aerial, and Topographic basemaps, and mouse-wheel zoom.
+*Amendment (2026-11-29, M07-MAP; approved by the developer):* still deferred as an offline map-region feature. As a narrow, separately approved addition, saved offline copies may include one static USGS topographic overview image (Specification 6 §7.5). The online discovery map gains selectable Street, Satellite / Aerial, and Topographic basemaps, and mouse-wheel zoom; after the hosted review (2026-11-29) the landmark profile and trip maps share the same behaviour, with Topographic as the default.
 
 ## 7. Non-Functional Requirements
 

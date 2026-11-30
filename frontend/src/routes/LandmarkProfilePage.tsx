@@ -9,6 +9,7 @@ import styles from "./LandmarkProfilePage.module.css";
 import { FavoriteButton } from "../favorites/FavoriteButton";
 import { LoadingState } from "../components/LoadingState";
 import { categoryLabel } from "../map/categoryMarkerStyle";
+import { useBasemapUrlParam } from "../map/basemapUrl";
 import { LandmarkLocationMap } from "../map/LandmarkLocationMap";
 import { OfflineCopyControl, SavedCopyLink } from "../offline/OfflineCopyControl";
 import { ReviewsSection } from "../reviews/ReviewsSection";
@@ -129,6 +130,8 @@ function FullProfileContent({
   sourceUrl,
 }: FullProfileContentProps) {
   const safeUrl = parseSafeHttpUrl(sourceUrl);
+  // The map style lives in this page's query; the write keeps `fromDiscovery`.
+  const [basemap, selectBasemap] = useBasemapUrlParam();
 
   // M07-T03 Increment 2 — field-guide layout (docs/design/landmark-profile.png):
   // header, actions, then guidance and source details beside the map and
@@ -191,6 +194,8 @@ function FullProfileContent({
               longitude={longitude}
               category={category}
               displayName={displayName}
+              basemap={basemap}
+              onBasemapChange={selectBasemap}
             />
           </div>
           <div className={styles.coordinates}>
