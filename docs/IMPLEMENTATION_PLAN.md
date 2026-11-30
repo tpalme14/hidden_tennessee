@@ -12171,6 +12171,23 @@ The isolated local restore rehearsal follows, under separate authorization, befo
 - **Full gates (local, sequential, nothing else running), all passed:** Prettier; ESLint (root, backend, frontend); `tsc` and builds; backend unit **587/587** and integration **873/873**; frontend Vitest **3,238/3,238**; Playwright **266/266**. That is 4,964 executions. `LandmarkSearch.tsx` unchanged (`c4511e4666e3dc4d`).
 - **Remote CI is the deciding check:** the Linux-specific cause is inferred from local wide-font reproduction, because the CI logs were not readable.
 
+**Commit `d3d15b5`: CI failed again; diagnosed from the developer-supplied logs (2026-11-30):**
+- **Logs:** CI run 46449532643, from the developer-downloaded log archive (checkout confirms `d3d15b5`).
+  - Both jobs failed on the **same three tests**: the profile, private-trip, and shared-trip `[real]` map checks (`map-features.spec.ts`). Each reported `Expected: 16, Received: 17` at "switching keeps the zoom". 263 others passed.
+  - The font-related tests (selector layout, overview images) **passed on Linux**.
+- **Cause: a test defect, not an application defect.**
+  - The helper read the zoom from tile URLs. Beyond `maxNativeZoom` 16, Leaflet keeps requesting z16 USGS tiles and scales their container, while Street has real z17 tiles.
+  - On CI the wheel zoom reached map zoom 17, so the same map zoom read as 16 before the switch and 17 after it. Locally the wheel stopped at 16.
+- **Correction (`e2e/map-features.spec.ts` only):**
+  - `shownTileZoom` adds the tile container's `scale()` to the URL zoom.
+  - The check waits for the wheel zoom to settle (no animation, the same zoom twice 300 ms apart) before measuring marker positions.
+  - The selector-layout test now waits for results and polls for the settled layout. It failed once in one full run under load and passed in the next.
+- **Negative controls:**
+  - With extra wheel input forcing map zoom 18, the three tests failed with the old helper (16 vs 18) and passed with the new one (2 × 3 runs).
+  - With the Discover actions' 12rem reservation removed, the layout test failed as expected ("Near me" overlaps at 1024 px with the wide font). It was restored, and its diff checked.
+- **Full gates (sequential), all passed:** Prettier; ESLint; `tsc` and builds; backend unit **587/587** and integration **873/873**; frontend Vitest **3,238/3,238**; Playwright **266/266**, run twice (default workers, and `--workers=2` as in CI). `LandmarkSearch.tsx` unchanged.
+  - The first frontend run had one failure: the known intermittent `ForgotPasswordPage` "sends only the trimmed address…" test. It passed 14/14 alone and in the next full run (3,238/3,238). It remains open as a known item.
+
 ### M07-T06: Finalize Documentation
 
 **Status:** Proposed

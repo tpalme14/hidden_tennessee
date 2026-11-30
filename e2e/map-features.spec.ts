@@ -252,13 +252,27 @@ test("switching basemaps keeps position, zoom, markers, and filters; loads only 
 // ---------------------------------------------------------------------------
 
 /** The highest tile zoom level currently shown in `map` (from the tile URLs). */
+/**
+ * The map zoom the shown tiles represent: the tile URL's zoom plus Leaflet's
+ * upscaling. Beyond a layer's `maxNativeZoom` (16 for USGS), Leaflet keeps
+ * requesting z16 tiles and scales their container (`scale(2)` at map zoom
+ * 17), while Street has real z17 tiles, so the URL zoom alone differs between
+ * layers at the same map zoom (seen in CI on Linux, where the wheel reached 17).
+ */
 async function shownTileZoom(map: ReturnType<Page["locator"]>): Promise<number> {
-  const sources = await map
-    .locator(".leaflet-tile-pane img")
-    .evaluateAll((imgs) => imgs.map((img) => img.getAttribute("src") ?? ""));
-  const zooms = sources.map((src) =>
-    Number(/\/tile\/(\d+)\//.exec(src)?.[1] ?? /\/(\d+)\/\d+\/\d+\.png/.exec(src)?.[1] ?? NaN),
+  const tiles = await map.locator(".leaflet-tile-pane img").evaluateAll((imgs) =>
+    imgs.map((img) => {
+      const level = img.closest<HTMLElement>(".leaflet-tile-container");
+      const scale = /scale\(([\d.]+)\)/.exec(level?.style.transform ?? "")?.[1];
+      return { src: img.getAttribute("src") ?? "", scale: scale ? parseFloat(scale) : 1 };
+    }),
   );
+  const zooms = tiles.map(({ src, scale }) => {
+    const urlZoom = Number(
+      /\/tile\/(\d+)\//.exec(src)?.[1] ?? /\/(\d+)\/\d+\/\d+\.png/.exec(src)?.[1] ?? NaN,
+    );
+    return urlZoom + Math.round(Math.log2(scale));
+  });
   return Math.max(...zooms.filter((z) => Number.isFinite(z)));
 }
 
@@ -294,6 +308,16 @@ async function checkPrimaryMap(
   await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
   await page.mouse.wheel(0, -400);
   await expect.poll(() => shownTileZoom(map)).toBeGreaterThan(zoomBefore);
+  // Let the wheel zoom finish (no animation, the same zoom twice 300 ms apart)
+  // before measuring positions.
+  await expect(container).not.toHaveClass(/leaflet-zoom-anim/);
+  await expect
+    .poll(async () => {
+      const first = await shownTileZoom(map);
+      await page.waitForTimeout(300);
+      return (await shownTileZoom(map)) === first;
+    })
+    .toBe(true);
   expect(await page.evaluate(() => window.scrollY)).toBe(scrollBefore);
 
   // Switching keeps the position, zoom, and markers; only the tiles change.
@@ -373,18 +397,36 @@ test("the selector's legend sits on the selector's own background, and the float
     }
     const selector = page.getByRole("group", { name: "Map style" });
     await expect(selector).toBeVisible();
-    const box = (await selector.boundingBox())!;
-    const legend = (await selector.locator("legend").boundingBox())!;
+    await expect(page.locator(".leaflet-marker-icon")).not.toHaveCount(0); // results loaded
     // Manual contrast review 2026-11-30: a straddling legend sat over the tiles.
-    expect(legend.y, `legend inside the box at ${at}`).toBeGreaterThan(box.y);
+    await expect
+      .poll(
+        async () => {
+          const box = (await selector.boundingBox())!;
+          return (await selector.locator("legend").boundingBox())!.y > box.y;
+        },
+        { message: `legend inside the box at ${at}` },
+      )
+      .toBe(true);
+    // The settled layout is checked (polled), not a frame taken while the page loads.
     for (const name of ["Find near map center", "Near me"]) {
-      const b = (await page.getByRole("button", { name, exact: true }).boundingBox())!;
-      const overlaps =
-        b.x < box.x + box.width &&
-        b.x + b.width > box.x &&
-        b.y < box.y + box.height &&
-        b.y + b.height > box.y;
-      expect(overlaps, `"${name}" overlaps the selector at ${at}`).toBe(false);
+      const button = page.getByRole("button", { name, exact: true });
+      await expect(button).toBeVisible();
+      await expect
+        .poll(
+          async () => {
+            const box = (await selector.boundingBox())!;
+            const b = (await button.boundingBox())!;
+            return (
+              b.x < box.x + box.width &&
+              b.x + b.width > box.x &&
+              b.y < box.y + box.height &&
+              b.y + b.height > box.y
+            );
+          },
+          { message: `"${name}" overlaps the selector at ${at}` },
+        )
+        .toBe(false);
     }
   }
 });
