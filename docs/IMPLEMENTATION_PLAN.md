@@ -226,7 +226,7 @@ Milestone completion requires verification of its approved acceptance criteria.
 
 ### M00-T03: Establish Specifications and Engineering Skills
 
-**Status:** Proposed
+**Status:** Complete *(status line reconciled 2026-12-02 during the M07-T07 compliance audit: it had still read "Proposed" since the first commit, although this plan's progress records count Milestone 00 as complete and its deliverables exist: `specs/README.md`, the seven approved specifications, and the four skills under `.claude/skills/`. The acceptance checkboxes below were never ticked and are left as originally written.)*
 
 **Dependencies:** M00-T01
 
@@ -10830,7 +10830,9 @@ Design references: `docs/design/trip-planning.png`, `offline-library.png`. Decis
 
 ### M07-T05: Prepare Deployment
 
-**Status:** In Progress. The $0 plan was **approved 2026-11-28** (Z1–Z10 with conditions; amendments approved). **Increments 1 and 1b were accepted 2026-11-28.** The baseline is 4,819 unique tests and 4,821 executions, including Playwright 257 of 257. An intermediate M07 Git checkpoint was authorized as an exception to the milestone cadence (see "M07-T05 deployment checkpoint"). Hosted verification (Increment 2) and the production import (Increment 3) have not begun. Nothing is provisioned, no account is created, and no cost is incurred by Claude.
+**Status:** **Complete (formally accepted by the developer 2026-11-30).** The deployment work and the final hosted verification of `a403de1` are done (33 of 33 checks; HSTS accepted as a documented limitation; record under M07-MAP).
+
+*Previously:* **Status:** In Progress. The $0 plan was **approved 2026-11-28** (Z1–Z10 with conditions; amendments approved). **Increments 1 and 1b were accepted 2026-11-28.** The baseline is 4,819 unique tests and 4,821 executions, including Playwright 257 of 257. An intermediate M07 Git checkpoint was authorized as an exception to the milestone cadence (see "M07-T05 deployment checkpoint"). Hosted verification (Increment 2) and the production import (Increment 3) have not begun. Nothing is provisioned, no account is created, and no cost is incurred by Claude.
 
 #### M07-T05 approval record and increment structure (2026-11-28)
 
@@ -11872,7 +11874,9 @@ The isolated local restore rehearsal follows, under separate authorization, befo
 
 ### M07-MAP: Map enhancements (approved scope expansion, 2026-11-29)
 
-**Status:** Planning. The plan below **awaits developer approval** (decisions MAP-1 to MAP-6). Nothing is implemented, no dependencies are installed, and nothing is provisioned. The developer approved three features: mouse-wheel zoom on the discovery map, selectable basemaps (street, satellite, topographic), and static offline topographic snapshots. The scope freeze still applies to everything else.
+**Status (2026-11-30):** implemented, accepted, committed (`ac465b2`, `2dba646`, `b2bd567`, `d3d15b5`, `a403de1`), CI-verified, deployed, and verified on the hosted app (records below). Feature development is frozen.
+
+*Previously:* **Status:** Planning. The plan below **awaits developer approval** (decisions MAP-1 to MAP-6). Nothing is implemented, no dependencies are installed, and nothing is provisioned. The developer approved three features: mouse-wheel zoom on the discovery map, selectable basemaps (street, satellite, topographic), and static offline topographic snapshots. The scope freeze still applies to everything else.
 
 **Evidence (gathered 2026-11-29):**
 
@@ -12187,10 +12191,34 @@ The isolated local restore rehearsal follows, under separate authorization, befo
   - With the Discover actions' 12rem reservation removed, the layout test failed as expected ("Near me" overlaps at 1024 px with the wide font). It was restored, and its diff checked.
 - **Full gates (sequential), all passed:** Prettier; ESLint; `tsc` and builds; backend unit **587/587** and integration **873/873**; frontend Vitest **3,238/3,238**; Playwright **266/266**, run twice (default workers, and `--workers=2` as in CI). `LandmarkSearch.tsx` unchanged.
   - The first frontend run had one failure: the known intermittent `ForgotPasswordPage` "sends only the trimmed address…" test. It passed 14/14 alone and in the next full run (3,238/3,238). It remains open as a known item.
+- **Commit `a403de1`: remote CI passed** (run 46457155193): `quality` **success** and `regression` **success**, each verified individually, with no failing step.
+
+**Final production deployment and hosted verification of `a403de1` (developer-run, 2026-11-30). The final hosted verification gate is CLOSED.**
+- **Deployment:** Blueprint Auto Sync did not trigger a deploy. The developer made **one Manual Deploy of the latest commit** (`a403de1`), so there was no duplicate deployment.
+- **Functional and configuration checks: 33 of 33 passed** (manually verified by the developer):
+  - interactive maps (Discover, landmark profile, private trip, signed-out shared trip): **12/12**;
+  - offline overview images (refreshed landmark image, closely grouped trip image): **5/5**;
+  - registration, trip sharing, production configuration, and log review: **6/6**;
+  - installed iPhone PWA, including authenticated offline access, offline sign-out, and reconnection: **8/8**;
+  - application update and offline access afterwards: **2/2**. This closes the previously open deployed application-update check.
+- **HTTP header evidence** (developer-supplied production HEAD response, 2026-11-30 18:21:42 GMT; a single HEAD request, recorded separately from the manual checks above):
+  - HTTP 200 over HTTPS;
+  - `Cache-Control: public, max-age=0`;
+  - `Content-Security-Policy: frame-ancestors 'none'`;
+  - `Referrer-Policy: strict-origin`;
+  - `X-Content-Type-Options: nosniff`;
+  - `X-Frame-Options: DENY`;
+  - `Vary: Accept-Encoding`;
+  - **`Strict-Transport-Security` absent.**
+- **Not established by this evidence:**
+  - **Compression was not independently reverified.** `Vary: Accept-Encoding` shows only that responses vary by encoding. The compression result remains the 2026-11-28 observation (Brotli; `DEPLOYMENT.md` §10).
+  - The hashed-asset `immutable` caching was not re-checked on this deployment. The HEAD response covers one page, which matches its expected `public, max-age=0`.
+- **HSTS: accepted by the developer 2026-11-30 as a documented release limitation.** No further infrastructure investigation is authorized.
+- **Scope:** no further infrastructure investigation or feature development is authorized. The results are incorporated into the M07-T06 documentation.
 
 ### M07-T06: Finalize Documentation
 
-**Status:** Proposed
+**Status:** **Complete (2026-11-30).** The technical documentation was accepted by the developer 2026-11-30; the two authorized `specs/README.md` corrections were then made and checked (record below). Uncommitted until the developer authorizes a commit.
 
 **Scope:**
 - Update the project README.
@@ -12208,9 +12236,31 @@ The isolated local restore rehearsal follows, under separate authorization, befo
   - the outstanding physical screen-reader verification;
   - **no claim of full WCAG conformance.**
 
+#### M07-T06 — implemented 2026-11-30 (documentation plan approved 2026-11-30); **accepted and Complete 2026-11-30**; uncommitted
+
+- **Inputs:** the approved documentation plan and the developer's final hosted verification of `a403de1` (recorded under M07-MAP). **The course's detailed submission requirements were not supplied**, so no assignment-specific README section, AI Engineering Analysis, Engineering Reflection, or screenshot list was written or assumed.
+- **`README.md`:**
+  - new opening sections: overview, hosted URL, contents, features (FR-01–FR-14, with FR-14 not delivered), architecture, API overview, testing (release-commit counts and CI jobs), deployment, installing the app, compatibility matrix (verified only where tested), accessibility statement (no conformance claim), known limitations, map-data credits, and a documentation index;
+  - **drift corrected** in the existing reference sections: "no landmark is classified `PUBLIC`" (superseded by ADR-015), the trip-sharing production gate (closed and enabled 2026-11-29), the hosted registration setting, saved copies "with no map" (they include one overview image), and the iOS and installation verification status.
+- **New documents:**
+  - `docs/REQUIREMENTS_TRACEABILITY.md` maps FR-01–FR-14, the non-functional requirements, and the release-specific items to specifications, decisions, implementation, tests, and status. It is referenced from §7 below.
+  - `docs/AI_ASSISTED_DEVELOPMENT.md` records roles, the controlled workflow, verification practices, AI errors and how they were caught, and the decisions where developer judgment set the direction. It is source material for M07-T07, not the graded analysis or reflection.
+- **Architecture and API review:** the README's route summary was compared with the routers (landmarks, favorites, reviews including the public list, trips, shared trips, `/api/auth/*`, `/health`), and they match. `docs/DECISIONS.md` §7 gained a dated status-at-release paragraph. This was a documentation review, not a code audit.
+- **Hosted results incorporated:** `docs/RELEASE_CHECKLIST.md` (final hosted verification **Pass**; HSTS **Deferred with approval**; iPhone, installation, and application-update items updated) and `DEPLOYMENT.md` §10 and §16. The HEAD evidence is kept separate from the manual checks, and compression is not claimed as reverified.
+- **`specs/README.md` corrections (developer-authorized 2026-11-30; documentation only, no new requirement or implementation change):**
+  - The five table rows (Specs 2–6) that said the classification policy "remains unresolved and release-blocking" now state the ADR-015 resolution (adopted 2026-11-27; release-checklist Pass). The governing note and its release-gate bullet were aligned.
+  - "Production requires a paid Render PostgreSQL plan" was replaced with the approved $0 architecture (Render Free and Neon Free PostgreSQL 17 with PostGIS; encrypted off-provider backups; restore rehearsal; Spec 7 §10.4.1 and the ADR-008 amendment). The superseded text is quoted for the record.
+  - **Follow-up correction (developer-authorized 2026-11-30, after M07-T06 acceptance):** the "Public trip sharing" dependency now records the release gate's verified closure on 2026-11-29: classification Pass, the access-log review passed for the inspected Render logs, developer approval, and `TRIP_SHARING_ENABLED=true` in `render.yaml`. Documentation only.
+  - The specification files themselves were not changed. Their own historical "remain unresolved" phrases stay governed by the ADR-015 amendments, as the index note says.
+- **Developer direction at acceptance (2026-11-30):**
+  - `docs/AI_ASSISTED_DEVELOPMENT.md` is preserved as supporting evidence for the graded AI Engineering Analysis and Engineering Reflection.
+  - The developer will provide the original course assignment instructions before M07-T07. The academic README sections and screenshot evidence will be aligned directly with them.
+  - M07-T07 has not begun, and feature development remains frozen.
+- **Checks:** relative links and file paths resolve in `specs/README.md`, `README.md`, and the two new documents. Prettier passes on `README.md` and `DEPLOYMENT.md`; `docs/` and `specs/` are excluded from Prettier by `.prettierignore`. A privacy scan found nothing sensitive. `LandmarkSearch.tsx` is unchanged (`c4511e4666e3dc4d`).
+
 ### M07-T07: Final Submission Preparation
 
-**Status:** Proposed *(replaces "Prepare Final Demonstration" by developer direction 2026-11-27: the assignment requires submission of the completed project and supporting materials, not a live demonstration or presentation)*
+**Status:** **Complete (accepted 2026-12-02)** — plan approved 2026-11-30; Increments 1 and 2 accepted 2026-11-30; Increments 3 and 4 accepted 2026-12-02; final milestone commit and push authorized 2026-12-02 *(replaces "Prepare Final Demonstration" by developer direction 2026-11-27: the assignment requires submission of the completed project and supporting materials, not a live demonstration or presentation)*
 
 **Scope (2026-11-27):**
 - Verify complete application functionality (locally hosted or deployed, as M07-T05 establishes).
@@ -12225,6 +12275,104 @@ The isolated local restore rehearsal follows, under separate authorization, befo
 - FR-14 offline map-region downloads remain excluded and must not be implied as delivered.
 - **Carried forward from M07-T03 (recorded 2026-11-28 at developer direction; see the M07-T05 note on the earlier approval):** verify that submission materials and screenshots show no in-app install control (OFF-INST-4) and claim no installation, browser, or iOS support beyond what M07-T05 verified. They must not claim full WCAG conformance. Physical screen-reader verification (Specification 6 AC-29, AC-41; A2; connectivity-banner announcements) must be reported either with its recorded results or as unverified.
 
+#### M07-T07 plan and Increment 1 — academic README and assignment audit (2026-11-30); implemented, uncommitted, **awaiting developer review**
+
+- **Authority:** the original course assignment instructions, supplied by the developer on 2026-11-30, are authoritative for M07-T07. The four-increment structure was approved 2026-11-30:
+  1. the academic README and assignment audit;
+  2. the AI Engineering Analysis and Engineering Reflection;
+  3. screenshot evidence;
+  4. the final submission audit.
+- **Decisions approved 2026-11-30:**
+  - D1: move the detailed reference verbatim to `docs/TECHNICAL_REFERENCE.md`;
+  - D2: create `docs/PERSONAS_AND_USER_STORIES.md` as a retrospective consolidation, leaving `PROJECT_PLAN.md` unchanged;
+  - D3: no new `architecture.md` or `security.md`; concise README summaries with links instead;
+  - the authorized `docs/AI_ASSISTED_DEVELOPMENT.md` correction is moved into Increment 1.
+- **AI collaboration history (developer-supplied 2026-11-30):**
+  - **Phase 1 (planning):** ChatGPT and Gemini, about 50/50 by the developer's personal assessment.
+  - **Phase 2 (implementation):** ChatGPT as planning partner, prompt-development assistant, and reviewer; Claude Code as the implementation agent and sole repository editor.
+  - The developer had final authority in both phases.
+  - **Claude models:** Sonnet (the default), then Fable (used tokens fastest), then Opus (primary), a resource-aware choice.
+  - **Versions** are cited only from commit co-author lines: Claude Fable 5.1 on five commits (2026-11-17 to 18) and Claude Opus 5.5 from 2026-11-18. ChatGPT and Gemini are named by family only.
+- **Implemented:**
+  - **`README.md`:** restructured around the six mandatory sections, numbered and in the assignment's order, with a status table at the top.
+    - §1 Overview: features, and a pending screenshots subsection.
+    - §2 Architecture Summary: the existing architecture, design rules, and API overview, plus new **UI and UX design** and **Security considerations** summaries with links.
+    - §3 AI Models and Tools Used: the supplied history and model-selection rationale.
+    - §4 and §5: **explicitly pending Increment 2**.
+    - §6: the files used to guide the AI, an SDLC coverage map, an implementation history (milestones and commits), and the documentation index.
+    - The accepted M07-T06 setup, testing, deployment, installation, compatibility, accessibility, limitations, and attribution sections are now an **Appendix: Developer Guide**, unchanged except heading level.
+  - **`docs/TECHNICAL_REFERENCE.md`:** the README's detailed reference sections (authentication setup through offline support), moved verbatim. The README keeps a linked list of every moved section, so references by section name still resolve. For example, the code comment in `frontend/src/api/trips.ts` refers to the README's "Trips API" section; it was not edited, because application code is frozen.
+  - **`docs/PERSONAS_AND_USER_STORIES.md`:**
+    - **Part A** quotes the original planning material (`PROJECT_PLAN` §4 user groups and needs; Spec 5 §2 user stories).
+    - **Part B** is the M07-T07 consolidation: five persona profiles (no invented names or demographics) and 16 user stories, each traced to an existing requirement. It states that they did not exist before implementation, and it adds no requirement. FR-14 stays **Deferred** (US-15).
+  - **`docs/AI_ASSISTED_DEVELOPMENT.md`:** the "Roles" section is corrected to the three-tool, two-phase history, with a dated correction note. The conflict-escalation sentence now names Claude Code.
+- **Verification (2026-11-30):**
+  - **Preservation:**
+    - the body of `docs/TECHNICAL_REFERENCE.md` is byte-identical to the former README lines 293–861 (`diff`);
+    - 763 non-blank lines of the pre-Increment-1 README were checked, ignoring heading level and table padding, and 745 are present in the new README or the reference;
+    - the 18 others are the intended structural replacements: the old contents list, the "Architecture" and "Project documentation" headings, and the "reference sections below" sentence, which now links the reference.
+  - **Links:** 66 relative links in the README, the four new or changed documents, and `specs/README.md` resolve, including cross-file anchors; backticked repository paths exist. No other document links to a README anchor.
+  - **Formatting:** Prettier passes on `README.md` and `DEPLOYMENT.md` (`docs/` and `specs/` are excluded by `.prettierignore`). `git diff --check` is clean.
+  - **Privacy:** the scan found only the existing `example.com` and `localhost`/`127.0.0.1` placeholders in moved text. No email address, personal data, credential, or token was found.
+  - **Scope:** no application code changed; nothing staged; `LandmarkSearch.tsx` unchanged (`c4511e4666e3dc4d`).
+- **Pending:**
+  - Increment 2: README §4 and §5, using the developer's own observations.
+  - Increment 3: the `/screenshots` folder and index, and the inventory of ChatGPT and Gemini context files once the original conversations are collected.
+  - Increment 4: the final submission audit.
+- **Accepted by the developer 2026-11-30.** The frozen code comment in `frontend/src/api/trips.ts` stays unchanged (non-blocking).
+
+#### M07-T07 Increment 2 — AI Engineering Analysis and Engineering Reflection (2026-11-30); **accepted 2026-11-30**; uncommitted
+
+- **README §4 AI Engineering Analysis:**
+  - 4.1 states how each practice was applied: context engineering, specification-driven engineering, loop engineering, prompt engineering, model selection and resources, multi-tool orchestration, and human oversight.
+  - 4.2 covers what AI did well.
+  - 4.3 gives five case studies, each with what happened, how it was caught and corrected, and the lesson:
+    - A. the PostgreSQL 17.5/17.12 restore failure, including Claude Code's disclosed unapproved download;
+    - B. hosted client-address verification and the retest;
+    - C. the tile-zoom test defect and the earlier font-based inference without logs;
+    - D. concurrent gate runs on the shared test database;
+    - E. the classification default that emptied the product.
+  - 4.4 covers tradeoffs: overengineering and the 2026-11-28 scope freeze, pace, model budget, $0 hosting, and decisions only the developer could make.
+  - 4.5 gives the prompting strategies that worked and that did not.
+  - Developer observations are labelled; every fact comes from a dated record. Two candidate examples were left out because the repository does not document them: context-window management and session handoffs. They are covered only structurally, through the persistent records under context engineering.
+- **README §5 Engineering Reflection:** the developer's supplied reflections, in the first person, under the assignment's four questions. Only paragraphing and headings were added; the wording is unchanged.
+- **`docs/AI_ASSISTED_DEVELOPMENT.md`:**
+  - three rows were added to "Where AI output was wrong": the restore failure and the disclosed download, the first hosted client-address check, and the overlapping gate runs;
+  - the tile-zoom row now records the earlier log-less font diagnosis.
+- **Not claimed:** no screenshot evidence; no historical prompt text (prompts are described by their recorded constraints only); no model behaviour beyond the records and the developer's observations.
+- **Verification:** see the Increment 2 report (fact checks against the cited records, the reflection text compared with the developer's text, links, formatting, privacy, and scope).
+- **Accepted by the developer 2026-11-30, with two documentation clarifications (made and verified the same day):**
+  1. **Context engineering (§4.1):** reworded so that persistent repository files *supplement* conversational context, providing durable engineering context across sessions, rather than replacing it.
+  2. **Context-window management (§4.1, below the table):** the developer's supplied observation was added, quoted and labelled as a developer observation, not independently verified repository evidence. It describes starting a fresh session at about 80–85% context usage after the current authorized increment, with structured handoffs (status, accepted decisions, verification results, outstanding issues, next approval boundary). This supersedes the note above that handoffs were covered only structurally.
+- **Next:** Increment 3 waits for the developer, who is collecting the original AI conversation evidence separately.
+
+#### M07-T07 Increment 3 — AI interaction evidence, privacy review, and documentation (2026-12-02); **Complete (accepted 2026-12-02)**; uncommitted
+
+- **Evidence supplied by the developer** (collected, sanitized, and captured outside this workflow; the raw exports and processing scripts stay outside the repository): `screenshots/01-chatgpt/` (2 archives), `02-gemini/` (1), `03-claude-code/` (12), `04-application/` (9 desktop PNGs). The developer chose searchable transcripts instead of per-prompt screenshots, and omitted mobile screenshots.
+- **Inventory verified** by counting message headings: ChatGPT 771 prompts and 764 responses (152/152 and 619/612); Gemini 40 prompts, 1 marked as having no exported response; Claude Code 475 prompts, each archive's stated count matching its contents.
+- **Privacy review:** pattern scan of every archive (emails, IPs, connection strings, credential and key formats, tokens, phone and card numbers, local paths, hosting identifiers) and visual inspection of every screenshot. Two concerns were found and reported without reproducing the values; the developer approved the resolutions (2026-12-02):
+  - the production database host name (7 occurrences in `chatgpt-002.interactions.md`) was replaced with `[REDACTED_DATABASE_HOST]`; no other text changed;
+  - the signed-in email address in the header of `04-favorites.png`, `05-my-trips.png`, and `08-offline-library.png` was covered with an opaque bar; a pixel comparison with the originals confirmed identical dimensions and that only the 4,422 pixels of each bar changed. The unmasked originals were deleted from the scratch folder.
+  - Retained by developer decision: the developer's name and GitHub username in existing public Git and repository references.
+- **Renamed** the Claude Code archives chronologically to `claude-code-NN-<first prompt date>-<session ID prefix>.prompts.md`; contents unchanged.
+- **New `screenshots/README.md`:** evidence index, archive descriptions and counts, application screenshot descriptions with requirement IDs, limitations (not exhaustive, not interface screenshots, Claude Code responses omitted, attachments and internal records omitted), and every redaction marker with its count.
+- **Documentation updated:** README status table, §1 Screenshots (two embedded screenshots and the index link), §3 (history correction, archive link, no model versions in the exports), §4 introduction and §4.1 prompt engineering and orchestration rows, §6 context given to ChatGPT and Gemini (as far as the archives show) and a new evidence subsection, documentation index; `docs/AI_ASSISTED_DEVELOPMENT.md` roles and evidence locations.
+- **AI collaboration history corrected (developer-approved, from the archives):** Claude Code gave architecture consultation during planning from 2026-10-28 (ADR-001 onward), and Gemini reviewed prompts for Claude Code during early implementation through M02-T02 (archive ends 2026-11-02). This supersedes the Increment 2 note that no historical prompt text was cited.
+- **CI formatting (resolved):** CI's `quality` job runs `prettier --check .`, which would have checked the 15 transcript archives, which are not Prettier-formatted. The developer approved (2026-12-02) adding `screenshots/01-chatgpt/`, `screenshots/02-gemini/`, and `screenshots/03-claude-code/` to `.prettierignore`, preserving the transcripts as extracted; `screenshots/README.md` stays checked. The repository-wide check `prettier --check .` then passed (run through `node node_modules/prettier/bin/prettier.cjs`, because the npm script shim is blocked by local group policy).
+- **Verification:** counts, redactions (text and pixel comparison), privacy rescan, links (77 in README, 34 in the evidence index), Prettier, and `git diff --check`; details in the Increment 3 report.
+- **Accepted by the developer 2026-12-02: Complete.**
+
+#### M07-T07 Increment 4 — Final assignment compliance audit (2026-12-02); **Complete (accepted 2026-12-02)**
+
+Audited against the assignment text supplied by the developer on 2026-11-30 (preserved in Claude Code archive 12). Accepted decisions were not reopened; they are listed separately from full literal compliance.
+
+- **Met:** a complete, deployed web application (FR-01–FR-13; hosted verification 33/33 on `a403de1`); multiple AI tools with defined roles (ChatGPT, Gemini, Claude Code with Sonnet, Fable, Opus); all six SDLC areas with linked evidence (README §6 SDLC coverage); all six required README sections with every listed sub-item; the engineering practices (README §4.1); useful results, mistakes, corrections, and rejected AI output (README §4.2–§4.5, `docs/AI_ASSISTED_DEVELOPMENT.md`); source code, GPX data, and assets tracked; `/screenshots` with an index; supporting and AI context files; public repository (anonymous GitHub API check: `"visibility": "public"`).
+- **Met by an accepted decision, not literally:** AI prompts as searchable transcripts, not screenshots, with Claude Code responses omitted; no mobile or intermediate-step screenshots (intermediate steps are optional); `architecture.md` and `security.md` mapped to existing documents (D3); personas and user stories consolidated retrospectively from the planning user groups (D2); FR-14 offline map regions deferred; HSTS and other release limitations accepted.
+- **Minor corrections made:** README §6 now maps the assignment's example files (`architecture.md`, `security.md`, `CLAUDE.md`) to the existing documents and links the prompt archives from the SDLC implementation row; `screenshots/README.md` notes the optional intermediate-step screenshots; this plan's M00-T03 status line, which still read "Proposed", was reconciled with the plan's own progress records; the Project Phase, Current Task, and M07-T07 status lines were updated.
+- **Checks run:** repository-wide `prettier --check .` passed; relative links and anchors resolve in README (all), `screenshots/README.md`, and the other new and changed documents (`docs/IMPLEMENTATION_PLAN.md` names 22 historical file paths that no longer exist, such as the removed install control and the rejected Brevo transport; these are records, not links); privacy scan of all documentation and evidence found only placeholder, documentation-range, and loopback addresses, an `example.com` address, and the retained public repository references; no ignored or secret-bearing file would be omitted from or added to the commit; `backend/.env.example` has empty secret values. Functional, release, lint, type, and test runs were not repeated: application code has not changed since `a403de1`, whose CI passed.
+- **Submission blockers:** none in the content. Submission still requires the final milestone commit and push of the uncommitted documentation, evidence, and `.prettierignore` (GitHub currently shows `a403de1`), excluding `frontend/src/routes/LandmarkSearch.tsx`, followed by a CI pass on the pushed commit.
+- **Accepted by the developer 2026-12-02**, including the M00-T03 status correction and the minor documentation improvements. M07-T07 and Milestone 07 were closed the same day, and the final milestone commit and push were authorized. That commit cannot record its own hash or CI result; both are in the Git history and GitHub Actions.
+
 *Superseded scope (preserved for the record):*
 - Define representative user workflows.
 - Ensure representative workflows cover the full confirmed demonstration scope: landmark discovery, authentication, favorites, ratings/reviews, trip planning, offline landmark/trip data, and offline map-region downloads (subject to the feasibility contingency in Milestone 06). *(Updated 2026-11-25: the contingency resolved as a deferral. Offline map-region downloads (FR-14) are excluded from the demonstration, and the demonstration must not imply they exist; offline landmark and owned-trip data (FR-13) remain in scope.)*
@@ -12235,11 +12383,13 @@ The isolated local restore rehearsal follows, under separate authorization, befo
 
 ### Milestone 07 Completion Criteria
 
-- [ ] Approved functionality is demonstrated. *(Interpreted from 2026-11-27, with M07-T07's change to Final Submission Preparation: demonstrated through verified functionality and the submitted screenshots and documentation, not a live demonstration.)*
-- [ ] Critical workflows pass verification.
-- [ ] High-priority defects are resolved or explicitly documented.
-- [ ] Setup and deployment instructions are reproducible.
-- [ ] Required project artifacts are complete.
+- [x] Approved functionality is demonstrated. *(Interpreted from 2026-11-27, with M07-T07's change to Final Submission Preparation: demonstrated through verified functionality and the submitted screenshots and documentation, not a live demonstration.)*
+- [x] Critical workflows pass verification. *(CI `quality` and `regression` passed on `a403de1`; 33 of 33 developer-run hosted checks, 2026-11-30.)*
+- [x] High-priority defects are resolved or explicitly documented. *(Release checklist and README Known limitations; HSTS and other limitations accepted.)*
+- [x] Setup and deployment instructions are reproducible. *(README Developer Guide and `DEPLOYMENT.md`; the developer deployed `a403de1` from them, and restore rehearsals passed.)*
+- [x] Required project artifacts are complete. *(M07-T07 Increment 4 compliance audit; accepted 2026-12-02.)*
+
+**Milestone 07 — Release Readiness: Complete (closed by the developer 2026-12-02).** M06-T04 remains Deferred (FR-14), and every documented release limitation is carried forward unchanged.
 
 *FR-14 release treatment (added 2026-11-25):* the release checklist records FR-14 as **Deferred with approval** (Specification 7 §9 and §10.4.2), never as delivered. The FR-14 deferral does not remove or satisfy any other release gate, including the still-unselected production tile provider for the online map.
 
@@ -12250,6 +12400,8 @@ The isolated local restore rehearsal follows, under separate authorization, befo
 Every implementation task must reference the requirements it satisfies.
 
 Detailed traceability will be maintained as feature specifications and tests are created.
+
+**Detailed traceability (M07-T06, 2026-11-30):** `docs/REQUIREMENTS_TRACEABILITY.md` maps FR-01–FR-14 and the non-functional requirements to specifications, decisions, implementation, tests, and verification status on release commit `a403de1`.
 
 | Requirement | Primary Milestone |
 |-------------|-------------------|
@@ -12386,7 +12538,11 @@ If a conflict exists between this plan and another approved project document, fo
 
 ## 11. Current Project Status
 
-**Project Phase (updated 2026-11-27 at M07-T02 completion):** Implementation — **M00 through M06 complete (7 of 8 milestones)**; **41 of 47 tasks complete (87.2%), 1 deferred (M06-T04), 5 remaining active tasks** (M07-T03–M07-T07). Milestone 07 in progress: M07-T01 and M07-T02 Complete 2026-11-27; M07-T03 in visual-exploration preparation. Accepted baseline 4,721 unique tests and 4,723 executions. Not production-ready; the release blockers and remaining M07 obligations stay open.
+**Project Phase (updated 2026-12-02 at Milestone 07 closure):** **Complete — final submission.** **All 8 milestones complete (M00–M07)**; **46 of 47 tasks complete (97.9%)**, **1 deferred (M06-T04, FR-14 offline map regions)**, no active tasks. This is an academic release; the documented limitations (README Known limitations and `docs/RELEASE_CHECKLIST.md`) remain in force.
+
+*Previously:* **Project Phase (updated 2026-12-02 at the M07-T07 compliance audit):** Final submission preparation. M00 through M06 complete (7 of 8 milestones); 45 of 47 tasks complete (95.7%), 1 deferred (M06-T04, FR-14), 1 in progress (M07-T07).
+
+*Previously:* **Project Phase (updated 2026-11-27 at M07-T02 completion):** Implementation — **M00 through M06 complete (7 of 8 milestones)**; **41 of 47 tasks complete (87.2%), 1 deferred (M06-T04), 5 remaining active tasks** (M07-T03–M07-T07). Milestone 07 in progress: M07-T01 and M07-T02 Complete 2026-11-27; M07-T03 in visual-exploration preparation. Accepted baseline 4,721 unique tests and 4,723 executions. Not production-ready; the release blockers and remaining M07 obligations stay open.
 
 *Previously:* **Project Phase (updated 2026-11-27 at M07-T01 completion):** Implementation — **M00 through M06 complete (7 of 8 milestones)**; **40 of 47 tasks complete (85.1%), 1 deferred (M06-T04), 6 remaining active tasks** (M07-T02–M07-T07). Milestone 07 — Release Readiness in progress: M07-T01 Complete 2026-11-27; M07-T02 planning recorded, awaiting approval. Accepted baseline 4,701 unique tests and 4,703 executions. Not production-ready; the release blockers and M07 obligations remain open.
 
@@ -12402,7 +12558,11 @@ If a conflict exists between this plan and another approved project document, fo
 
 **Current Milestone:** M01 — Landmark Data Foundation is **Complete**. M02 — Landmark Discovery: all eight tasks (M02-T01 through M02-T08) are **Complete**; the milestone's own completion criteria (below M02-T08) have **not yet been formally reviewed and ticked** — in particular "Primary discovery workflows are usable on mobile devices" has only mobile-*width* layout evidence (M02-T01/M02-T02), not touch-device verification, and "Geographic discovery satisfies its specification" and the real-`PUBLIC`-data items depend on the unresolved classification policy. Milestone closure is a developer decision to be taken explicitly. M03 — User Accounts and Favorites is **formally CLOSED (2026-11-20)**: M03-T01 (design), M03-T02 (authentication backend), M03-T03 (authentication interface, Complete 2026-11-18 with all six increments accepted), and M03-T04 (authorization infrastructure, Complete 2026-11-20) Complete; M03-T05 (favorites data model and API, Complete 2026-11-20 with all five increments accepted) Complete; M03-T06 (favorites interface) Complete 2026-11-20 (Increments 1–5 and 6A–6E accepted; committed as `c34d161`, pushed, and verified by GitHub Actions run #24). All six M03 tasks are Complete, and the developer formally closed Milestone 03 on 2026-11-20 after a read-only closure review: all five completion criteria (below M03-T06) are ticked with evidence and no milestone blocker was found. **Milestone closure is not production release readiness** — the release blockers, accepted limitations, and deferred improvements listed with the M03 completion criteria are carried forward. M04 — Ratings and Reviews is **Complete (closure approved by the developer 2026-11-23)**: M04-T01 (design) Complete 2026-11-21; M04-T02 (reviews backend) Complete 2026-11-22; M04-T03 (reviews interface) Complete 2026-11-22; M04-T04 (protection and moderation verification) Complete 2026-11-23. All five M04 completion criteria are ticked with evidence (closure record, accepted limitations, release blockers, and deferred improvements with the M04 completion criteria). M04 is committed and CI-verified: M04-T02 through M04-T04 committed as `6006978` and pushed to `origin/main` 2026-11-23; GitHub Actions run #28 success (quality and regression jobs). M05 — Trip Planning is **Complete (closure approved by the developer 2026-11-24; 6 of 6 tasks)**: M05-T01 (design) Complete 2026-11-23 (Specification 5 v1.1 approved, ADR-014 accepted); M05-T02 (trip data model) Complete 2026-11-23 (`20261123000000_trips` applied to `landmarks_test` and `landmarks_dev`); M05-T03 (trip management API) Complete 2026-11-23; M05-T04 (trip planning interface) Complete 2026-11-24; M05-T05 (nearby landmark discovery) Complete 2026-11-24; M05-T06 (saved trips) Complete 2026-11-24. All five M05 completion criteria are ticked with evidence (with the M05 completion criteria). M05 is **committed, pushed, and CI-verified**: milestone commit `0d2e535` (CI run #30 failed; diagnosed and corrected), corrective commit `89ad0ef`, GitHub Actions run #31 success (2026-11-25; record after the M05 completion criteria). Milestone completion is not production release readiness. M06 — Offline Access: not started.
 
-**Current Task:** **M07-T05 — Prepare Deployment: In Progress.**
+**Current Task (2026-12-02):** **None — the project is complete.** M07-T05, M07-T06, and **M07-T07 — Final Submission Preparation** are Complete (M07-T07 Increments 1–4 accepted; records under the task), and **Milestone 07 is closed**. The M07-T06 and M07-T07 changes are committed in the final milestone commit, which excludes the unrelated `frontend/src/routes/LandmarkSearch.tsx` working-tree difference.
+- **Final hosted verification of `a403de1` closed 2026-11-30:** 33 of 33 developer-run checks passed after one Manual Deploy. HSTS is accepted as a documented release limitation. No further infrastructure investigation or feature development is authorized.
+- **Next:** none. Submit the public repository URL. Future work is limited to the limitations and deferred items already recorded.
+
+*Previously:* **Current Task:** **M07-T05 — Prepare Deployment: In Progress.**
 - **M07-MAP (wheel zoom, selectable basemaps, static USGS topographic overview images) was implemented and verified locally 2026-11-29 and awaits review.**
   - All gates passed: 4,942 executions.
   - **Accepted 2026-11-29.** Commit `ac465b2` was pushed: the M07-MAP changes, the import and hosted-verification records, and the `render.yaml` safe fallback; `LandmarkSearch.tsx`, the import previews, and test artifacts were excluded after a scope and secrets review.

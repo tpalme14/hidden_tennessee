@@ -8,3 +8,9 @@ coverage/
 CLAUDE.md
 docs/
 specs/
+
+# Exported AI interaction transcripts (submission evidence) — kept exactly as
+# extracted. screenshots/README.md remains subject to Prettier.
+screenshots/01-chatgpt/
+screenshots/02-gemini/
+screenshots/03-claude-code/

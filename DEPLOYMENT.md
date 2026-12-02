@@ -413,6 +413,7 @@ curl.exe -sI https://<service>.onrender.com/api/v1/landmarks?limit=1
   - It is set once, on every response; tests check for exactly one header.
   - Deliberately no `includeSubDomains` and no `preload`.
   - **Hosted result (2026-11-28, commit `26a2671`): ABSENT** on both HEAD and GET, although the local tests pass. The cause has not been investigated. **Unresolved; recorded as future work** under the scope freeze. It does not block the landmark import or the application's functionality.
+  - **Hosted result (2026-11-30, commit `a403de1`): still ABSENT** on the developer-supplied production HEAD response. **Accepted by the developer as a documented release limitation**; no further investigation is authorized.
 - **Compression:** Render's proxy compresses responses; the application adds no compression dependency. **Hosted result (2026-11-28, developer-verified, Step 8 A2): Brotli observed**; the bundle is 855,558 bytes uncompressed and 260,821 bytes transferred. Not repeated on later deployments.
 - **Caching** (one policy in `backend/src/static-cache-policy.ts`, used by `backend/src/app.ts` and the e2e update server):
   - Only content-hashed files under `/assets/` get `Cache-Control: public, max-age=31536000, immutable`.
@@ -420,7 +421,8 @@ curl.exe -sI https://<service>.onrender.com/api/v1/landmarks?limit=1
   - The API, auth, and the shared-trip page keep their `no-store` policies.
   - Covered locally by `backend/tests/asset-caching.integration.test.ts` and by the "production caching" test in `e2e/sw/update-lifecycle.spec.ts`. That test checks an update under these headers: only changed files are downloaded again, the update is applied, and the app keeps working offline afterwards.
   - **Hosted result (2026-11-28, developer-verified, Step 8 A2): headers match.** The hashed bundle is `public, max-age=31536000, immutable`; `/`, `/trips`, `/sw.js`, and the manifest are `public, max-age=0`; public landmarks have no `Cache-Control` (by design); favorites 401 is `private, no-store`. Not repeated on later deployments.
-  - **Still to do on the deployed site:** confirm a real update: deploy a change, see the "new version" notice, choose **Update now**, check that the new version loads, then go offline and reload.
+  - ~~**Still to do on the deployed site:** confirm a real update.~~ **Done 2026-11-30 (commit `a403de1`, developer-verified):** after the deploy, the open app offered the new version, **Update now** loaded it, and offline access afterwards worked (2 of 2 checks).
+- **Header evidence on the latest deployment (2026-11-30, `a403de1`):** a developer-supplied production HEAD response for one page returned HTTP 200 over HTTPS with `Cache-Control: public, max-age=0`, `Content-Security-Policy: frame-ancestors 'none'`, `Referrer-Policy: strict-origin`, `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`, and `Vary: Accept-Encoding`, and **no** `Strict-Transport-Security`. A HEAD request does not show compression, so compression was **not** reverified; the hashed-asset caching was not re-checked either. Both rest on the 2026-11-28 results above.
 
 ---
 
@@ -608,10 +610,11 @@ Everything is portable: standard Node.js, standard PostgreSQL 17 with PostGIS, a
 
 These remain on `docs/RELEASE_CHECKLIST.md` and are not satisfied by deploying:
 
-- Hosted verification still open: HSTS (absent on the hosted origin; unresolved) and the deployed application-update check (§10).
-- Verified earlier, not repeated on the latest deployment: compression and caching headers (§10, 2026-11-28). The client-IP retest (§9) and the Gmail reset checks (§11) passed 2026-11-29.
+- **Final hosted verification (2026-11-30, `a403de1`): closed.** All 33 developer-run functional and configuration checks passed, including the deployed application-update check (§10) and the installed iPhone PWA with authenticated offline access.
+- **HSTS:** absent on the hosted origin (2026-11-28 and 2026-11-30); **accepted as a documented release limitation** (developer, 2026-11-30).
+- Verified earlier, not repeated on the latest deployment: compression and hashed-asset caching (§10, 2026-11-28). The client-IP retest (§9) and the Gmail reset checks (§11) passed 2026-11-29.
 - ~~The production import, then post-import backups and a restore rehearsal with real data (§7, §8).~~ Done 2026-11-28: 1,692 landmarks imported, post-import backup written, and its restore rehearsal passed (`docs/IMPLEMENTATION_PLAN.md`).
-- iPhone installation, compatibility, offline, and performance verification on the deployed origin.
-- Screen-reader (NVDA, VoiceOver) and cross-browser (Firefox, Safari) checks.
+- iPhone: installation, authenticated offline access, offline sign-out, and reconnection **passed 2026-11-30** (8 of 8, developer-run). Physical-device performance was not measured.
+- Screen-reader (NVDA, VoiceOver) and cross-browser (Firefox, desktop Safari) checks: not performed.
 - The dependency-audit dispositions recorded in the checklist.
 - Trip sharing: the access-log review passed (no share token in the inspected Render logs) and sharing was approved 2026-11-29.
